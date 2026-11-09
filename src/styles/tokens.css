@@ -1,0 +1,57 @@
+/**
+ * 7 STAR design tokens — source: tools/DESIGN_GUIDE.md §§4–5
+ * Do not hard-code hex in components; use Tailwind theme utilities.
+ */
+:root {
+  /* Colour */
+  --ss-ink: #0b1f33;
+  --ss-ink-muted: #3d5166;
+  --ss-ink-subtle: #6b7c8f;
+  --ss-paper: #f5f7fa;
+  --ss-surface: #ffffff;
+  --ss-line: #d8dee6;
+  --ss-brand: #0b1f33;
+  --ss-accent: #c98300;
+  --ss-accent-hover: #a66c00;
+  --ss-accent-subtle: #fff4e0;
+  --ss-teal: #1f7a6c;
+  --ss-teal-subtle: #e6f4f1;
+  --ss-info: #1b6ca8;
+  --ss-info-subtle: #e8f3fb;
+  --ss-success: #1f7a4d;
+  --ss-success-subtle: #e7f6ee;
+  --ss-warning: #9a6700;
+  --ss-warning-subtle: #fff6e0;
+  --ss-danger: #b42318;
+  --ss-danger-subtle: #feecec;
+  --ss-rating: #c98300;
+
+  /* Typography */
+  --ss-font-display: 'Fraunces', Georgia, serif;
+  --ss-font-sans: 'Source Sans 3', system-ui, sans-serif;
+
+  /* Aliases matching DESIGN_GUIDE token names */
+  --color-ink: var(--ss-ink);
+  --color-ink-muted: var(--ss-ink-muted);
+  --color-ink-subtle: var(--ss-ink-subtle);
+  --color-paper: var(--ss-paper);
+  --color-surface: var(--ss-surface);
+  --color-line: var(--ss-line);
+  --color-brand: var(--ss-brand);
+  --color-accent: var(--ss-accent);
+  --color-accent-hover: var(--ss-accent-hover);
+  --color-accent-subtle: var(--ss-accent-subtle);
+  --color-teal: var(--ss-teal);
+  --color-teal-subtle: var(--ss-teal-subtle);
+  --color-info: var(--ss-info);
+  --color-info-subtle: var(--ss-info-subtle);
+  --color-success: var(--ss-success);
+  --color-success-subtle: var(--ss-success-subtle);
+  --color-warning: var(--ss-warning);
+  --color-warning-subtle: var(--ss-warning-subtle);
+  --color-danger: var(--ss-danger);
+  --color-danger-subtle: var(--ss-danger-subtle);
+  --color-rating: var(--ss-rating);
+  --font-display: var(--ss-font-display);
+  --font-sans: var(--ss-font-sans);
+}
