@@ -22,6 +22,11 @@ export function Select({
   ...props
 }: SelectProps) {
   const id = useId()
+  const describedBy = error
+    ? `${id}-error`
+    : helperText
+      ? `${id}-helper`
+      : undefined
 
   return (
     <div className="space-y-1.5">
@@ -33,6 +38,7 @@ export function Select({
         id={id}
         required={required}
         aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
         className={cn(
           'min-h-11 w-full rounded-md border bg-surface px-3 text-base text-ink',
           error ? 'border-danger' : 'border-line',
@@ -52,10 +58,12 @@ export function Select({
         ))}
       </select>
       {helperText && !error ? (
-        <p className="text-sm text-ink-muted">{helperText}</p>
+        <p id={`${id}-helper`} className="text-sm text-ink-muted">
+          {helperText}
+        </p>
       ) : null}
       {error ? (
-        <p className="text-sm text-danger" role="alert">
+        <p id={`${id}-error`} className="text-sm text-danger" role="alert">
           {error}
         </p>
       ) : null}

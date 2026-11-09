@@ -6,6 +6,14 @@ import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { ApiError } from '../../lib/api'
 import { GuestOnly, useAuth } from '../../lib/auth'
+import {
+  collectErrors,
+  firstFieldKey,
+  focusField,
+  hasFieldErrors,
+  required,
+  type FieldErrors,
+} from '../../lib/formValidation'
 import { roleHome } from '../../lib/roles'
 import { AuthFormLayout } from './AuthFormLayout'
 
@@ -20,18 +28,35 @@ export function LoginPage() {
 function LoginForm() {
   const { login } = useAuth()
   const navigate = useNavigate()
-  const [error, setError] = useState<string | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [pending, setPending] = useState(false)
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    setError(null)
-    setPending(true)
+    setFormError(null)
+
     const fd = new FormData(e.currentTarget)
+    const identifier = String(fd.get('identifier') ?? '')
+    const password = String(fd.get('password') ?? '')
+
+    const nextErrors = collectErrors([
+      ['identifier', required(identifier, 'Enter your username or email.')],
+      ['password', required(password)],
+    ])
+
+    setFieldErrors(nextErrors)
+    if (hasFieldErrors(nextErrors)) {
+      const key = firstFieldKey(nextErrors)
+      if (key) focusField(key)
+      return
+    }
+
+    setPending(true)
     try {
       const user = await login({
-        usernameOrEmail: String(fd.get('identifier') ?? ''),
-        password: String(fd.get('password') ?? ''),
+        usernameOrEmail: identifier.trim(),
+        password,
       })
       navigate(roleHome(user.role), { replace: true })
     } catch (err) {
@@ -39,10 +64,19 @@ function LoginForm() {
         err instanceof ApiError
           ? err.message
           : 'Could not sign in. Check your details and try again.'
-      setError(message)
+      setFormError(message)
     } finally {
       setPending(false)
     }
+  }
+
+  function clearField(name: string) {
+    setFieldErrors((prev) => {
+      if (!prev[name]) return prev
+      const next = { ...prev }
+      delete next[name]
+      return next
+    })
   }
 
   return (
@@ -58,10 +92,14 @@ function LoginForm() {
         </p>
       }
     >
-      <form className="space-y-4" onSubmit={(e) => void onSubmit(e)}>
-        {error ? (
+      <form
+        className="space-y-4"
+        noValidate
+        onSubmit={(e) => void onSubmit(e)}
+      >
+        {formError ? (
           <Alert variant="danger" title="Sign-in failed">
-            {error}
+            {formError}
           </Alert>
         ) : null}
         <Input
@@ -69,6 +107,8 @@ function LoginForm() {
           name="identifier"
           autoComplete="username"
           required
+          error={fieldErrors.identifier}
+          onChange={() => clearField('identifier')}
         />
         <Input
           label="Password"
@@ -76,6 +116,8 @@ function LoginForm() {
           type="password"
           autoComplete="current-password"
           required
+          error={fieldErrors.password}
+          onChange={() => clearField('password')}
         />
         <p className="text-sm">
           <Link to="/forgot-password" className="text-teal hover:underline">

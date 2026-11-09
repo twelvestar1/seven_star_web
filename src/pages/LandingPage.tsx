@@ -10,7 +10,7 @@ export function LandingPage() {
       <main className="relative min-h-dvh overflow-hidden">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(11,31,51,0.06),_transparent_55%),linear-gradient(180deg,_var(--color-paper)_0%,_#EEF2F6_100%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(98,38,176,0.10),_transparent_55%),linear-gradient(180deg,_var(--color-paper)_0%,_#F0EAFB_100%)]"
         />
 
         <div className="relative mx-auto flex min-h-dvh max-w-6xl flex-col justify-center px-4 py-16 sm:px-6 lg:px-8">

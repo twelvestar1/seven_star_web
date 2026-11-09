@@ -7,6 +7,19 @@ import { Input } from '../../components/ui/Input'
 import { Textarea } from '../../components/ui/Textarea'
 import { ApiError } from '../../lib/api'
 import { GuestOnly, useAuth } from '../../lib/auth'
+import {
+  collectErrors,
+  emailField,
+  firstFieldKey,
+  focusField,
+  hasFieldErrors,
+  optionalEmail,
+  optionalUrl,
+  passwordField,
+  required,
+  usernameField,
+  type FieldErrors,
+} from '../../lib/formValidation'
 import { roleHome, type RegisterRole } from '../../lib/roles'
 import { cn } from '../../lib/cn'
 import { AuthFormLayout } from './AuthFormLayout'
@@ -38,7 +51,8 @@ function RegisterForm() {
   )
   const { register } = useAuth()
   const navigate = useNavigate()
-  const [error, setError] = useState<string | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [pending, setPending] = useState(false)
 
   const roleHint = useMemo(
@@ -46,11 +60,65 @@ function RegisterForm() {
     [role],
   )
 
+  function clearField(name: string) {
+    setFieldErrors((prev) => {
+      if (!prev[name]) return prev
+      const next = { ...prev }
+      delete next[name]
+      return next
+    })
+  }
+
+  function validate(fd: FormData): FieldErrors {
+    const checks: Array<[string, string | undefined]> = [
+      ['username', usernameField(String(fd.get('username') ?? ''))],
+      ['email', emailField(String(fd.get('email') ?? ''))],
+      ['password', passwordField(String(fd.get('password') ?? ''))],
+    ]
+
+    if (role === 'student') {
+      checks.push(
+        ['displayName', required(String(fd.get('displayName') ?? ''))],
+        ['dateOfBirth', required(String(fd.get('dateOfBirth') ?? ''), 'Enter your date of birth.')],
+        [
+          'parentEmail',
+          optionalEmail(String(fd.get('parentEmail') ?? '')),
+        ],
+      )
+    }
+
+    if (role === 'parent') {
+      if (fd.get('declaredAdult') !== 'on') {
+        checks.push([
+          'declaredAdult',
+          'Confirm that you are 18 or over to continue.',
+        ])
+      }
+    }
+
+    if (role === 'company') {
+      checks.push(
+        ['companyName', required(String(fd.get('companyName') ?? ''))],
+        ['website', optionalUrl(String(fd.get('website') ?? ''))],
+      )
+    }
+
+    return collectErrors(checks)
+  }
+
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    setError(null)
-    setPending(true)
+    setFormError(null)
     const fd = new FormData(e.currentTarget)
+    const nextErrors = validate(fd)
+    setFieldErrors(nextErrors)
+    if (hasFieldErrors(nextErrors)) {
+      const key = firstFieldKey(nextErrors)
+      if (key) focusField(key)
+      return
+    }
+
+    setPending(true)
     try {
       const user = await register({
         role,
@@ -76,7 +144,7 @@ function RegisterForm() {
         err instanceof ApiError
           ? err.message
           : 'Registration failed. Try a different username or email.'
-      setError(message)
+      setFormError(message)
     } finally {
       setPending(false)
     }
@@ -112,7 +180,11 @@ function RegisterForm() {
                 ? 'bg-surface text-ink shadow-sm'
                 : 'text-ink-muted hover:text-ink',
             )}
-            onClick={() => setRole(r.id)}
+            onClick={() => {
+              setRole(r.id)
+              setFieldErrors({})
+              setFormError(null)
+            }}
           >
             {r.label}
           </button>
@@ -120,19 +192,32 @@ function RegisterForm() {
       </div>
       <p className="mt-2 text-sm text-ink-muted">{roleHint}</p>
 
-      <form className="mt-6 space-y-4" onSubmit={(e) => void onSubmit(e)}>
-        {error ? (
+      <form
+        className="mt-6 space-y-4"
+        noValidate
+        onSubmit={(e) => void onSubmit(e)}
+      >
+        {formError ? (
           <Alert variant="danger" title="Registration failed">
-            {error}
+            {formError}
           </Alert>
         ) : null}
-        <Input label="Username" name="username" autoComplete="username" required />
+        <Input
+          label="Username"
+          name="username"
+          autoComplete="username"
+          required
+          error={fieldErrors.username}
+          onChange={() => clearField('username')}
+        />
         <Input
           label="Email"
           name="email"
           type="email"
           autoComplete="email"
           required
+          error={fieldErrors.email}
+          onChange={() => clearField('email')}
         />
         <Input
           label="Password"
@@ -141,17 +226,27 @@ function RegisterForm() {
           autoComplete="new-password"
           required
           helperText="At least 8 characters."
+          error={fieldErrors.password}
+          onChange={() => clearField('password')}
         />
 
         {role === 'student' ? (
           <>
-            <Input label="Display name" name="displayName" required />
+            <Input
+              label="Display name"
+              name="displayName"
+              required
+              error={fieldErrors.displayName}
+              onChange={() => clearField('displayName')}
+            />
             <Input
               label="Date of birth"
               name="dateOfBirth"
               type="date"
               required
               helperText="Must be aged 16–18 (self-declared)."
+              error={fieldErrors.dateOfBirth}
+              onChange={() => clearField('dateOfBirth')}
             />
             <Input label="Current major / focus" name="major" />
             <Textarea label="Key strengths" name="strengths" rows={3} />
@@ -165,6 +260,8 @@ function RegisterForm() {
               name="parentEmail"
               type="email"
               helperText="Used for invite and project approval."
+              error={fieldErrors.parentEmail}
+              onChange={() => clearField('parentEmail')}
             />
           </>
         ) : null}
@@ -177,22 +274,42 @@ function RegisterForm() {
                 address.
               </Alert>
             ) : null}
-            <label className="flex items-start gap-3 text-sm text-ink">
-              <input
-                type="checkbox"
-                name="declaredAdult"
-                className="mt-1"
-                required
-              />
-              <span>I confirm I am 18 or over (parent/guardian).</span>
-            </label>
+            <div className="space-y-1.5">
+              <label className="flex items-start gap-3 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  name="declaredAdult"
+                  className="mt-1"
+                  aria-invalid={fieldErrors.declaredAdult ? true : undefined}
+                  onChange={() => clearField('declaredAdult')}
+                />
+                <span>I confirm I am 18 or over (parent/guardian).</span>
+              </label>
+              {fieldErrors.declaredAdult ? (
+                <p className="text-sm text-danger" role="alert">
+                  {fieldErrors.declaredAdult}
+                </p>
+              ) : null}
+            </div>
           </>
         ) : null}
 
         {role === 'company' ? (
           <>
-            <Input label="Company name" name="companyName" required />
-            <Input label="Website" name="website" type="url" />
+            <Input
+              label="Company name"
+              name="companyName"
+              required
+              error={fieldErrors.companyName}
+              onChange={() => clearField('companyName')}
+            />
+            <Input
+              label="Website"
+              name="website"
+              type="url"
+              error={fieldErrors.website}
+              onChange={() => clearField('website')}
+            />
             <Textarea label="About the company" name="details" rows={4} />
           </>
         ) : null}

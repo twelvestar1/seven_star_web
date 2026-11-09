@@ -21,6 +21,7 @@ export function SurveyPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [step, setStep] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  const [answerError, setAnswerError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
 
@@ -51,9 +52,10 @@ export function SurveyPage() {
   async function next() {
     if (!current) return
     if (!answers[current.id]) {
-      setError('Please choose an option to continue.')
+      setAnswerError('Please choose an option to continue.')
       return
     }
+    setAnswerError(null)
     setError(null)
     if (step < questions.length - 1) {
       setStep((s) => s + 1)
@@ -129,12 +131,14 @@ export function SurveyPage() {
               required
               placeholder="Choose one"
               value={answers[current.id] ?? ''}
-              onChange={(e) =>
+              error={answerError ?? undefined}
+              onChange={(e) => {
+                setAnswerError(null)
                 setAnswers((prev) => ({
                   ...prev,
                   [current.id]: e.target.value,
                 }))
-              }
+              }}
               options={current.options.map((o) => ({ value: o, label: o }))}
             />
             <div className="flex flex-col gap-3 sm:flex-row">

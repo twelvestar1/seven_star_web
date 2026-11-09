@@ -5,26 +5,44 @@ import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { api, ApiError } from '../../lib/api'
+import {
+  collectErrors,
+  firstFieldKey,
+  focusField,
+  hasFieldErrors,
+  passwordField,
+  type FieldErrors,
+} from '../../lib/formValidation'
 import { AuthFormLayout } from './AuthFormLayout'
 
 export function ResetPasswordPage() {
   const [params] = useSearchParams()
   const token = params.get('token') ?? ''
   const [done, setDone] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [pending, setPending] = useState(false)
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    setError(null)
-    setPending(true)
+    setFormError(null)
     const fd = new FormData(e.currentTarget)
+    const password = String(fd.get('password') ?? '')
+    const nextErrors = collectErrors([['password', passwordField(password)]])
+    setFieldErrors(nextErrors)
+    if (hasFieldErrors(nextErrors)) {
+      const key = firstFieldKey(nextErrors)
+      if (key) focusField(key)
+      return
+    }
+
+    setPending(true)
     try {
       await api('/auth/reset-password', {
         method: 'POST',
         body: JSON.stringify({
           token,
-          password: String(fd.get('password') ?? ''),
+          password,
         }),
       })
       setDone(true)
@@ -33,7 +51,7 @@ export function ResetPasswordPage() {
         err instanceof ApiError
           ? err.message
           : 'Reset failed. Request a new link and try again.'
-      setError(message)
+      setFormError(message)
     } finally {
       setPending(false)
     }
@@ -59,10 +77,14 @@ export function ResetPasswordPage() {
           </Link>
         </Alert>
       ) : (
-        <form className="space-y-4" onSubmit={(e) => void onSubmit(e)}>
-          {error ? (
+        <form
+          className="space-y-4"
+          noValidate
+          onSubmit={(e) => void onSubmit(e)}
+        >
+          {formError ? (
             <Alert variant="danger" title="Reset failed">
-              {error}
+              {formError}
             </Alert>
           ) : null}
           <Input
@@ -71,6 +93,16 @@ export function ResetPasswordPage() {
             type="password"
             autoComplete="new-password"
             required
+            helperText="At least 8 characters."
+            error={fieldErrors.password}
+            onChange={() =>
+              setFieldErrors((prev) => {
+                if (!prev.password) return prev
+                const next = { ...prev }
+                delete next.password
+                return next
+              })
+            }
           />
           <Button type="submit" disabled={pending} className="w-full">
             {pending ? 'Saving…' : 'Update password'}
