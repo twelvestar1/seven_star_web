@@ -4,8 +4,11 @@ import { PublicShell } from '../components/layout/PublicShell'
 import { Alert } from '../components/ui/Alert'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { EmptyState } from '../components/ui/EmptyState'
 import { PageHeader } from '../components/ui/PageHeader'
+import { DUMMY_SUGGESTIONS } from '../data/dummy'
 import { ApiError, api } from '../lib/api'
+import { USE_DUMMY_DATA } from '../lib/config'
 
 type Suggestion = {
   projectId: string
@@ -19,14 +22,21 @@ export function SurveySuggestionsPage() {
   const sessionId = params.get('session')
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(Boolean(sessionId))
+  const [loading, setLoading] = useState<boolean>(
+    Boolean(sessionId) || USE_DUMMY_DATA,
+  )
 
   useEffect(() => {
-    if (!sessionId) {
-      setLoading(false)
-      return
-    }
     void (async () => {
+      if (USE_DUMMY_DATA) {
+        setSuggestions(DUMMY_SUGGESTIONS)
+        setLoading(false)
+        return
+      }
+      if (!sessionId) {
+        setLoading(false)
+        return
+      }
       try {
         const data = await api<{ suggestions: Suggestion[] }>(
           `/survey/suggestions/${sessionId}`,
@@ -57,12 +67,16 @@ export function SurveySuggestionsPage() {
         ) : null}
 
         {error ? (
-          <Alert variant="danger" title="Could not load suggestions" className="mt-6">
+          <Alert
+            variant="danger"
+            title="Could not load suggestions"
+            className="mt-6"
+          >
             {error}
           </Alert>
         ) : null}
 
-        {!sessionId ? (
+        {!USE_DUMMY_DATA && !sessionId ? (
           <Alert variant="warning" title="No survey session" className="mt-6">
             Take the survey first to get personalised suggestions.
           </Alert>
@@ -70,7 +84,11 @@ export function SurveySuggestionsPage() {
 
         <ul className="mt-8 space-y-4">
           {suggestions.map((item, index) => (
-            <li key={item.projectId}>
+            <li
+              key={item.projectId}
+              className="animate-[fadeRise_200ms_ease-out]"
+              style={{ animationDelay: `${index * 40}ms` }}
+            >
               <Card
                 title={`${index + 1}. ${item.title}`}
                 description={item.reason}
@@ -80,11 +98,13 @@ export function SurveySuggestionsPage() {
           ))}
         </ul>
 
-        {!loading && sessionId && suggestions.length === 0 && !error ? (
-          <Alert variant="info" title="No matches yet" className="mt-6">
-            Browse the full catalogue or check back when more projects are
-            published.
-          </Alert>
+        {!loading && suggestions.length === 0 && !error ? (
+          <EmptyState
+            className="mt-6"
+            title="No matches yet"
+            description="Browse the full catalogue or check back when more projects are published."
+            action={<Button to="/login">Log in to browse</Button>}
+          />
         ) : null}
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">

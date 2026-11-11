@@ -5,7 +5,9 @@ import { Alert } from '../components/ui/Alert'
 import { Button } from '../components/ui/Button'
 import { PageHeader } from '../components/ui/PageHeader'
 import { Select } from '../components/ui/Select'
+import { DUMMY_SURVEY_QUESTIONS } from '../data/dummy'
 import { ApiError, api } from '../lib/api'
+import { USE_DUMMY_DATA } from '../lib/config'
 
 type Question = {
   id: string
@@ -21,12 +23,16 @@ export function SurveyPage() {
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [step, setStep] = useState(0)
   const [error, setError] = useState<string | null>(null)
-  const [answerError, setAnswerError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
 
   useEffect(() => {
     void (async () => {
+      if (USE_DUMMY_DATA) {
+        setQuestions(DUMMY_SURVEY_QUESTIONS)
+        setLoading(false)
+        return
+      }
       try {
         const data = await api<{ questions: Question[] }>('/survey/questions')
         setQuestions(data.questions)
@@ -52,10 +58,9 @@ export function SurveyPage() {
   async function next() {
     if (!current) return
     if (!answers[current.id]) {
-      setAnswerError('Please choose an option to continue.')
+      setError('Please choose an option to continue.')
       return
     }
-    setAnswerError(null)
     setError(null)
     if (step < questions.length - 1) {
       setStep((s) => s + 1)
@@ -64,16 +69,16 @@ export function SurveyPage() {
 
     setSubmitting(true)
     try {
+      if (USE_DUMMY_DATA) {
+        navigate('/survey/suggestions?session=dummy')
+        return
+      }
       const payload: Record<string, string> = {}
       for (const q of questions) {
         payload[q.id] = answers[q.id] ?? ''
-        // Also include option text for rule-based matching on field names
         payload[`q${q.position}`] = answers[q.id] ?? ''
       }
-      const res = await api<{
-        sessionId: string
-        suggestions: unknown
-      }>('/survey/responses', {
+      const res = await api<{ sessionId: string }>('/survey/responses', {
         method: 'POST',
         body: JSON.stringify({
           answers: payload,
@@ -104,7 +109,7 @@ export function SurveyPage() {
           </p>
           <div className="mt-2 h-2 overflow-hidden rounded-md bg-line">
             <div
-              className="h-full bg-accent transition-all duration-200"
+              className="h-full bg-accent transition-all duration-200 ease-out"
               style={{ width: `${progress}%` }}
             />
           </div>
@@ -121,7 +126,7 @@ export function SurveyPage() {
         ) : null}
 
         {current ? (
-          <div className="mt-8 space-y-6">
+          <div className="mt-8 space-y-6 animate-[fadeRise_200ms_ease-out]">
             <h2 className="font-display text-xl font-semibold text-ink md:text-2xl">
               {current.text}
             </h2>
@@ -131,14 +136,12 @@ export function SurveyPage() {
               required
               placeholder="Choose one"
               value={answers[current.id] ?? ''}
-              error={answerError ?? undefined}
-              onChange={(e) => {
-                setAnswerError(null)
+              onChange={(e) =>
                 setAnswers((prev) => ({
                   ...prev,
                   [current.id]: e.target.value,
                 }))
-              }}
+              }
               options={current.options.map((o) => ({ value: o, label: o }))}
             />
             <div className="flex flex-col gap-3 sm:flex-row">

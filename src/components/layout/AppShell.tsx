@@ -49,7 +49,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-paper">
+    <div className="relative flex min-h-dvh flex-col bg-paper">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(ellipse_at_top,_rgba(98,38,176,0.08),_transparent_70%)]"
+      />
       <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <Link
@@ -58,7 +62,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           >
             7 STAR
           </Link>
-          <span className="rounded-md border border-line bg-paper px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-ink-muted">
+          <span className="rounded-md border border-line bg-accent-subtle px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-brand">
             {roleLabel(user.role)}
           </span>
           <nav className="ml-auto hidden items-center gap-4 text-sm font-semibold md:flex">

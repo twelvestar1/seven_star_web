@@ -6,16 +6,16 @@ import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { ApiError } from '../../lib/api'
 import { GuestOnly, useAuth } from '../../lib/auth'
-import {
-  collectErrors,
-  firstFieldKey,
-  focusField,
-  hasFieldErrors,
-  required,
-  type FieldErrors,
-} from '../../lib/formValidation'
+import { USE_DUMMY_DATA } from '../../lib/config'
 import { roleHome } from '../../lib/roles'
 import { AuthFormLayout } from './AuthFormLayout'
+
+const DEMO_ROLES = [
+  { role: 'student' as const, label: 'Student', hint: 'alex_star' },
+  { role: 'parent' as const, label: 'Parent', hint: 'jordan_parent' },
+  { role: 'company' as const, label: 'Company', hint: 'northline' },
+  { role: 'admin' as const, label: 'Admin', hint: 'admin' },
+]
 
 export function LoginPage() {
   return (
@@ -26,37 +26,20 @@ export function LoginPage() {
 }
 
 function LoginForm() {
-  const { login } = useAuth()
+  const { login, loginAsDemo } = useAuth()
   const navigate = useNavigate()
-  const [formError, setFormError] = useState<string | null>(null)
-  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    setFormError(null)
-
-    const fd = new FormData(e.currentTarget)
-    const identifier = String(fd.get('identifier') ?? '')
-    const password = String(fd.get('password') ?? '')
-
-    const nextErrors = collectErrors([
-      ['identifier', required(identifier, 'Enter your username or email.')],
-      ['password', required(password)],
-    ])
-
-    setFieldErrors(nextErrors)
-    if (hasFieldErrors(nextErrors)) {
-      const key = firstFieldKey(nextErrors)
-      if (key) focusField(key)
-      return
-    }
-
+    setError(null)
     setPending(true)
+    const fd = new FormData(e.currentTarget)
     try {
       const user = await login({
-        usernameOrEmail: identifier.trim(),
-        password,
+        usernameOrEmail: String(fd.get('identifier') ?? ''),
+        password: String(fd.get('password') ?? ''),
       })
       navigate(roleHome(user.role), { replace: true })
     } catch (err) {
@@ -64,25 +47,33 @@ function LoginForm() {
         err instanceof ApiError
           ? err.message
           : 'Could not sign in. Check your details and try again.'
-      setFormError(message)
+      setError(message)
     } finally {
       setPending(false)
     }
   }
 
-  function clearField(name: string) {
-    setFieldErrors((prev) => {
-      if (!prev[name]) return prev
-      const next = { ...prev }
-      delete next[name]
-      return next
-    })
+  async function onDemo(role: (typeof DEMO_ROLES)[number]['role']) {
+    setError(null)
+    setPending(true)
+    try {
+      const user = await loginAsDemo(role)
+      navigate(roleHome(user.role), { replace: true })
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Demo login failed')
+    } finally {
+      setPending(false)
+    }
   }
 
   return (
     <AuthFormLayout
       title="Log in"
-      description="Sign in to your 7 STAR account."
+      description={
+        USE_DUMMY_DATA
+          ? 'UI preview mode — jump in with a demo role or type a demo username.'
+          : 'Sign in to your 7 STAR account.'
+      }
       footer={
         <p>
           No account?{' '}
@@ -92,14 +83,36 @@ function LoginForm() {
         </p>
       }
     >
-      <form
-        className="space-y-4"
-        noValidate
-        onSubmit={(e) => void onSubmit(e)}
-      >
-        {formError ? (
+      {USE_DUMMY_DATA ? (
+        <div className="mb-6 space-y-3">
+          <p className="text-sm font-semibold text-ink">Continue as demo</p>
+          <div className="grid grid-cols-2 gap-2">
+            {DEMO_ROLES.map((item) => (
+              <Button
+                key={item.role}
+                type="button"
+                variant="secondary"
+                disabled={pending}
+                onClick={() => void onDemo(item.role)}
+                className="flex-col !h-auto gap-0.5 py-3"
+              >
+                <span>{item.label}</span>
+                <span className="text-xs font-normal text-ink-muted">
+                  {item.hint}
+                </span>
+              </Button>
+            ))}
+          </div>
+          <p className="text-xs text-ink-subtle">
+            Dummy data is on (`USE_DUMMY_DATA`). No API required for browsing.
+          </p>
+        </div>
+      ) : null}
+
+      <form className="space-y-4" onSubmit={(e) => void onSubmit(e)}>
+        {error ? (
           <Alert variant="danger" title="Sign-in failed">
-            {formError}
+            {error}
           </Alert>
         ) : null}
         <Input
@@ -107,17 +120,16 @@ function LoginForm() {
           name="identifier"
           autoComplete="username"
           required
-          error={fieldErrors.identifier}
-          onChange={() => clearField('identifier')}
         />
         <Input
           label="Password"
           name="password"
           type="password"
           autoComplete="current-password"
-          required
-          error={fieldErrors.password}
-          onChange={() => clearField('password')}
+          required={!USE_DUMMY_DATA}
+          helperText={
+            USE_DUMMY_DATA ? 'Any password works in dummy mode.' : undefined
+          }
         />
         <p className="text-sm">
           <Link to="/forgot-password" className="text-teal hover:underline">
