@@ -29,26 +29,35 @@ export function CookieBanner() {
     <div
       role="dialog"
       aria-labelledby="cookie-banner-title"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-surface p-4 shadow-sm sm:px-6"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-sm sm:px-6"
     >
       <div className="mx-auto flex max-w-6xl flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
+        <div className="min-w-0">
           <p id="cookie-banner-title" className="font-semibold text-ink">
             Cookies on 7 STAR
           </p>
           <p className="mt-1 text-sm text-ink-muted">
             We use essential cookies to keep you signed in and remember your
             preferences. Optional analytics cookies help us improve the platform.{' '}
-            <Link to="/privacy" className="text-teal underline-offset-2 hover:underline">
+            <Link to="/privacy" className="font-semibold text-brand underline-offset-2 hover:underline">
               Privacy policy
             </Link>
           </p>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button variant="secondary" type="button" onClick={() => void choose('essential')}>
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+          <Button
+            variant="secondary"
+            type="button"
+            className="w-full sm:w-auto"
+            onClick={() => void choose('essential')}
+          >
             Essential only
           </Button>
-          <Button type="button" onClick={() => void choose('accepted')}>
+          <Button
+            type="button"
+            className="w-full sm:w-auto"
+            onClick={() => void choose('accepted')}
+          >
             Accept all
           </Button>
         </div>

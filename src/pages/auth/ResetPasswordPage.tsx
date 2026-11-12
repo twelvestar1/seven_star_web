@@ -47,11 +47,18 @@ export function ResetPasswordPage() {
       })
       setDone(true)
     } catch (err) {
-      const message =
-        err instanceof ApiError
-          ? err.message
-          : 'Reset failed. Request a new link and try again.'
-      setFormError(message)
+      if (err instanceof ApiError && err.hasFieldErrors) {
+        setFieldErrors(err.fields)
+        const key = firstFieldKey(err.fields)
+        if (key) focusField(key)
+        setFormError(err.message)
+      } else {
+        const message =
+          err instanceof ApiError
+            ? err.message
+            : 'Reset failed. Request a new link and try again.'
+        setFormError(message)
+      }
     } finally {
       setPending(false)
     }

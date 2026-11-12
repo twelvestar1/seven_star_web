@@ -140,11 +140,22 @@ function RegisterForm() {
       })
       navigate(roleHome(user.role), { replace: true })
     } catch (err) {
-      const message =
-        err instanceof ApiError
-          ? err.message
-          : 'Registration failed. Try a different username or email.'
-      setFormError(message)
+      if (err instanceof ApiError && err.hasFieldErrors) {
+        setFieldErrors(err.fields)
+        const key = firstFieldKey(err.fields)
+        if (key) focusField(key)
+        setFormError(
+          Object.keys(err.fields).length > 1
+            ? 'Please fix the highlighted fields.'
+            : err.message,
+        )
+      } else {
+        const message =
+          err instanceof ApiError
+            ? err.message
+            : 'Registration failed. Try a different username or email.'
+        setFormError(message)
+      }
     } finally {
       setPending(false)
     }

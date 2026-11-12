@@ -1,49 +1,59 @@
-import type { ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useCallback, useId, useState, type ReactNode } from 'react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../lib/auth'
 import { roleLabel } from '../../lib/roles'
 import { Button } from '../ui/Button'
+import { cn } from '../../lib/cn'
 import { CookieBanner } from './CookieBanner'
+import {
+  DrawerNavLink,
+  HamburgerButton,
+  MobileDrawer,
+} from './MobileDrawer'
 
-const navByRole: Record<
-  string,
-  { to: string; label: string }[]
-> = {
-  student: [
-    { to: '/student', label: 'Home' },
-    { to: '/student/projects', label: 'Projects' },
-  ],
-  parent: [
-    { to: '/parent', label: 'Home' },
-    { to: '/parent/approvals', label: 'Approvals' },
-  ],
-  company: [
-    { to: '/company', label: 'Home' },
-    { to: '/company/projects', label: 'Projects' },
-  ],
-  admin: [
-    { to: '/admin/users', label: 'Users' },
-    { to: '/admin/companies', label: 'Companies' },
-    { to: '/admin/survey', label: 'Survey' },
-  ],
-  moderator: [
-    { to: '/admin/users', label: 'Users' },
-    { to: '/admin/companies', label: 'Companies' },
-    { to: '/admin/survey', label: 'Survey' },
-  ],
-}
+const navByRole: Record<string, { to: string; label: string; end?: boolean }[]> =
+  {
+    student: [
+      { to: '/student', label: 'Home', end: true },
+      { to: '/student/projects', label: 'Projects' },
+    ],
+    parent: [
+      { to: '/parent', label: 'Home', end: true },
+      { to: '/parent/approvals', label: 'Approvals' },
+    ],
+    company: [
+      { to: '/company', label: 'Home', end: true },
+      { to: '/company/projects', label: 'Projects' },
+    ],
+    admin: [
+      { to: '/admin/users', label: 'Users' },
+      { to: '/admin/companies', label: 'Companies' },
+      { to: '/admin/survey', label: 'Survey' },
+    ],
+    moderator: [
+      { to: '/admin/users', label: 'Users' },
+      { to: '/admin/companies', label: 'Companies' },
+      { to: '/admin/survey', label: 'Survey' },
+    ],
+  }
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const drawerId = useId()
+  const closeMenu = useCallback(() => setMenuOpen(false), [])
 
   if (!user) {
     return <>{children}</>
   }
 
   const nav = navByRole[user.role] ?? []
+  const home = nav[0]?.to ?? '/'
+  const initial = user.username.slice(0, 1).toUpperCase()
 
   async function handleLogout() {
+    closeMenu()
     await logout()
     navigate('/login')
   }
@@ -54,49 +64,118 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(ellipse_at_top,_rgba(98,38,176,0.08),_transparent_70%)]"
       />
-      <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 sm:px-6 lg:px-8">
+
+      <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-16 sm:px-6 lg:px-8">
           <Link
-            to={nav[0]?.to ?? '/'}
-            className="font-display text-lg font-semibold tracking-tight text-brand"
+            to={home}
+            className="shrink-0 font-display text-lg font-semibold tracking-tight text-brand sm:text-xl"
           >
             7 STAR
           </Link>
-          <span className="rounded-md border border-line bg-accent-subtle px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-brand">
+
+          <span className="hidden rounded-md border border-line bg-accent-subtle px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-brand sm:inline-flex">
             {roleLabel(user.role)}
           </span>
-          <nav className="ml-auto hidden items-center gap-4 text-sm font-semibold md:flex">
+
+          <nav
+            aria-label="Primary"
+            className="ml-auto hidden items-center gap-1 md:flex"
+          >
             {nav.map((item) => (
-              <Link
+              <NavLink
                 key={item.to}
                 to={item.to}
-                className="text-ink-muted hover:text-ink"
+                end={item.end}
+                className={({ isActive }) =>
+                  cn(
+                    'inline-flex min-h-10 items-center rounded-md px-3 text-sm font-semibold transition-colors',
+                    isActive
+                      ? 'bg-accent-subtle text-brand'
+                      : 'text-ink-muted hover:bg-paper hover:text-ink',
+                  )
+                }
               >
                 {item.label}
-              </Link>
+              </NavLink>
             ))}
           </nav>
-          <p className="ml-auto truncate text-sm text-ink-muted md:ml-0">
-            {user.username}
-          </p>
-          <Button variant="secondary" type="button" onClick={() => void handleLogout()}>
+
+          <div className="ml-auto hidden items-center gap-3 md:ml-4 md:flex">
+            <div className="flex items-center gap-2 border-l border-line pl-4">
+              <span
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white"
+                aria-hidden="true"
+              >
+                {initial}
+              </span>
+              <p className="max-w-[8rem] truncate text-sm font-medium text-ink">
+                {user.username}
+              </p>
+            </div>
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => void handleLogout()}
+            >
+              Log out
+            </Button>
+          </div>
+
+          <div className="ml-auto md:hidden">
+            <HamburgerButton
+              open={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+              controlsId={drawerId}
+            />
+          </div>
+        </div>
+      </header>
+
+      <MobileDrawer
+        id={drawerId}
+        open={menuOpen}
+        onClose={closeMenu}
+        title="7 STAR"
+      >
+        <div className="mb-4 flex items-center gap-3 rounded-lg border border-line bg-paper px-3 py-3">
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">
+            {initial}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-ink">{user.username}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand">
+              {roleLabel(user.role)}
+            </p>
+          </div>
+        </div>
+
+        <nav aria-label="Primary" className="flex flex-col gap-1">
+          {nav.map((item) => (
+            <DrawerNavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              onNavigate={closeMenu}
+            >
+              {item.label}
+            </DrawerNavLink>
+          ))}
+        </nav>
+
+        <div className="mt-auto border-t border-line pt-4">
+          <Button
+            variant="secondary"
+            type="button"
+            className="w-full"
+            onClick={() => void handleLogout()}
+          >
             Log out
           </Button>
         </div>
-        <nav className="mx-auto flex max-w-6xl gap-1 border-t border-line px-2 py-2 md:hidden">
-          {nav.map((item) => (
-            <Link
-              key={item.to}
-              to={item.to}
-              className="flex-1 rounded-md px-2 py-2 text-center text-xs font-semibold text-ink-muted hover:bg-paper hover:text-ink"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-      </header>
+      </MobileDrawer>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 md:py-8 lg:px-8">
+      <main className="relative mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 md:py-8 lg:px-8">
         {children}
       </main>
 

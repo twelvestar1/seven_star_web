@@ -1,11 +1,14 @@
 const API_BASE =
   import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000/api/v1'
 
+export type FieldErrors = Record<string, string>
+
 export type ApiErrorBody = {
   error?: {
     code?: string
     message?: string
     requestId?: string
+    fields?: FieldErrors
   }
 }
 
@@ -13,13 +16,25 @@ export class ApiError extends Error {
   readonly status: number
   readonly code?: string
   readonly requestId?: string
+  readonly fields: FieldErrors
 
-  constructor(status: number, message: string, code?: string, requestId?: string) {
+  constructor(
+    status: number,
+    message: string,
+    code?: string,
+    requestId?: string,
+    fields?: FieldErrors,
+  ) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.requestId = requestId
+    this.fields = fields ?? {}
+  }
+
+  get hasFieldErrors(): boolean {
+    return Object.keys(this.fields).length > 0
   }
 }
 
@@ -67,6 +82,7 @@ export async function api<T>(
       message || 'Request failed',
       body?.error?.code,
       body?.error?.requestId,
+      body?.error?.fields,
     )
   }
 

@@ -7,8 +7,9 @@ export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'danger'
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
     'bg-accent text-white hover:bg-accent-hover border border-transparent',
-  secondary: 'bg-surface border border-line text-ink hover:bg-paper',
-  tertiary: 'bg-transparent text-teal hover:underline border border-transparent',
+  secondary:
+    'bg-surface/95 border border-brand/30 text-ink hover:bg-accent-subtle hover:border-brand/45',
+  tertiary: 'bg-transparent text-brand hover:underline border border-transparent',
   danger: 'bg-danger text-white hover:opacity-90 border border-transparent',
 }
 
@@ -43,6 +44,14 @@ export function Button(props: ButtonProps) {
   const classes = cn(base, variantClasses[variant], className)
 
   if (isLinkProps(props)) {
+    const {
+      variant: _variant,
+      className: _className,
+      disabled: _disabled,
+      children: _children,
+      to,
+      ...linkRest
+    } = props
     if (disabled) {
       return (
         <span
@@ -54,7 +63,7 @@ export function Button(props: ButtonProps) {
       )
     }
     return (
-      <Link to={props.to} className={classes}>
+      <Link to={to} className={classes} {...linkRest}>
         {children}
       </Link>
     )
