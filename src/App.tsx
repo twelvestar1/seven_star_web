@@ -27,6 +27,7 @@ import {
   BillingSuccessPage,
 } from './pages/billing/BillingPage'
 import { ParentApprovalsPage } from './pages/parent/ParentApprovalsPage'
+import { ParentChildProfilePage } from './pages/parent/ParentChildProfilePage'
 import { ParentJoinPage } from './pages/parent/ParentJoinPage'
 import { CompanyProjectsPage } from './pages/company/CompanyProjectsPage'
 import { CompanyProjectDetailPage } from './pages/company/CompanyProjectDetailPage'
@@ -133,6 +134,14 @@ function App() {
           element={
             <RequireAuth roles={['parent']}>
               <ParentApprovalsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/parent/children/:id"
+          element={
+            <RequireAuth roles={['parent']}>
+              <ParentChildProfilePage />
             </RequireAuth>
           }
         />

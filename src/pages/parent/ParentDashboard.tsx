@@ -358,7 +358,7 @@ export function ParentDashboard() {
               {children.map((child) => (
                 <li key={child.id}>
                   <Link
-                    to="/parent/approvals"
+                    to={`/parent/children/${child.id}`}
                     className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-accent-subtle/50"
                   >
                     <Avatar
@@ -375,11 +375,11 @@ export function ParentDashboard() {
                       </p>
                       <p className="mt-0.5 text-xs text-ink-muted">
                         {child.activeProjects != null
-                          ? `${child.activeProjects} active project${child.activeProjects === 1 ? '' : 's'}`
-                          : 'Open the approval queue to review requests.'}
+                          ? `${child.activeProjects} active project${child.activeProjects === 1 ? '' : 's'} · View profile`
+                          : 'View email, profile details, and activity'}
                       </p>
                     </div>
-                    <Chip tone="success">Linked</Chip>
+                    <Chip tone="success">View</Chip>
                   </Link>
                 </li>
               ))}
