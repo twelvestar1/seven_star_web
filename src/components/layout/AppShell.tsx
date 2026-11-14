@@ -2,8 +2,10 @@ import { useCallback, useId, useState, type ReactNode } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../lib/auth'
 import { roleLabel } from '../../lib/roles'
+import { BrandLogo } from '../brand/BrandLogo'
 import { Button } from '../ui/Button'
 import { cn } from '../../lib/cn'
+import { APP_CONFIG } from '../../config/app'
 import { CookieBanner } from './CookieBanner'
 import {
   DrawerNavLink,
@@ -25,16 +27,8 @@ const navByRole: Record<string, { to: string; label: string; end?: boolean }[]> 
       { to: '/company', label: 'Home', end: true },
       { to: '/company/projects', label: 'Projects' },
     ],
-    admin: [
-      { to: '/admin/users', label: 'Users' },
-      { to: '/admin/companies', label: 'Companies' },
-      { to: '/admin/survey', label: 'Survey' },
-    ],
-    moderator: [
-      { to: '/admin/users', label: 'Users' },
-      { to: '/admin/companies', label: 'Companies' },
-      { to: '/admin/survey', label: 'Survey' },
-    ],
+    admin: [],
+    moderator: [],
   }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -67,11 +61,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-16 sm:px-6 lg:px-8">
-          <Link
-            to={home}
-            className="shrink-0 font-display text-lg font-semibold tracking-tight text-brand sm:text-xl"
-          >
-            7 STAR
+          <BrandLogo
+            link={false}
+            className="shrink-0"
+            imgClassName="h-8 w-8 sm:h-9 sm:w-9"
+          />
+          <Link to={home} className="sr-only">
+            {APP_CONFIG.name} home
           </Link>
 
           <span className="hidden rounded-md border border-line bg-accent-subtle px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-brand sm:inline-flex">
@@ -136,7 +132,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         id={drawerId}
         open={menuOpen}
         onClose={closeMenu}
-        title="7 STAR"
+        title={APP_CONFIG.shortName}
       >
         <div className="mb-4 flex items-center gap-3 rounded-lg border border-line bg-paper px-3 py-3">
           <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white">

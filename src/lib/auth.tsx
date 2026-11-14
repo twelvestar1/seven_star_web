@@ -9,6 +9,7 @@ import {
 } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { LoadingBlock } from '../components/ui/Spinner'
+import { APP_CONFIG } from '../config/app'
 import { DUMMY_USERS } from '../data/dummy'
 import { ApiError, api } from './api'
 import { USE_DUMMY_DATA } from './config'
@@ -23,7 +24,18 @@ export type AuthUser = {
   role: UserRole
   status?: string
   emailVerifiedAt?: string | null
+  isEmailVerified?: boolean
+  isTwoFaEnabled?: boolean
 }
+
+export type OtpChallenge = {
+  requiresOtp: true
+  challengeId: string
+  emailHint: string
+  message: string
+}
+
+export type LoginResult = AuthUser | OtpChallenge
 
 type AuthContextValue = {
   user: AuthUser | null
@@ -33,13 +45,17 @@ type AuthContextValue = {
   login: (body: {
     usernameOrEmail: string
     password: string
-  }) => Promise<AuthUser>
-  /** Demo-only: sign in as a canned role when USE_DUMMY_DATA is true */
+  }) => Promise<LoginResult>
   loginAsDemo: (
     role: 'student' | 'parent' | 'company' | 'admin',
   ) => Promise<AuthUser>
+  verifyOtp: (body: {
+    challengeId: string
+    code: string
+  }) => Promise<AuthUser>
+  resendOtp: (challengeId: string) => Promise<OtpChallenge>
   logout: () => Promise<void>
-  register: (body: RegisterBody) => Promise<AuthUser>
+  register: (body: RegisterBody) => Promise<LoginResult>
   clearError: () => void
 }
 
@@ -63,6 +79,15 @@ export type RegisterBody = {
 
 type UserEnvelope = { user: AuthUser }
 
+function isOtpChallenge(data: unknown): data is OtpChallenge {
+  return (
+    !!data &&
+    typeof data === 'object' &&
+    'requiresOtp' in data &&
+    (data as OtpChallenge).requiresOtp === true
+  )
+}
+
 function unwrapUser(data: AuthUser | UserEnvelope): AuthUser {
   if (data && typeof data === 'object' && 'user' in data) {
     return data.user
@@ -77,6 +102,14 @@ function readDummySession(): AuthUser | null {
     | null
   if (!role || !(role in DUMMY_USERS)) return null
   return DUMMY_USERS[role]
+}
+
+function redirectStaffIfNeeded(user: AuthUser) {
+  if (user.role === 'admin' || user.role === 'moderator') {
+    window.location.assign(APP_CONFIG.adminAppUrl)
+    return true
+  }
+  return false
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -130,16 +163,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setError(null)
       if (USE_DUMMY_DATA) {
         const key = body.usernameOrEmail.trim().toLowerCase()
-        const match = (Object.keys(DUMMY_USERS) as (keyof typeof DUMMY_USERS)[]).find(
-          (role) => {
-            const u = DUMMY_USERS[role]
-            return (
-              u.username.toLowerCase() === key ||
-              u.email.toLowerCase() === key ||
-              role === key
-            )
-          },
-        )
+        const match = (
+          Object.keys(DUMMY_USERS) as (keyof typeof DUMMY_USERS)[]
+        ).find((role) => {
+          const u = DUMMY_USERS[role]
+          return (
+            u.username.toLowerCase() === key ||
+            u.email.toLowerCase() === key ||
+            role === key
+          )
+        })
         if (!match) {
           throw new ApiError(
             401,
@@ -149,19 +182,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return loginAsDemo(match)
       }
 
-      const loggedIn = await api<UserEnvelope>('/auth/login', {
+      const result = await api<UserEnvelope | OtpChallenge>('/auth/login', {
         method: 'POST',
         body: JSON.stringify({
           emailOrUsername: body.usernameOrEmail,
           password: body.password,
         }),
       })
-      const nextUser = unwrapUser(loggedIn)
+      if (isOtpChallenge(result)) return result
+      const nextUser = unwrapUser(result)
+      if (redirectStaffIfNeeded(nextUser)) return nextUser
       setUser(nextUser)
       return nextUser
     },
     [loginAsDemo],
   )
+
+  const verifyOtp = useCallback(
+    async (body: { challengeId: string; code: string }) => {
+      setError(null)
+      const result = await api<UserEnvelope>('/auth/verify-otp', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      })
+      const nextUser = unwrapUser(result)
+      if (redirectStaffIfNeeded(nextUser)) return nextUser
+      setUser(nextUser)
+      return nextUser
+    },
+    [],
+  )
+
+  const resendOtp = useCallback(async (challengeId: string) => {
+    setError(null)
+    return api<OtpChallenge>('/auth/resend-otp', {
+      method: 'POST',
+      body: JSON.stringify({ challengeId }),
+    })
+  }, [])
 
   const logout = useCallback(async () => {
     setError(null)
@@ -181,7 +239,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError(null)
     if (USE_DUMMY_DATA) {
       const role =
-        body.role === 'student' || body.role === 'parent' || body.role === 'company'
+        body.role === 'student' ||
+        body.role === 'parent' ||
+        body.role === 'company'
           ? body.role
           : 'student'
       window.localStorage.setItem(DUMMY_SESSION_KEY, role)
@@ -193,11 +253,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(demoUser)
       return demoUser
     }
-    const created = await api<UserEnvelope>('/auth/register', {
+    const result = await api<UserEnvelope | OtpChallenge>('/auth/register', {
       method: 'POST',
       body: JSON.stringify(body),
     })
-    const nextUser = unwrapUser(created)
+    if (isOtpChallenge(result)) return result
+    const nextUser = unwrapUser(result)
     setUser(nextUser)
     return nextUser
   }, [])
@@ -212,6 +273,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refresh,
       login,
       loginAsDemo,
+      verifyOtp,
+      resendOtp,
       logout,
       register,
       clearError,
@@ -223,6 +286,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refresh,
       login,
       loginAsDemo,
+      verifyOtp,
+      resendOtp,
       logout,
       register,
       clearError,
@@ -263,6 +328,11 @@ export function RequireAuth({
     return <Navigate to="/login" state={{ from: location.pathname }} replace />
   }
 
+  if (user.role === 'admin' || user.role === 'moderator') {
+    window.location.assign(APP_CONFIG.adminAppUrl)
+    return <LoadingBlock label="Opening admin…" />
+  }
+
   if (roles && !roles.includes(user.role)) {
     return <Navigate to={roleHome(user.role)} replace />
   }
@@ -278,8 +348,16 @@ export function GuestOnly({ children }: { children: ReactNode }) {
   }
 
   if (user) {
+    if (user.role === 'admin' || user.role === 'moderator') {
+      window.location.assign(APP_CONFIG.adminAppUrl)
+      return <LoadingBlock label="Opening admin…" />
+    }
     return <Navigate to={roleHome(user.role)} replace />
   }
 
   return children
+}
+
+export function isOtpLoginResult(result: LoginResult): result is OtpChallenge {
+  return isOtpChallenge(result)
 }

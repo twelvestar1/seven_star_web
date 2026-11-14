@@ -34,7 +34,7 @@ export function CookieBanner() {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
           <p id="cookie-banner-title" className="font-semibold text-ink">
-            Cookies on 7 STAR
+            Cookies on 12 Star Learning
           </p>
           <p className="mt-1 text-sm text-ink-muted">
             We use essential cookies to keep you signed in and remember your

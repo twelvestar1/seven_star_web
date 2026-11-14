@@ -9,7 +9,7 @@ import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Textarea } from '../../components/ui/Textarea'
 import { ApiError } from '../../lib/api'
-import { GuestOnly, useAuth } from '../../lib/auth'
+import { GuestOnly, isOtpLoginResult, useAuth } from '../../lib/auth'
 import {
   collectErrors,
   emailField,
@@ -143,7 +143,7 @@ function RegisterForm() {
 
     setPending(true)
     try {
-      const user = await register({
+      const result = await register({
         role,
         username: String(fd.get('username') ?? ''),
         email: String(fd.get('email') ?? ''),
@@ -161,7 +161,18 @@ function RegisterForm() {
         website: String(fd.get('website') ?? '') || undefined,
         details: String(fd.get('details') ?? '') || undefined,
       })
-      navigate(roleHome(user.role), { replace: true })
+      if (isOtpLoginResult(result)) {
+        navigate('/verify-otp', {
+          replace: true,
+          state: {
+            challengeId: result.challengeId,
+            emailHint: result.emailHint,
+            message: result.message,
+          },
+        })
+        return
+      }
+      navigate(roleHome(result.role), { replace: true })
     } catch (err) {
       if (err instanceof ApiError && err.hasFieldErrors) {
         setFieldErrors(err.fields)

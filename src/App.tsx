@@ -9,6 +9,7 @@ import { RegisterPage } from './pages/auth/RegisterPage'
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage'
 import { VerifyEmailPage } from './pages/auth/VerifyEmailPage'
+import { VerifyOtpPage } from './pages/auth/VerifyOtpPage'
 import { StudentDashboard } from './pages/student/StudentDashboard'
 import { ProjectsPage } from './pages/student/ProjectsPage'
 import { ProjectDetailPage } from './pages/student/ProjectDetailPage'
@@ -19,9 +20,6 @@ import { ParentJoinPage } from './pages/parent/ParentJoinPage'
 import { CompanyDashboard } from './pages/company/CompanyDashboard'
 import { CompanyProjectsPage } from './pages/company/CompanyProjectsPage'
 import { CompanyReviewPage } from './pages/company/CompanyReviewPage'
-import { AdminUsersPage } from './pages/admin/AdminUsersPage'
-import { AdminCompaniesPage } from './pages/admin/AdminCompaniesPage'
-import { AdminSurveyPage } from './pages/admin/AdminSurveyPage'
 
 function App() {
   return (
@@ -39,6 +37,7 @@ function App() {
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/verify-otp" element={<VerifyOtpPage />} />
         <Route path="/parents/join/:token" element={<ParentJoinPage />} />
 
         <Route
@@ -112,31 +111,6 @@ function App() {
           element={
             <RequireAuth roles={['company']}>
               <CompanyReviewPage />
-            </RequireAuth>
-          }
-        />
-
-        <Route
-          path="/admin/users"
-          element={
-            <RequireAuth roles={['admin', 'moderator']}>
-              <AdminUsersPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/admin/companies"
-          element={
-            <RequireAuth roles={['admin', 'moderator']}>
-              <AdminCompaniesPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/admin/survey"
-          element={
-            <RequireAuth roles={['admin', 'moderator']}>
-              <AdminSurveyPage />
             </RequireAuth>
           }
         />

@@ -39,7 +39,7 @@ const AUDIENCES = [
   },
   {
     title: 'Companies',
-    body: 'Post labelled briefs, review submissions, pay students directly. 7 STAR tracks status — never holds funds.',
+    body: 'Post labelled briefs, review submissions, pay students directly. 12 Star Learning tracks status — never holds funds.',
     to: '/register?role=company',
     cta: 'Register your company',
   },
@@ -137,7 +137,7 @@ export function LandingPage() {
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
               <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand">
-                How 7 STAR works
+                How 12 Star Learning works
               </p>
               <h2 className="mt-3 font-display text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:text-3xl md:text-4xl">
                 Start with you. Grow a career portfolio.

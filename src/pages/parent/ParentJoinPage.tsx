@@ -39,7 +39,7 @@ export function ParentJoinPage() {
       <div className="mx-auto max-w-lg px-4 py-12">
         <PageHeader
           title="Parent invite"
-          description="Join 7 STAR to review and approve your child’s projects."
+          description="Join 12 Star Learning to review and approve your child’s projects."
         />
         {error ? (
           <Alert variant="danger" title="Invite unavailable" className="mt-6">

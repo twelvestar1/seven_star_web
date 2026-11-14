@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeftIcon } from '@phosphor-icons/react/ArrowLeft'
+import { BrandLogo } from '../../components/brand/BrandLogo'
 import { PublicShell } from '../../components/layout/PublicShell'
+import { APP_CONFIG } from '../../config/app'
 
 export function AuthFormLayout({
   title,
@@ -23,13 +25,11 @@ export function AuthFormLayout({
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted transition-colors hover:text-brand"
           >
             <ArrowLeftIcon size={16} weight="bold" aria-hidden="true" />
-            Back to 7 STAR
+            Back to {APP_CONFIG.shortName}
           </Link>
 
           <div className="mt-6 rounded-2xl border border-line bg-surface p-6 shadow-[0_1px_0_rgba(33,20,58,0.04)] sm:mt-8 sm:p-8">
-            <p className="font-display text-lg font-semibold tracking-tight text-brand">
-              7 STAR
-            </p>
+            <BrandLogo link={false} imgClassName="h-8 w-8" />
             <h1 className="mt-4 font-display text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:text-3xl">
               {title}
             </h1>

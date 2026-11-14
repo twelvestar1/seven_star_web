@@ -5,7 +5,8 @@ import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { ApiError } from '../../lib/api'
-import { GuestOnly, useAuth } from '../../lib/auth'
+import { APP_CONFIG } from '../../config/app'
+import { GuestOnly, isOtpLoginResult, useAuth } from '../../lib/auth'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { roleHome } from '../../lib/roles'
 import { AuthFormLayout } from './AuthFormLayout'
@@ -37,11 +38,22 @@ function LoginForm() {
     setPending(true)
     const fd = new FormData(e.currentTarget)
     try {
-      const user = await login({
+      const result = await login({
         usernameOrEmail: String(fd.get('identifier') ?? ''),
         password: String(fd.get('password') ?? ''),
       })
-      navigate(roleHome(user.role), { replace: true })
+      if (isOtpLoginResult(result)) {
+        navigate('/verify-otp', {
+          replace: true,
+          state: {
+            challengeId: result.challengeId,
+            emailHint: result.emailHint,
+            message: result.message,
+          },
+        })
+        return
+      }
+      navigate(roleHome(result.role), { replace: true })
     } catch (err) {
       const message =
         err instanceof ApiError
@@ -72,7 +84,7 @@ function LoginForm() {
       description={
         USE_DUMMY_DATA
           ? 'UI preview mode — jump in with a demo role or type a demo username.'
-          : 'Sign in to your 7 STAR account.'
+          : `Sign in to your ${APP_CONFIG.name} account.`
       }
       footer={
         <p>

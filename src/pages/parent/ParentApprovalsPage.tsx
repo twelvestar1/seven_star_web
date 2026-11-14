@@ -82,7 +82,7 @@ export function ParentApprovalsPage() {
                   <dt className="font-semibold text-ink">Compensation</dt>
                   <dd className="text-ink-muted">
                     {req.isPaid
-                      ? `Paid ${req.compensation} — company pays your child directly; 7 STAR only tracks status`
+                      ? `Paid ${req.compensation} — company pays your child directly; 12 Star Learning only tracks status`
                       : 'Unpaid / experience'}
                   </dd>
                 </div>

@@ -71,6 +71,8 @@ export const DUMMY_USERS: Record<
     role: 'student',
     status: 'active',
     emailVerifiedAt: new Date().toISOString(),
+    isEmailVerified: true,
+    isTwoFaEnabled: false,
   },
   parent: {
     id: 'dummy-parent',
@@ -79,6 +81,8 @@ export const DUMMY_USERS: Record<
     role: 'parent',
     status: 'active',
     emailVerifiedAt: new Date().toISOString(),
+    isEmailVerified: true,
+    isTwoFaEnabled: false,
   },
   company: {
     id: 'dummy-company',
@@ -87,6 +91,8 @@ export const DUMMY_USERS: Record<
     role: 'company',
     status: 'active',
     emailVerifiedAt: new Date().toISOString(),
+    isEmailVerified: true,
+    isTwoFaEnabled: false,
   },
   admin: {
     id: 'dummy-admin',
@@ -95,6 +101,8 @@ export const DUMMY_USERS: Record<
     role: 'admin',
     status: 'active',
     emailVerifiedAt: new Date().toISOString(),
+    isEmailVerified: true,
+    isTwoFaEnabled: false,
   },
 }
 

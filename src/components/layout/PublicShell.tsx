@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom'
 import { InstagramLogoIcon } from '@phosphor-icons/react/InstagramLogo'
 import { LinkedinLogoIcon } from '@phosphor-icons/react/LinkedinLogo'
 import { XLogoIcon } from '@phosphor-icons/react/XLogo'
+import { APP_CONFIG } from '../../config/app'
 import { Button } from '../ui/Button'
+import { BrandLogo } from '../brand/BrandLogo'
 import { cn } from '../../lib/cn'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { SOCIAL_LINKS, type SocialId } from '../../lib/social'
@@ -46,13 +48,7 @@ export function PublicShell({
         )}
       >
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:h-16 sm:px-6 lg:px-8">
-          <Link
-            to="/"
-            className="font-display text-lg font-semibold tracking-tight text-brand sm:text-xl"
-            onClick={closeMenu}
-          >
-            7 STAR
-          </Link>
+          <BrandLogo onClick={closeMenu} />
 
           <nav
             aria-label="Primary"
@@ -102,10 +98,10 @@ export function PublicShell({
         id={drawerId}
         open={menuOpen}
         onClose={closeMenu}
-        title="7 STAR"
+        title={APP_CONFIG.shortName}
       >
         <p className="mb-4 px-3 text-sm font-semibold text-ink-muted">
-          Find your ideal future
+          {APP_CONFIG.tagline}
         </p>
         <nav aria-label="Site" className="flex flex-col gap-1">
           <DrawerNavLink to="/" end onNavigate={closeMenu}>
@@ -157,9 +153,9 @@ export function PublicShell({
       <footer className="border-t border-line bg-surface">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 md:grid-cols-[1.2fr_1fr_auto] lg:px-8">
           <div>
-            <p className="font-display text-lg font-semibold text-brand">7 STAR</p>
+            <BrandLogo link={false} />
             <p className="mt-2 max-w-sm text-sm leading-relaxed text-ink-muted">
-              Find your ideal future — career discovery through educational
+              {APP_CONFIG.tagline} — career discovery through educational
               projects for students aged 16–18.
             </p>
           </div>
@@ -206,8 +202,8 @@ export function PublicShell({
         </div>
         <div className="border-t border-line">
           <p className="mx-auto max-w-6xl px-4 py-4 text-xs text-ink-subtle sm:px-6 lg:px-8">
-            © {new Date().getFullYear()} 7 STAR. Parent approval required for
-            under-18 project participation.
+            © {new Date().getFullYear()} {APP_CONFIG.name}. Parent approval
+            required for under-18 project participation.
           </p>
         </div>
       </footer>
