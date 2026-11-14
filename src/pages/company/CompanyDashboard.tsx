@@ -157,22 +157,6 @@ export function CompanyDashboard() {
             </ul>
           </div>
 
-          <nav aria-label="Quick links" className="flex flex-wrap gap-2">
-            {[
-              { to: '/company/projects', label: 'Projects' },
-              { to: '/company/profile', label: 'Profile' },
-              { to: '/billing', label: 'Billing' },
-            ].map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className="rounded-md border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-brand/40 hover:bg-accent-subtle hover:text-brand"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-
           {data.inbox.length > 0 ? (
             <section className="rounded-xl border border-line bg-linear-to-br from-info-subtle/50 via-surface to-surface p-5 md:p-6">
               <p className="text-xs font-semibold uppercase tracking-wide text-info">

@@ -4,7 +4,6 @@ import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
-import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
@@ -13,9 +12,11 @@ import {
   DUMMY_SUGGESTIONS,
 } from '../../data/dummy'
 import { useAuth } from '../../lib/auth'
+import { cn } from '../../lib/cn'
 
 type Dashboard = {
   role: 'student'
+  displayName?: string | null
   stats: {
     activeProjects: number
     awaitingParent: number
@@ -87,6 +88,7 @@ export function StudentDashboard() {
     if (USE_DUMMY_DATA) {
       setData({
         role: 'student',
+        displayName: 'Alex',
         stats: {
           activeProjects: DUMMY_PARTICIPATIONS.filter((p) =>
             ['in_progress', 'submitted'].includes(p.status),
@@ -130,15 +132,54 @@ export function StudentDashboard() {
   }, [load])
 
   const nextUp = data?.participations[0]
+  const hasProjects = Boolean(data?.participations.length)
   const suggestions = USE_DUMMY_DATA ? DUMMY_SUGGESTIONS : []
+  const greetName =
+    data?.displayName?.trim() || user?.username || null
+
+  const stats = data
+    ? [
+        {
+          label: 'Needs action',
+          value: data.stats.needsAction,
+          to: hasProjects ? '/student/projects' : '/student/projects',
+          hint: hasProjects ? 'Open your projects' : 'Browse the catalogue',
+        },
+        {
+          label: 'Awaiting parent',
+          value: data.stats.awaitingParent,
+          to: '/student/invite-parent',
+          hint: 'Guardians & invites',
+        },
+        {
+          label: 'Linked guardians',
+          value: data.stats.linkedGuardians,
+          to: '/student/invite-parent',
+          hint: 'Manage guardians',
+        },
+        {
+          label: 'Pending invites',
+          value: data.stats.pendingInvites,
+          to: '/student/invite-parent',
+          hint: 'Invite status',
+        },
+      ]
+    : []
 
   return (
     <AppShell>
       <PageHeader
-        title={`Hi${user?.username ? `, ${user.username}` : ''}`}
+        className="md:items-center"
+        title={`Hi${greetName ? `, ${greetName}` : ''}`}
         description="One place for what’s next — projects, parents, and your career story."
         actions={
-          <Button to="/student/projects">Browse projects</Button>
+          hasProjects ? (
+            <Button to="/student/projects" variant="secondary">
+              All projects
+            </Button>
+          ) : (
+            <Button to="/student/projects">Find a project</Button>
+          )
         }
       />
 
@@ -153,53 +194,26 @@ export function StudentDashboard() {
       ) : (
         <div className="mt-6 space-y-8 animate-[fadeRise_450ms_ease-out]">
           {data ? (
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                { label: 'Needs action', value: data.stats.needsAction },
-                { label: 'Awaiting parent', value: data.stats.awaitingParent },
-                {
-                  label: 'Linked guardians',
-                  value: data.stats.linkedGuardians,
-                },
-                { label: 'Pending invites', value: data.stats.pendingInvites },
-              ].map((stat) => (
-                <li
-                  key={stat.label}
-                  className="rounded-lg border border-line bg-surface/90 px-4 py-3 transition-colors hover:border-brand/30"
-                >
-                  <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
-                    {stat.label}
-                  </p>
-                  <p className="mt-1 font-display text-2xl font-semibold text-ink">
-                    {stat.value}
-                  </p>
+            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {stats.map((stat) => (
+                <li key={stat.label}>
+                  <Link
+                    to={stat.to}
+                    className={cn(
+                      'block rounded-lg border border-line bg-surface px-3.5 py-2.5 transition-colors',
+                      'hover:border-brand/35 hover:bg-accent-subtle/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
+                    )}
+                  >
+                    <p className="text-sm text-ink-muted">{stat.label}</p>
+                    <p className="mt-0.5 font-display text-xl font-semibold text-ink">
+                      {stat.value}
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink-subtle">{stat.hint}</p>
+                  </Link>
                 </li>
               ))}
             </ul>
           ) : null}
-
-          <nav
-            aria-label="Quick links"
-            className="flex flex-wrap gap-2"
-          >
-            {[
-              { to: '/student/projects', label: 'Projects' },
-              { to: '/resources', label: 'Resources' },
-              { to: '/student/coaching', label: 'Coaching' },
-              { to: '/student/career', label: 'Career' },
-              { to: '/student/invite-parent', label: 'Invite parent' },
-              { to: '/student/profile', label: 'Profile' },
-              { to: '/billing', label: 'Billing' },
-            ].map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                className="rounded-md border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-brand/40 hover:bg-accent-subtle hover:text-brand"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
 
           {nextUp ? (
             <section className="overflow-hidden rounded-xl border border-line bg-linear-to-br from-accent-subtle/80 via-surface to-surface p-5 md:p-6">
@@ -227,9 +241,9 @@ export function StudentDashboard() {
               <h2 className="font-display text-xl font-semibold text-ink">
                 Ready when you are
               </h2>
-              <p className="mt-1 text-sm text-ink-muted">
+              <p className="mt-1 max-w-lg text-sm text-ink-muted">
                 Browse the catalogue and start a project that fits your
-                interests.
+                interests. You can invite a parent anytime from the nav.
               </p>
               <Button className="mt-4" to="/student/projects">
                 Find a project
@@ -237,29 +251,20 @@ export function StudentDashboard() {
             </section>
           )}
 
-          <section>
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="text-lg font-semibold text-ink">Your projects</h2>
-              <Button
-                variant="tertiary"
-                to="/student/projects"
-                className="!px-0"
-              >
-                View all
-              </Button>
-            </div>
-            {!data?.participations.length ? (
-              <EmptyState
-                className="mt-4"
-                title="No projects yet"
-                description="Browse the catalogue to find something that fits your interests."
-                action={
-                  <Button to="/student/projects">Browse projects</Button>
-                }
-              />
-            ) : (
+          {hasProjects ? (
+            <section>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-lg font-semibold text-ink">Your projects</h2>
+                <Button
+                  variant="tertiary"
+                  to="/student/projects"
+                  className="!px-0"
+                >
+                  View all
+                </Button>
+              </div>
               <ul className="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
-                {data.participations.map((p) => (
+                {data!.participations.map((p) => (
                   <li key={p.id}>
                     <Link
                       to={`/student/projects/${p.project_id}`}
@@ -281,8 +286,8 @@ export function StudentDashboard() {
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
+            </section>
+          ) : null}
 
           {suggestions.length > 0 ? (
             <section>

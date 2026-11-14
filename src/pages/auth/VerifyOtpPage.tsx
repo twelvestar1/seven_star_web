@@ -1,8 +1,8 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
-import { Input } from '../../components/ui/Input'
+import { OtpInput } from '../../components/ui/OtpInput'
 import { ApiError } from '../../lib/api'
 import { GuestOnly, useAuth } from '../../lib/auth'
 import { roleHome } from '../../lib/roles'
@@ -35,22 +35,22 @@ function VerifyOtpForm() {
   const [error, setError] = useState<string | null>(null)
   const [info, setInfo] = useState<string | null>(state.message ?? null)
   const [pending, setPending] = useState(false)
+  const submittingRef = useRef(false)
 
   const canSubmit = useMemo(
-    () => challengeId.length > 0 && /^\d{4}$/.test(code.trim()),
+    () => challengeId.length > 0 && /^\d{4}$/.test(code),
     [challengeId, code],
   )
 
-  async function onSubmit(e: FormEvent) {
-    e.preventDefault()
-    if (!challengeId) {
-      setError('Sign-in challenge expired. Please log in again.')
+  async function submitCode(nextCode: string) {
+    if (!challengeId || !/^\d{4}$/.test(nextCode) || submittingRef.current) {
       return
     }
+    submittingRef.current = true
     setError(null)
     setPending(true)
     try {
-      const user = await verifyOtp({ challengeId, code: code.trim() })
+      const user = await verifyOtp({ challengeId, code: nextCode })
       navigate(roleHome(user.role), { replace: true })
     } catch (err) {
       setError(
@@ -58,9 +58,20 @@ function VerifyOtpForm() {
           ? err.message
           : 'Could not verify that code. Try again.',
       )
+      setCode('')
     } finally {
       setPending(false)
+      submittingRef.current = false
     }
+  }
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!challengeId) {
+      setError('Sign-in challenge expired. Please log in again.')
+      return
+    }
+    await submitCode(code)
   }
 
   async function onResend() {
@@ -70,6 +81,7 @@ function VerifyOtpForm() {
     try {
       const next = await resendOtp(challengeId)
       setInfo(next.message)
+      setCode('')
       navigate('.', {
         replace: true,
         state: {
@@ -111,7 +123,7 @@ function VerifyOtpForm() {
           .
         </Alert>
       ) : (
-        <form className="space-y-4" onSubmit={(e) => void onSubmit(e)}>
+        <form className="space-y-5" onSubmit={(e) => void onSubmit(e)}>
           {error ? (
             <Alert variant="danger" title="Verification failed">
               {error}
@@ -122,18 +134,12 @@ function VerifyOtpForm() {
               {info}
             </Alert>
           ) : null}
-          <Input
-            label="4-digit code"
-            name="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={4}
-            required
+          <OtpInput
             value={code}
-            onChange={(e) =>
-              setCode(e.target.value.replace(/\D/g, '').slice(0, 4))
-            }
-            helperText="Digits only."
+            onChange={setCode}
+            onComplete={(value) => void submitCode(value)}
+            disabled={pending}
+            helperText="Paste or type the code from your email."
           />
           <Button
             type="submit"
