@@ -1,5 +1,6 @@
 /**
- * Public social profiles — replace hrefs when client handles are confirmed.
+ * Fallback public social profiles when `/public/social-links` is unavailable.
+ * Live links are managed in admin Settings → Socials.
  */
 export const SOCIAL_LINKS = [
   {

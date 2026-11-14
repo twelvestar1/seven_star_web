@@ -16,6 +16,7 @@ import { useConfirmDialog } from '../ui/ConfirmDialog'
 import { cn } from '../../lib/cn'
 import { APP_CONFIG } from '../../config/app'
 import { CookieBanner } from './CookieBanner'
+import { SiteFooter } from './SiteFooter'
 import {
   DrawerNavLink,
   HamburgerButton,
@@ -267,6 +268,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <main className="relative mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 md:py-8 lg:px-8">
         {children}
       </main>
+
+      <SiteFooter variant="app" />
 
       <CookieBanner />
       {confirmDialog}
