@@ -74,6 +74,12 @@ export function PublicShell({
                 Career profiles
               </Link>
               <Link
+                to="/resources"
+                className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-ink-muted hover:bg-paper hover:text-ink"
+              >
+                Resources
+              </Link>
+              <Link
                 to="/about"
                 className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-ink-muted hover:bg-paper hover:text-ink"
               >
@@ -132,6 +138,9 @@ export function PublicShell({
           <DrawerNavLink to="/career" onNavigate={closeMenu}>
             Career profiles
           </DrawerNavLink>
+          <DrawerNavLink to="/resources" onNavigate={closeMenu}>
+            Resources
+          </DrawerNavLink>
           <DrawerNavLink to="/about" onNavigate={closeMenu}>
             About
           </DrawerNavLink>
@@ -188,6 +197,9 @@ export function PublicShell({
             </Link>
             <Link to="/survey" className="font-semibold text-ink hover:text-brand">
               Strengths survey
+            </Link>
+            <Link to="/resources" className="font-semibold text-ink hover:text-brand">
+              Career resources
             </Link>
             <Link to="/privacy" className="font-semibold text-ink hover:text-brand">
               Privacy

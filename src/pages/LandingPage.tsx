@@ -101,10 +101,10 @@ export function LandingPage() {
                 </Button>
                 <Button
                   variant="secondary"
-                  to="/register?role=student"
+                  to="/resources"
                   className="w-full md:w-auto md:min-w-[11rem]"
                 >
-                  Student sign up
+                  Free career resources
                 </Button>
               </div>
 

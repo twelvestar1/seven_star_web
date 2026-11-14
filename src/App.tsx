@@ -17,6 +17,9 @@ import { SubmissionPage } from './pages/student/SubmissionPage'
 import { CareerProfilePage } from './pages/student/CareerProfilePage'
 import { CareerSearchPage } from './pages/career/CareerSearchPage'
 import { CareerPublicPage } from './pages/career/CareerPublicPage'
+import { ResourcesRegisterPage } from './pages/resources/ResourcesRegisterPage'
+import { ResourcesDashboardPage } from './pages/resources/ResourcesDashboardPage'
+import { ResourceDetailPage } from './pages/resources/ResourceDetailPage'
 import { ParentDashboard } from './pages/parent/ParentDashboard'
 import { ParentApprovalsPage } from './pages/parent/ParentApprovalsPage'
 import { ParentJoinPage } from './pages/parent/ParentJoinPage'
@@ -44,6 +47,9 @@ function App() {
         <Route path="/parents/join/:token" element={<ParentJoinPage />} />
         <Route path="/career" element={<CareerSearchPage />} />
         <Route path="/career/:slug" element={<CareerPublicPage />} />
+        <Route path="/resources/register" element={<ResourcesRegisterPage />} />
+        <Route path="/resources" element={<ResourcesDashboardPage />} />
+        <Route path="/resources/:id" element={<ResourceDetailPage />} />
 
         <Route
           path="/student"
