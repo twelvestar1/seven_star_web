@@ -10,7 +10,7 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage'
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage'
 import { VerifyEmailPage } from './pages/auth/VerifyEmailPage'
 import { VerifyOtpPage } from './pages/auth/VerifyOtpPage'
-import { StudentDashboard } from './pages/student/StudentDashboard'
+import { DashboardPage } from './pages/DashboardPage'
 import { ProjectsPage } from './pages/student/ProjectsPage'
 import { ProjectDetailPage } from './pages/student/ProjectDetailPage'
 import { SubmissionPage } from './pages/student/SubmissionPage'
@@ -26,11 +26,11 @@ import {
   BillingPage,
   BillingSuccessPage,
 } from './pages/billing/BillingPage'
-import { ParentDashboard } from './pages/parent/ParentDashboard'
 import { ParentApprovalsPage } from './pages/parent/ParentApprovalsPage'
 import { ParentJoinPage } from './pages/parent/ParentJoinPage'
-import { CompanyDashboard } from './pages/company/CompanyDashboard'
 import { CompanyProjectsPage } from './pages/company/CompanyProjectsPage'
+import { CompanyProjectDetailPage } from './pages/company/CompanyProjectDetailPage'
+import { CompanyProjectSubmissionsPage } from './pages/company/CompanyProjectSubmissionsPage'
 import { CompanyReviewPage } from './pages/company/CompanyReviewPage'
 import { AccountProfilePage } from './pages/account/AccountProfilePage'
 
@@ -69,13 +69,16 @@ function App() {
         <Route path="/billing/cancel" element={<BillingCancelPage />} />
 
         <Route
-          path="/student"
+          path="/dashboard"
           element={
-            <RequireAuth roles={['student']}>
-              <StudentDashboard />
+            <RequireAuth roles={['student', 'parent', 'company']}>
+              <DashboardPage />
             </RequireAuth>
           }
         />
+        <Route path="/student" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/parent" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/company" element={<Navigate to="/dashboard" replace />} />
         <Route
           path="/student/projects"
           element={
@@ -126,14 +129,6 @@ function App() {
         />
 
         <Route
-          path="/parent"
-          element={
-            <RequireAuth roles={['parent']}>
-              <ParentDashboard />
-            </RequireAuth>
-          }
-        />
-        <Route
           path="/parent/approvals"
           element={
             <RequireAuth roles={['parent']}>
@@ -151,18 +146,26 @@ function App() {
         />
 
         <Route
-          path="/company"
-          element={
-            <RequireAuth roles={['company']}>
-              <CompanyDashboard />
-            </RequireAuth>
-          }
-        />
-        <Route
           path="/company/projects"
           element={
             <RequireAuth roles={['company']}>
               <CompanyProjectsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/company/projects/:projectId"
+          element={
+            <RequireAuth roles={['company']}>
+              <CompanyProjectDetailPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/company/projects/:projectId/submissions"
+          element={
+            <RequireAuth roles={['company']}>
+              <CompanyProjectSubmissionsPage />
             </RequireAuth>
           }
         />

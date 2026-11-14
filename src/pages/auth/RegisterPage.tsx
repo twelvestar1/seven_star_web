@@ -6,8 +6,10 @@ import { StudentIcon } from '@phosphor-icons/react/Student'
 import { UsersThreeIcon } from '@phosphor-icons/react/UsersThree'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
+import { DateField } from '../../components/ui/DateField'
 import { Input } from '../../components/ui/Input'
 import { Textarea } from '../../components/ui/Textarea'
+import { todayIsoDate } from '../../lib/dates'
 import { ApiError } from '../../lib/api'
 import { GuestOnly, isOtpLoginResult, useAuth } from '../../lib/auth'
 import {
@@ -289,12 +291,14 @@ function RegisterForm() {
               error={fieldErrors.displayName}
               onChange={() => clearField('displayName')}
             />
-            <Input
+            <DateField
               label="Date of birth"
               name="dateOfBirth"
-              type="date"
               required
-              helperText="Must be aged 16–18 (self-declared)."
+              tip="Self-declared age. Under-18 students need a parent email."
+              description="Must be aged 16–18 for the MVP audience."
+              disallowPast={false}
+              max={todayIsoDate()}
               error={fieldErrors.dateOfBirth}
               onChange={() => clearField('dateOfBirth')}
             />

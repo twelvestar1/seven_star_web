@@ -8,11 +8,9 @@ export type UserRole =
 export function roleHome(role: UserRole): string {
   switch (role) {
     case 'student':
-      return '/student'
     case 'parent':
-      return '/parent'
     case 'company':
-      return '/company'
+      return '/dashboard'
     case 'admin':
     case 'moderator':
       return '/admin/users'

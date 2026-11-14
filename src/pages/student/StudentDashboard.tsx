@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
-import { Card } from '../../components/ui/Card'
 import { Chip } from '../../components/ui/Chip'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -12,6 +12,7 @@ import {
   DUMMY_PARTICIPATIONS,
   DUMMY_SUGGESTIONS,
 } from '../../data/dummy'
+import { useAuth } from '../../lib/auth'
 
 type Dashboard = {
   role: 'student'
@@ -76,6 +77,7 @@ function labelForStatus(status: string): string {
 }
 
 export function StudentDashboard() {
+  const { user } = useAuth()
   const [data, setData] = useState<Dashboard | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -133,20 +135,10 @@ export function StudentDashboard() {
   return (
     <AppShell>
       <PageHeader
-        title="Next up"
-        description="Know what to do next — approvals, submissions, and your career profile."
+        title={`Hi${user?.username ? `, ${user.username}` : ''}`}
+        description="One place for what’s next — projects, parents, and your career story."
         actions={
-          <>
-            <Button variant="secondary" to="/student/projects">
-              Browse projects
-            </Button>
-            <Button variant="tertiary" to="/student/profile">
-              Profile
-            </Button>
-            <Button variant="tertiary" to="/student/career">
-              Career
-            </Button>
-          </>
+          <Button to="/student/projects">Browse projects</Button>
         }
       />
 
@@ -159,69 +151,99 @@ export function StudentDashboard() {
       {loading ? (
         <p className="mt-8 text-ink-muted">Loading your dashboard…</p>
       ) : (
-        <>
+        <div className="mt-6 space-y-8 animate-[fadeRise_450ms_ease-out]">
           {data ? (
-            <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <li className="rounded-lg border border-line bg-surface px-4 py-3">
-                <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
-                  Needs action
-                </p>
-                <p className="mt-1 text-2xl font-semibold text-ink">
-                  {data.stats.needsAction}
-                </p>
-              </li>
-              <li className="rounded-lg border border-line bg-surface px-4 py-3">
-                <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
-                  Awaiting parent
-                </p>
-                <p className="mt-1 text-2xl font-semibold text-ink">
-                  {data.stats.awaitingParent}
-                </p>
-              </li>
-              <li className="rounded-lg border border-line bg-surface px-4 py-3">
-                <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
-                  Linked guardians
-                </p>
-                <p className="mt-1 text-2xl font-semibold text-ink">
-                  {data.stats.linkedGuardians}
-                </p>
-              </li>
-              <li className="rounded-lg border border-line bg-surface px-4 py-3">
-                <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
-                  Pending invites
-                </p>
-                <p className="mt-1 text-2xl font-semibold text-ink">
-                  {data.stats.pendingInvites}
-                </p>
-              </li>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                { label: 'Needs action', value: data.stats.needsAction },
+                { label: 'Awaiting parent', value: data.stats.awaitingParent },
+                {
+                  label: 'Linked guardians',
+                  value: data.stats.linkedGuardians,
+                },
+                { label: 'Pending invites', value: data.stats.pendingInvites },
+              ].map((stat) => (
+                <li
+                  key={stat.label}
+                  className="rounded-lg border border-line bg-surface/90 px-4 py-3 transition-colors hover:border-brand/30"
+                >
+                  <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
+                    {stat.label}
+                  </p>
+                  <p className="mt-1 font-display text-2xl font-semibold text-ink">
+                    {stat.value}
+                  </p>
+                </li>
+              ))}
             </ul>
           ) : null}
 
-          {nextUp ? (
-            <Alert
-              variant={
-                nextUp.status === 'awaiting_parent' ? 'warning' : 'info'
-              }
-              title={labelForStatus(nextUp.status)}
-              className="mt-6"
-            >
-              <span className="font-medium">{nextUp.title}</span> with{' '}
-              {nextUp.company_name}.{' '}
-              <Button
-                variant="tertiary"
-                to={`/student/projects/${nextUp.project_id}`}
-                className="!px-0"
+          <nav
+            aria-label="Quick links"
+            className="flex flex-wrap gap-2"
+          >
+            {[
+              { to: '/student/projects', label: 'Projects' },
+              { to: '/student/career', label: 'Career' },
+              { to: '/student/invite-parent', label: 'Invite parent' },
+              { to: '/student/profile', label: 'Profile' },
+              { to: '/billing', label: 'Billing' },
+            ].map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="rounded-md border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-brand/40 hover:bg-accent-subtle hover:text-brand"
               >
-                Open project
-              </Button>
-            </Alert>
-          ) : null}
+                {link.label}
+              </Link>
+            ))}
+          </nav>
 
-          <section className="mt-8">
+          {nextUp ? (
+            <section className="overflow-hidden rounded-xl border border-line bg-linear-to-br from-accent-subtle/80 via-surface to-surface p-5 md:p-6">
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand">
+                Next up
+              </p>
+              <h2 className="mt-2 font-display text-xl font-semibold text-ink md:text-2xl">
+                {nextUp.title}
+              </h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                {nextUp.company_name}
+                {nextUp.field ? ` · ${nextUp.field}` : ''}
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <Chip tone={toneForStatus(nextUp.status)}>
+                  {labelForStatus(nextUp.status)}
+                </Chip>
+                <Button to={`/student/projects/${nextUp.project_id}`}>
+                  Continue
+                </Button>
+              </div>
+            </section>
+          ) : (
+            <section className="rounded-xl border border-dashed border-line bg-surface/60 p-5 md:p-6">
+              <h2 className="font-display text-xl font-semibold text-ink">
+                Ready when you are
+              </h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                Browse the catalogue and start a project that fits your
+                interests.
+              </p>
+              <Button className="mt-4" to="/student/projects">
+                Find a project
+              </Button>
+            </section>
+          )}
+
+          <section>
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-lg font-semibold text-ink">Your projects</h2>
-              <Button variant="tertiary" to="/student/invite-parent" className="!px-0">
-                Invite parent
+              <Button
+                variant="tertiary"
+                to="/student/projects"
+                className="!px-0"
+              >
+                View all
               </Button>
             </div>
             {!data?.participations.length ? (
@@ -234,19 +256,26 @@ export function StudentDashboard() {
                 }
               />
             ) : (
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                 {data.participations.map((p) => (
                   <li key={p.id}>
-                    <Card
-                      title={p.title}
-                      description={`${p.company_name} · ${p.field}`}
-                      href={`/student/projects/${p.project_id}`}
-                      meta={
-                        <Chip tone={toneForStatus(p.status)}>
-                          {labelForStatus(p.status)}
-                        </Chip>
-                      }
-                    />
+                    <Link
+                      to={`/student/projects/${p.project_id}`}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent-subtle/50"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-ink">
+                          {p.title}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-ink-muted">
+                          {p.company_name}
+                          {p.field ? ` · ${p.field}` : ''}
+                        </p>
+                      </div>
+                      <Chip tone={toneForStatus(p.status)}>
+                        {labelForStatus(p.status)}
+                      </Chip>
+                    </Link>
                   </li>
                 ))}
               </ul>
@@ -254,22 +283,24 @@ export function StudentDashboard() {
           </section>
 
           {suggestions.length > 0 ? (
-            <section className="mt-10">
+            <section>
               <h2 className="text-lg font-semibold text-ink">Suggestions</h2>
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-4 space-y-2">
                 {suggestions.map((s) => (
                   <li key={s.projectId}>
-                    <Card
-                      title={s.title}
-                      description={s.reason}
-                      href={`/student/projects/${s.projectId}`}
-                    />
+                    <Link
+                      to={`/student/projects/${s.projectId}`}
+                      className="block rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-brand/40 hover:bg-accent-subtle/40"
+                    >
+                      <p className="font-medium text-ink">{s.title}</p>
+                      <p className="mt-0.5 text-sm text-ink-muted">{s.reason}</p>
+                    </Link>
                   </li>
                 ))}
               </ul>
             </section>
           ) : null}
-        </>
+        </div>
       )}
     </AppShell>
   )

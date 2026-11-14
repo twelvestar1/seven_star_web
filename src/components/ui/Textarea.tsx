@@ -5,12 +5,14 @@ export type TextareaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'i
   label: string
   helperText?: string
   error?: string
+  hideLabel?: boolean
 }
 
 export function Textarea({
   label,
   helperText,
   error,
+  hideLabel,
   className,
   required,
   rows = 4,
@@ -25,7 +27,13 @@ export function Textarea({
 
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="text-sm font-semibold text-ink">
+      <label
+        htmlFor={id}
+        className={cn(
+          'text-sm font-semibold text-ink',
+          hideLabel && 'sr-only',
+        )}
+      >
         {label}
         {required ? <span className="text-danger"> *</span> : null}
       </label>

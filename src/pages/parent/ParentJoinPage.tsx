@@ -96,7 +96,7 @@ export function ParentJoinPage() {
           setFlash(res.next)
           toast.success(res.next)
           if (decision === 'accept') {
-            navigate('/parent', { replace: true })
+            navigate('/dashboard', { replace: true })
           }
         } catch (err) {
           const message =

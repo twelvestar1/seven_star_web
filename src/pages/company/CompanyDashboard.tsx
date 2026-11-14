@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
-import { Card } from '../../components/ui/Card'
 import { Chip } from '../../components/ui/Chip'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -100,18 +100,17 @@ export function CompanyDashboard() {
     void load()
   }, [load])
 
+  const approved = data?.company.verification_status === 'approved'
+
   return (
     <AppShell>
       <PageHeader
-        title="Company home"
-        description="Review submissions promptly — ratings are 5–10 with sandwich feedback."
+        title={data?.company.company_name ?? 'Company home'}
+        description="Review submissions promptly — ratings 5–10 with sandwich feedback."
         actions={
-          <>
-            <Button to="/company/projects">Your projects</Button>
-            <Button variant="tertiary" to="/company/profile">
-              Profile
-            </Button>
-          </>
+          <Button to="/company/projects">
+            {approved ? 'Manage projects' : 'View projects'}
+          </Button>
         }
       />
 
@@ -124,28 +123,25 @@ export function CompanyDashboard() {
       {loading ? (
         <p className="mt-8 text-ink-muted">Loading your dashboard…</p>
       ) : data ? (
-        <>
-          <div className="mt-6 flex flex-wrap items-center gap-4">
+        <div className="mt-6 space-y-8 animate-[fadeRise_450ms_ease-out]">
+          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface p-4 md:p-5">
             <Avatar
               src={data.company.logoUrl}
               name={data.company.company_name}
               size="md"
             />
-            <div>
-              <p className="text-lg font-semibold text-ink">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-lg font-semibold text-ink">
                 {data.company.company_name}
               </p>
               <Chip
-                tone={
-                  data.company.verification_status === 'approved'
-                    ? 'success'
-                    : 'waiting'
-                }
+                tone={approved ? 'success' : 'waiting'}
+                className="mt-1"
               >
                 {data.company.verification_status}
               </Chip>
             </div>
-            <ul className="ml-auto flex flex-wrap gap-3 text-sm">
+            <ul className="flex flex-wrap gap-3 text-sm">
               <li className="rounded-md border border-line px-3 py-1.5">
                 <span className="text-ink-muted">Projects </span>
                 <span className="font-semibold text-ink">
@@ -153,7 +149,7 @@ export function CompanyDashboard() {
                 </span>
               </li>
               <li className="rounded-md border border-line px-3 py-1.5">
-                <span className="text-ink-muted">Waiting review </span>
+                <span className="text-ink-muted">Waiting </span>
                 <span className="font-semibold text-ink">
                   {data.stats.submissionsWaiting}
                 </span>
@@ -161,15 +157,50 @@ export function CompanyDashboard() {
             </ul>
           </div>
 
+          <nav aria-label="Quick links" className="flex flex-wrap gap-2">
+            {[
+              { to: '/company/projects', label: 'Projects' },
+              { to: '/company/profile', label: 'Profile' },
+              { to: '/billing', label: 'Billing' },
+            ].map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                className="rounded-md border border-line bg-surface px-3 py-2 text-sm font-semibold text-ink-muted transition-colors hover:border-brand/40 hover:bg-accent-subtle hover:text-brand"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+
           {data.inbox.length > 0 ? (
-            <Alert variant="info" title="Reviews due" className="mt-6">
-              Aim to review within 5 business days so students get timely
-              feedback.
-            </Alert>
+            <section className="rounded-xl border border-line bg-linear-to-br from-info-subtle/50 via-surface to-surface p-5 md:p-6">
+              <p className="text-xs font-semibold uppercase tracking-wide text-info">
+                Reviews due
+              </p>
+              <h2 className="mt-2 font-display text-xl font-semibold text-ink">
+                {data.inbox.length} submission
+                {data.inbox.length === 1 ? '' : 's'} waiting
+              </h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                Aim to review within 5 business days so students get timely
+                feedback.
+              </p>
+              <Button
+                className="mt-4"
+                to={`/company/reviews/${data.inbox[0].submissionId}`}
+              >
+                Review next
+              </Button>
+            </section>
           ) : null}
 
-          <section className="mt-8">
-            <h2 className="text-lg font-semibold text-ink">Submissions inbox</h2>
+          <section>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-lg font-semibold text-ink">
+                Submissions inbox
+              </h2>
+            </div>
             {data.inbox.length === 0 ? (
               <EmptyState
                 className="mt-4"
@@ -177,58 +208,81 @@ export function CompanyDashboard() {
                 description="When students submit work on your projects, they appear here."
               />
             ) : (
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                 {data.inbox.map((s) => (
                   <li key={s.submissionId}>
-                    <Card
-                      title={s.projectTitle}
-                      description={`${s.studentDisplayName} (@${s.studentUsername})`}
-                      href={`/company/reviews/${s.submissionId}`}
-                      meta={<Chip tone="active">Review due</Chip>}
-                    />
+                    <Link
+                      to={`/company/reviews/${s.submissionId}`}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent-subtle/50"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-ink">
+                          {s.projectTitle}
+                        </p>
+                        <p className="mt-0.5 truncate text-xs text-ink-muted">
+                          {s.studentDisplayName} (@{s.studentUsername})
+                        </p>
+                      </div>
+                      <Chip tone="active">Review</Chip>
+                    </Link>
                   </li>
                 ))}
               </ul>
             )}
           </section>
 
-          <section className="mt-10">
-            <h2 className="text-lg font-semibold text-ink">Projects</h2>
+          <section>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 className="text-lg font-semibold text-ink">Projects</h2>
+              <Button
+                variant="tertiary"
+                to="/company/projects"
+                className="!px-0"
+              >
+                Manage
+              </Button>
+            </div>
             {data.projects.length === 0 ? (
               <EmptyState
                 className="mt-4"
                 title="No projects yet"
                 description="Create a project once your company is verified."
-                action={<Button to="/company/projects">Manage projects</Button>}
+                action={
+                  <Button to="/company/projects">Manage projects</Button>
+                }
               />
             ) : (
-              <ul className="mt-4 space-y-3">
+              <ul className="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                 {data.projects.map((p) => (
                   <li key={p.id}>
-                    <Card
-                      title={p.title}
-                      description={
-                        p.submissions_waiting
-                          ? `${p.submissions_waiting} submission waiting`
-                          : 'No open submissions'
-                      }
-                      href="/company/projects"
-                      meta={
-                        <Chip
-                          tone={
-                            p.status === 'published' ? 'success' : 'neutral'
-                          }
-                        >
-                          {p.status === 'published' ? 'Published' : 'Draft'}
-                        </Chip>
-                      }
-                    />
+                    <Link
+                      to={`/company/projects/${p.id}`}
+                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent-subtle/50"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-ink">
+                          {p.title}
+                        </p>
+                        <p className="mt-0.5 text-xs text-ink-muted">
+                          {p.submissions_waiting
+                            ? `${p.submissions_waiting} waiting review`
+                            : 'No open submissions'}
+                        </p>
+                      </div>
+                      <Chip
+                        tone={
+                          p.status === 'published' ? 'success' : 'neutral'
+                        }
+                      >
+                        {p.status === 'published' ? 'Published' : 'Draft'}
+                      </Chip>
+                    </Link>
                   </li>
                 ))}
               </ul>
             )}
           </section>
-        </>
+        </div>
       ) : null}
     </AppShell>
   )

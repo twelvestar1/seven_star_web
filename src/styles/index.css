@@ -94,6 +94,17 @@
     }
   }
 
+  @keyframes fadeSlide {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .animate-\[fadeRise_400ms_ease-out\],
     .animate-\[fadeRise_450ms_ease-out\],

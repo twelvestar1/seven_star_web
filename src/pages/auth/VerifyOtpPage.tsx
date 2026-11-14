@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { ApiError } from '../../lib/api'
 import { GuestOnly, useAuth } from '../../lib/auth'
+import { roleHome } from '../../lib/roles'
 import { APP_CONFIG } from '../../config/app'
 import { AuthFormLayout } from './AuthFormLayout'
 
@@ -50,13 +51,7 @@ function VerifyOtpForm() {
     setPending(true)
     try {
       const user = await verifyOtp({ challengeId, code: code.trim() })
-      const home =
-        user.role === 'parent'
-          ? '/parent'
-          : user.role === 'company'
-            ? '/company'
-            : '/student'
-      navigate(home, { replace: true })
+      navigate(roleHome(user.role), { replace: true })
     } catch (err) {
       setError(
         err instanceof ApiError

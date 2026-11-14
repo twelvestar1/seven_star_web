@@ -196,7 +196,7 @@ export function InviteParentPage() {
         title="Invite a parent"
         description="Send a secure link so your parent or guardian can join and approve projects. Under 18s need this before starting most projects."
         actions={
-          <Button variant="secondary" to="/student">
+          <Button variant="secondary" to="/dashboard">
             Back home
           </Button>
         }

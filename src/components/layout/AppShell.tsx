@@ -17,7 +17,7 @@ import {
 const navByRole: Record<string, { to: string; label: string; end?: boolean }[]> =
   {
     student: [
-      { to: '/student', label: 'Home', end: true },
+      { to: '/dashboard', label: 'Home', end: true },
       { to: '/student/projects', label: 'Projects' },
       { to: '/student/career', label: 'Career' },
       { to: '/student/profile', label: 'Profile' },
@@ -25,13 +25,13 @@ const navByRole: Record<string, { to: string; label: string; end?: boolean }[]> 
       { to: '/billing', label: 'Billing' },
     ],
     parent: [
-      { to: '/parent', label: 'Home', end: true },
+      { to: '/dashboard', label: 'Home', end: true },
       { to: '/parent/approvals', label: 'Approvals' },
       { to: '/parent/profile', label: 'Profile' },
       { to: '/billing', label: 'Billing' },
     ],
     company: [
-      { to: '/company', label: 'Home', end: true },
+      { to: '/dashboard', label: 'Home', end: true },
       { to: '/company/projects', label: 'Projects' },
       { to: '/company/profile', label: 'Profile' },
       { to: '/billing', label: 'Billing' },

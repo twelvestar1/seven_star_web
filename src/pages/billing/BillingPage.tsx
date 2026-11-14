@@ -174,13 +174,13 @@ function BillingInner() {
             variant={status.stripeConfigured ? 'info' : 'warning'}
             title={
               status.stripeConfigured
-                ? 'Stripe configured'
-                : 'Stripe keys missing'
+                ? 'Online billing available'
+                : 'Billing unavailable'
             }
           >
             {status.stripeConfigured
-              ? 'Checkout will open Stripe test mode when price IDs are set.'
-              : 'Set STRIPE_SECRET_KEY and STRIPE_PRICE_* on the API to enable live checkout.'}
+              ? 'Checkout opens in a secure payment window when you subscribe.'
+              : 'Paid plans are not available yet. You can still use free features; check back soon or contact support if you need access.'}
           </Alert>
 
           {user?.role === 'student' ? (
@@ -293,8 +293,8 @@ function BillingInner() {
 
           {user?.role === 'parent' ? (
             <Alert variant="info" title="Parent billing">
-              Approve premium requests in Approvals, then complete Checkout on
-              behalf of your child when Stripe keys are configured.
+              Approve premium requests in Approvals, then complete checkout on
+              behalf of your child when online billing is available.
             </Alert>
           ) : null}
         </div>
