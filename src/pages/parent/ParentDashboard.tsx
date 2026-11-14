@@ -7,17 +7,11 @@ import { Chip } from '../../components/ui/Chip'
 import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { Avatar } from '../../components/ui/Avatar'
 import { toast } from '../../components/ui/Toast'
 import { ApiError, api } from '../../lib/api'
 import { DUMMY_PARENT_CHILDREN, DUMMY_PARENT_REQUESTS } from '../../data/dummy'
 import { USE_DUMMY_DATA } from '../../lib/config'
-
-type ChildRow = {
-  id: string
-  username: string
-  display_name: string
-  link_status: string
-}
 
 type PendingInvite = {
   id: string
@@ -49,10 +43,12 @@ export function ParentDashboard() {
       displayName: string
       activeProjects?: number
       pendingApprovals?: number
+      pictureUrl?: string | null
     }>
   >([])
   const [invites, setInvites] = useState<PendingInvite[]>([])
   const [projectPending, setProjectPending] = useState(0)
+  const [pendingApprovals, setPendingApprovals] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -68,28 +64,42 @@ export function ParentDashboard() {
           displayName: c.displayName,
           activeProjects: c.activeProjects,
           pendingApprovals: c.pendingApprovals,
+          pictureUrl: null,
         })),
       )
       setInvites([])
       setProjectPending(DUMMY_PARENT_REQUESTS.length)
+      setPendingApprovals(DUMMY_PARENT_REQUESTS.length)
       setLoading(false)
       return
     }
     try {
-      const [kids, pendingInvites, requests] = await Promise.all([
-        api<{ children: ChildRow[] }>('/parents/children'),
+      const [dash, pendingInvites, requests] = await Promise.all([
+        api<{
+          stats: { pendingApprovals: number; projectApprovals: number }
+          children: Array<{
+            id: string
+            username: string
+            displayName: string
+            activeProjects: number
+            pictureUrl: string | null
+          }>
+        }>('/me/dashboard'),
         api<{ invites: PendingInvite[] }>('/parents/pending-invites'),
         api<{ requests: unknown[] }>('/parents/requests'),
       ])
       setChildren(
-        kids.children.map((c) => ({
+        dash.children.map((c) => ({
           id: c.id,
           username: c.username,
-          displayName: c.display_name,
+          displayName: c.displayName,
+          activeProjects: c.activeProjects,
+          pictureUrl: c.pictureUrl,
         })),
       )
       setInvites(pendingInvites.invites)
       setProjectPending(requests.requests.length)
+      setPendingApprovals(dash.stats.pendingApprovals)
       setError(null)
     } catch (err) {
       setError(
@@ -159,9 +169,17 @@ export function ParentDashboard() {
         title="Parent home"
         description="Approve safely with enough context — low anxiety, clear next steps."
         actions={
-          <Button to="/parent/approvals">
-            Approval queue{projectPending ? ` (${projectPending})` : ''}
-          </Button>
+          <>
+            <Button to="/parent/approvals">
+              Approval queue
+              {pendingApprovals || projectPending
+                ? ` (${pendingApprovals || projectPending})`
+                : ''}
+            </Button>
+            <Button variant="tertiary" to="/parent/profile">
+              Profile
+            </Button>
+          </>
         }
       />
 
@@ -285,22 +303,25 @@ export function ParentDashboard() {
           <ul className="mt-4 space-y-4">
             {children.map((child) => (
               <li key={child.id}>
-                <Card
-                  title={`${child.displayName} (@${child.username})`}
-                  description={
-                    child.activeProjects != null
-                      ? `${child.activeProjects} active project · ${child.pendingApprovals ?? 0} waiting for approval`
-                      : 'Open the approval queue to review projects and requests.'
-                  }
-                  href="/parent/approvals"
-                  meta={
-                    (child.pendingApprovals ?? 0) > 0 ? (
-                      <Chip tone="waiting">Action needed</Chip>
-                    ) : (
-                      <Chip tone="success">Linked</Chip>
-                    )
-                  }
-                />
+                <div className="flex items-start gap-3">
+                  <Avatar
+                    src={child.pictureUrl}
+                    name={child.displayName}
+                    size="md"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <Card
+                      title={`${child.displayName} (@${child.username})`}
+                      description={
+                        child.activeProjects != null
+                          ? `${child.activeProjects} active project${child.activeProjects === 1 ? '' : 's'}`
+                          : 'Open the approval queue to review projects and requests.'
+                      }
+                      href="/parent/approvals"
+                      meta={<Chip tone="success">Linked</Chip>}
+                    />
+                  </div>
+                </div>
               </li>
             ))}
           </ul>

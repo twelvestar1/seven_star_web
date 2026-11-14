@@ -32,6 +32,7 @@ import { ParentJoinPage } from './pages/parent/ParentJoinPage'
 import { CompanyDashboard } from './pages/company/CompanyDashboard'
 import { CompanyProjectsPage } from './pages/company/CompanyProjectsPage'
 import { CompanyReviewPage } from './pages/company/CompanyReviewPage'
+import { AccountProfilePage } from './pages/account/AccountProfilePage'
 
 function App() {
   return (
@@ -115,6 +116,14 @@ function App() {
             </RequireAuth>
           }
         />
+        <Route
+          path="/student/profile"
+          element={
+            <RequireAuth roles={['student']}>
+              <AccountProfilePage />
+            </RequireAuth>
+          }
+        />
 
         <Route
           path="/parent"
@@ -129,6 +138,14 @@ function App() {
           element={
             <RequireAuth roles={['parent']}>
               <ParentApprovalsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/parent/profile"
+          element={
+            <RequireAuth roles={['parent']}>
+              <AccountProfilePage />
             </RequireAuth>
           }
         />
@@ -154,6 +171,14 @@ function App() {
           element={
             <RequireAuth roles={['company']}>
               <CompanyReviewPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/company/profile"
+          element={
+            <RequireAuth roles={['company']}>
+              <AccountProfilePage />
             </RequireAuth>
           }
         />
