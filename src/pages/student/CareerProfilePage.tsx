@@ -3,6 +3,7 @@ import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
+import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -57,6 +58,7 @@ export function CareerProfilePage() {
   const [headline, setHeadline] = useState('')
   const [slug, setSlug] = useState('')
   const [message, setMessage] = useState<string | null>(null)
+  const { ask, dialog: confirmDialog } = useConfirmDialog()
 
   const load = useCallback(async () => {
     try {
@@ -111,47 +113,102 @@ export function CareerProfilePage() {
     }
   }
 
-  async function decideReview(reviewId: string, decision: 'approve' | 'decline') {
-    setMessage(null)
-    try {
-      const res = await api<{ next: string }>(`/me/reviews/${reviewId}/decision`, {
-        method: 'POST',
-        body: JSON.stringify({ decision }),
-      })
-      setMessage(res.next)
-      await load()
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Could not update review.',
-      )
-    }
+  function decideReview(reviewId: string, decision: 'approve' | 'decline') {
+    ask({
+      title:
+        decision === 'approve'
+          ? 'Approve this review comment?'
+          : 'Keep this review private?',
+      description:
+        decision === 'approve'
+          ? 'The company sandwich comment can appear on your career profile where you publish it.'
+          : 'The comment stays private and will not show on your public page.',
+      confirmLabel:
+        decision === 'approve' ? 'Approve comment' : 'Keep private',
+      tone: decision === 'decline' ? 'danger' : 'primary',
+      onConfirm: async () => {
+        setMessage(null)
+        try {
+          const res = await api<{ next: string }>(
+            `/me/reviews/${reviewId}/decision`,
+            {
+              method: 'POST',
+              body: JSON.stringify({ decision }),
+            },
+          )
+          setMessage(res.next)
+          await load()
+        } catch (err) {
+          setError(
+            err instanceof ApiError
+              ? err.message
+              : 'Could not update review.',
+          )
+        }
+      },
+    })
   }
 
-  async function togglePublish(participationId: string, show: boolean) {
-    try {
-      await api(`/me/career/projects/${participationId}/publish`, {
-        method: 'POST',
-        body: JSON.stringify({ showOnPublicProfile: show }),
-      })
-      setData((prev) =>
-        prev
-          ? {
-              ...prev,
-              projects: prev.projects.map((p) =>
-                p.participationId === participationId
-                  ? { ...p, showOnPublicProfile: show }
-                  : p,
-              ),
-            }
-          : prev,
-      )
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : 'Could not update project visibility.',
-      )
-    }
+  function togglePublish(
+    participationId: string,
+    title: string,
+    show: boolean,
+  ) {
+    ask({
+      title: show ? 'Show on public page?' : 'Remove from public page?',
+      description: show ? (
+        <>
+          <strong>{title}</strong> will appear on your public career page when
+          it is live.
+        </>
+      ) : (
+        <>
+          <strong>{title}</strong> will be hidden from your public career page.
+        </>
+      ),
+      confirmLabel: show ? 'Show publicly' : 'Remove',
+      tone: show ? 'primary' : 'danger',
+      onConfirm: async () => {
+        try {
+          await api(`/me/career/projects/${participationId}/publish`, {
+            method: 'POST',
+            body: JSON.stringify({ showOnPublicProfile: show }),
+          })
+          setData((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  projects: prev.projects.map((p) =>
+                    p.participationId === participationId
+                      ? { ...p, showOnPublicProfile: show }
+                      : p,
+                  ),
+                }
+              : prev,
+          )
+        } catch (err) {
+          setError(
+            err instanceof ApiError
+              ? err.message
+              : 'Could not update project visibility.',
+          )
+        }
+      },
+    })
+  }
+
+  function requestVisibility(makePublic: boolean) {
+    ask({
+      title: makePublic ? 'Make career page public?' : 'Make career page private?',
+      description: makePublic
+        ? 'Your public profile may need parent approval if you are under 18. Only the details you choose will be visible.'
+        : 'Your public career link will stop working until you make it public again.',
+      confirmLabel: makePublic ? 'Continue' : 'Make private',
+      tone: makePublic ? 'primary' : 'danger',
+      onConfirm: async () => {
+        await saveSettings({ isPublic: makePublic })
+      },
+    })
   }
 
   const profile = data?.profile
@@ -239,7 +296,7 @@ export function CareerProfilePage() {
                   type="button"
                   variant="secondary"
                   loading={saving}
-                  onClick={() => void saveSettings({ isPublic: false })}
+                  onClick={() => requestVisibility(false)}
                 >
                   Make private
                 </Button>
@@ -249,7 +306,7 @@ export function CareerProfilePage() {
                   variant="secondary"
                   loading={saving}
                   disabled={profile!.publicSuspended}
-                  onClick={() => void saveSettings({ isPublic: true })}
+                  onClick={() => requestVisibility(true)}
                 >
                   {profile!.needsParentApproval
                     ? 'Request public page'
@@ -314,7 +371,7 @@ export function CareerProfilePage() {
                             <Button
                               type="button"
                               onClick={() =>
-                                void decideReview(p.review!.id, 'approve')
+                                decideReview(p.review!.id, 'approve')
                               }
                             >
                               Approve comment
@@ -323,7 +380,7 @@ export function CareerProfilePage() {
                               type="button"
                               variant="secondary"
                               onClick={() =>
-                                void decideReview(p.review!.id, 'decline')
+                                decideReview(p.review!.id, 'decline')
                               }
                             >
                               Keep comment private
@@ -348,8 +405,9 @@ export function CareerProfilePage() {
                         type="button"
                         variant="tertiary"
                         onClick={() =>
-                          void togglePublish(
+                          togglePublish(
                             p.participationId,
+                            p.title,
                             !p.showOnPublicProfile,
                           )
                         }
@@ -366,6 +424,7 @@ export function CareerProfilePage() {
           </section>
         </>
       )}
+      {confirmDialog}
     </AppShell>
   )
 }

@@ -15,11 +15,17 @@ import { ProjectsPage } from './pages/student/ProjectsPage'
 import { ProjectDetailPage } from './pages/student/ProjectDetailPage'
 import { SubmissionPage } from './pages/student/SubmissionPage'
 import { CareerProfilePage } from './pages/student/CareerProfilePage'
+import { InviteParentPage } from './pages/student/InviteParentPage'
 import { CareerSearchPage } from './pages/career/CareerSearchPage'
 import { CareerPublicPage } from './pages/career/CareerPublicPage'
 import { ResourcesRegisterPage } from './pages/resources/ResourcesRegisterPage'
 import { ResourcesDashboardPage } from './pages/resources/ResourcesDashboardPage'
 import { ResourceDetailPage } from './pages/resources/ResourceDetailPage'
+import {
+  BillingCancelPage,
+  BillingPage,
+  BillingSuccessPage,
+} from './pages/billing/BillingPage'
 import { ParentDashboard } from './pages/parent/ParentDashboard'
 import { ParentApprovalsPage } from './pages/parent/ParentApprovalsPage'
 import { ParentJoinPage } from './pages/parent/ParentJoinPage'
@@ -50,6 +56,16 @@ function App() {
         <Route path="/resources/register" element={<ResourcesRegisterPage />} />
         <Route path="/resources" element={<ResourcesDashboardPage />} />
         <Route path="/resources/:id" element={<ResourceDetailPage />} />
+        <Route
+          path="/billing"
+          element={
+            <RequireAuth roles={['student', 'company', 'parent']}>
+              <BillingPage />
+            </RequireAuth>
+          }
+        />
+        <Route path="/billing/success" element={<BillingSuccessPage />} />
+        <Route path="/billing/cancel" element={<BillingCancelPage />} />
 
         <Route
           path="/student"
@@ -88,6 +104,14 @@ function App() {
           element={
             <RequireAuth roles={['student']}>
               <CareerProfilePage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/student/invite-parent"
+          element={
+            <RequireAuth roles={['student']}>
+              <InviteParentPage />
             </RequireAuth>
           }
         />

@@ -65,6 +65,9 @@ export function StudentDashboard() {
             <Button variant="tertiary" to="/student/career">
               Career profile
             </Button>
+            <Button variant="tertiary" to="/student/invite-parent">
+              Invite parent
+            </Button>
           </>
         }
       />

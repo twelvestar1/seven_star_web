@@ -3,6 +3,7 @@ import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
+import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ApiError, api } from '../../lib/api'
@@ -30,25 +31,36 @@ type VisibilityRequest = {
   requestedAt: string | null
 }
 
+type PremiumRequest = {
+  id: string
+  studentId: string
+  username: string
+  displayName: string
+  createdAt: string
+}
+
 export function ParentApprovalsPage() {
   const [projectRequests, setProjectRequests] = useState<ProjectRequest[]>([])
   const [visibilityRequests, setVisibilityRequests] = useState<
     VisibilityRequest[]
   >([])
+  const [premiumRequests, setPremiumRequests] = useState<PremiumRequest[]>([])
   const [error, setError] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
-  const [confirmDeclineId, setConfirmDeclineId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const { ask, dialog: confirmDialog } = useConfirmDialog()
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [projects, visibility] = await Promise.all([
+      const [projects, visibility, premium] = await Promise.all([
         api<{ requests: ProjectRequest[] }>('/parents/requests'),
         api<{ requests: VisibilityRequest[] }>('/parents/public-visibility'),
+        api<{ requests: PremiumRequest[] }>('/parents/premium-requests'),
       ])
       setProjectRequests(projects.requests)
       setVisibilityRequests(visibility.requests)
+      setPremiumRequests(premium.requests)
       setError(null)
     } catch (err) {
       setError(
@@ -65,60 +77,147 @@ export function ParentApprovalsPage() {
     void load()
   }, [load])
 
-  async function decideProject(id: string, decision: 'approve' | 'decline') {
-    setFlash(null)
-    try {
-      const res = await api<{ next: string }>(
-        `/parents/requests/${id}/decision`,
-        {
-          method: 'POST',
-          body: JSON.stringify({ decision }),
-        },
-      )
-      setFlash(res.next)
-      setConfirmDeclineId(null)
-      setProjectRequests((prev) => prev.filter((r) => r.id !== id))
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Could not save decision.',
-      )
-    }
+  function decideProject(req: ProjectRequest, decision: 'approve' | 'decline') {
+    ask({
+      title:
+        decision === 'approve'
+          ? `Approve “${req.title}”?`
+          : `Decline “${req.title}”?`,
+      description:
+        decision === 'approve' ? (
+          <>
+            <strong>{req.display_name}</strong> can start this project with{' '}
+            {req.company_name}.
+          </>
+        ) : (
+          <>
+            <strong>{req.display_name}</strong> will not be able to start this
+            project.
+          </>
+        ),
+      confirmLabel: decision === 'approve' ? 'Approve project' : 'Decline project',
+      tone: decision === 'decline' ? 'danger' : 'primary',
+      onConfirm: async () => {
+        setFlash(null)
+        try {
+          const res = await api<{ next: string }>(
+            `/parents/requests/${req.id}/decision`,
+            {
+              method: 'POST',
+              body: JSON.stringify({ decision }),
+            },
+          )
+          setFlash(res.next)
+          setProjectRequests((prev) => prev.filter((r) => r.id !== req.id))
+        } catch (err) {
+          setError(
+            err instanceof ApiError ? err.message : 'Could not save decision.',
+          )
+        }
+      },
+    })
   }
 
-  async function decideVisibility(
-    studentId: string,
+  function decidePremium(req: PremiumRequest, decision: 'approve' | 'decline') {
+    ask({
+      title:
+        decision === 'approve'
+          ? `Approve premium for ${req.displayName}?`
+          : `Decline premium for ${req.displayName}?`,
+      description:
+        decision === 'approve' ? (
+          <>
+            Allow <strong>{req.displayName}</strong> (@{req.username}) to
+            continue with Student Premium checkout.
+          </>
+        ) : (
+          <>
+            <strong>{req.displayName}</strong> will not get premium access from
+            this request.
+          </>
+        ),
+      confirmLabel:
+        decision === 'approve' ? 'Approve premium' : 'Decline premium',
+      tone: decision === 'decline' ? 'danger' : 'primary',
+      onConfirm: async () => {
+        setFlash(null)
+        try {
+          const res = await api<{ next: string }>(
+            `/parents/premium-requests/${req.id}/decision`,
+            {
+              method: 'POST',
+              body: JSON.stringify({ decision }),
+            },
+          )
+          setFlash(res.next)
+          setPremiumRequests((prev) => prev.filter((r) => r.id !== req.id))
+        } catch (err) {
+          setError(
+            err instanceof ApiError ? err.message : 'Could not save decision.',
+          )
+        }
+      },
+    })
+  }
+
+  function decideVisibility(
+    req: VisibilityRequest,
     decision: 'approve' | 'decline',
   ) {
-    setFlash(null)
-    try {
-      const res = await api<{ next: string }>(
-        `/parents/children/${studentId}/public-visibility`,
-        {
-          method: 'POST',
-          body: JSON.stringify({ decision }),
-        },
-      )
-      setFlash(res.next)
-      setVisibilityRequests((prev) =>
-        prev.filter((r) => r.studentId !== studentId),
-      )
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Could not save decision.',
-      )
-    }
+    ask({
+      title:
+        decision === 'approve'
+          ? `Make ${req.displayName}’s profile public?`
+          : `Keep ${req.displayName}’s profile private?`,
+      description:
+        decision === 'approve' ? (
+          <>
+            Their public career page at /career/{req.publicSlug} will become
+            visible.
+          </>
+        ) : (
+          <>
+            Public visibility stays off for <strong>{req.displayName}</strong>.
+            They can request again later.
+          </>
+        ),
+      confirmLabel:
+        decision === 'approve' ? 'Approve visibility' : 'Keep private',
+      tone: decision === 'decline' ? 'danger' : 'primary',
+      onConfirm: async () => {
+        setFlash(null)
+        try {
+          const res = await api<{ next: string }>(
+            `/parents/children/${req.studentId}/public-visibility`,
+            {
+              method: 'POST',
+              body: JSON.stringify({ decision }),
+            },
+          )
+          setFlash(res.next)
+          setVisibilityRequests((prev) =>
+            prev.filter((r) => r.studentId !== req.studentId),
+          )
+        } catch (err) {
+          setError(
+            err instanceof ApiError ? err.message : 'Could not save decision.',
+          )
+        }
+      },
+    })
   }
 
   const empty =
     !loading &&
     projectRequests.length === 0 &&
-    visibilityRequests.length === 0
+    visibilityRequests.length === 0 &&
+    premiumRequests.length === 0
 
   return (
     <AppShell>
       <PageHeader
         title="Approval queue"
-        description="Approve projects and public career-profile visibility for your linked children."
+        description="Approve projects, public career-profile visibility, and premium purchases for your linked children."
       />
 
       {error ? (
@@ -140,8 +239,51 @@ export function ParentApprovalsPage() {
         <EmptyState
           className="mt-8"
           title="No pending requests"
-          description="When your child starts a project or asks to publish their career profile, it will appear here."
+          description="When your child starts a project, asks to publish their career profile, or requests premium, it will appear here."
         />
+      ) : null}
+
+      {premiumRequests.length > 0 ? (
+        <section className="mt-8">
+          <h2 className="text-lg font-semibold text-ink">Premium subscription</h2>
+          <ul className="mt-4 space-y-4">
+            {premiumRequests.map((req) => (
+              <li key={req.id}>
+                <article className="max-w-3xl rounded-lg border border-line bg-surface p-4 md:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+                        For {req.displayName}
+                      </p>
+                      <h3 className="mt-1 text-lg font-semibold text-ink">
+                        Approve Student Premium
+                      </h3>
+                      <p className="mt-1 text-sm text-ink-muted">
+                        @{req.username} · unlocks paid career resources via Stripe
+                      </p>
+                    </div>
+                    <Chip tone="waiting">Pending</Chip>
+                  </div>
+                  <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                    <Button
+                      type="button"
+                      onClick={() => decidePremium(req, 'approve')}
+                    >
+                      Approve premium
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => decidePremium(req, 'decline')}
+                    >
+                      Decline
+                    </Button>
+                  </div>
+                </article>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       {visibilityRequests.length > 0 ? (
@@ -179,18 +321,14 @@ export function ParentApprovalsPage() {
                   <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                     <Button
                       type="button"
-                      onClick={() =>
-                        void decideVisibility(req.studentId, 'approve')
-                      }
+                      onClick={() => decideVisibility(req, 'approve')}
                     >
                       Approve profile visibility
                     </Button>
                     <Button
                       type="button"
                       variant="secondary"
-                      onClick={() =>
-                        void decideVisibility(req.studentId, 'decline')
-                      }
+                      onClick={() => decideVisibility(req, 'decline')}
                     >
                       Keep private
                     </Button>
@@ -246,51 +384,28 @@ export function ParentApprovalsPage() {
 
                   <p className="mt-4 text-sm text-ink-muted">{req.description}</p>
 
-                  {confirmDeclineId === req.id ? (
-                    <div className="mt-6 rounded-md border border-danger/30 bg-danger-subtle p-4">
-                      <p className="text-sm font-semibold text-ink">
-                        Decline this project?
-                      </p>
-                      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                        <Button
-                          type="button"
-                          variant="danger"
-                          onClick={() => void decideProject(req.id, 'decline')}
-                        >
-                          Confirm decline
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="secondary"
-                          onClick={() => setConfirmDeclineId(null)}
-                        >
-                          Keep reviewing
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                      <Button
-                        type="button"
-                        onClick={() => void decideProject(req.id, 'approve')}
-                      >
-                        Approve
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => setConfirmDeclineId(req.id)}
-                      >
-                        Decline
-                      </Button>
-                    </div>
-                  )}
+                  <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                    <Button
+                      type="button"
+                      onClick={() => decideProject(req, 'approve')}
+                    >
+                      Approve
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => decideProject(req, 'decline')}
+                    >
+                      Decline
+                    </Button>
+                  </div>
                 </article>
               </li>
             ))}
           </ul>
         </section>
       ) : null}
+      {confirmDialog}
     </AppShell>
   )
 }

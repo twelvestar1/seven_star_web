@@ -4,6 +4,7 @@ import { useAuth } from '../../lib/auth'
 import { roleLabel } from '../../lib/roles'
 import { BrandLogo } from '../brand/BrandLogo'
 import { Button } from '../ui/Button'
+import { useConfirmDialog } from '../ui/ConfirmDialog'
 import { cn } from '../../lib/cn'
 import { APP_CONFIG } from '../../config/app'
 import { CookieBanner } from './CookieBanner'
@@ -19,14 +20,18 @@ const navByRole: Record<string, { to: string; label: string; end?: boolean }[]> 
       { to: '/student', label: 'Home', end: true },
       { to: '/student/projects', label: 'Projects' },
       { to: '/student/career', label: 'Career' },
+      { to: '/student/invite-parent', label: 'Invite parent' },
+      { to: '/billing', label: 'Billing' },
     ],
     parent: [
       { to: '/parent', label: 'Home', end: true },
       { to: '/parent/approvals', label: 'Approvals' },
+      { to: '/billing', label: 'Billing' },
     ],
     company: [
       { to: '/company', label: 'Home', end: true },
       { to: '/company/projects', label: 'Projects' },
+      { to: '/billing', label: 'Billing' },
     ],
     admin: [],
     moderator: [],
@@ -38,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const drawerId = useId()
   const closeMenu = useCallback(() => setMenuOpen(false), [])
+  const { ask, dialog: confirmDialog } = useConfirmDialog()
 
   if (!user) {
     return <>{children}</>
@@ -47,10 +53,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const home = nav[0]?.to ?? '/'
   const initial = user.username.slice(0, 1).toUpperCase()
 
-  async function handleLogout() {
-    closeMenu()
-    await logout()
-    navigate('/login')
+  function requestLogout() {
+    ask({
+      title: 'Log out?',
+      description: 'You will need to sign in again to access your account.',
+      confirmLabel: 'Log out',
+      tone: 'danger',
+      onConfirm: async () => {
+        closeMenu()
+        await logout()
+        navigate('/login')
+      },
+    })
   }
 
   return (
@@ -117,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Button
               variant="secondary"
               type="button"
-              onClick={() => void handleLogout()}
+              onClick={requestLogout}
             >
               Log out
             </Button>
@@ -169,7 +183,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             variant="secondary"
             type="button"
             className="w-full"
-            onClick={() => void handleLogout()}
+            onClick={requestLogout}
           >
             Log out
           </Button>
@@ -181,6 +195,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
 
       <CookieBanner />
+      {confirmDialog}
     </div>
   )
 }
