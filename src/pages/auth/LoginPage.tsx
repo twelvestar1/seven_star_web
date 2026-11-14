@@ -8,7 +8,7 @@ import { ApiError } from '../../lib/api'
 import { APP_CONFIG } from '../../config/app'
 import { GuestOnly, isOtpLoginResult, useAuth } from '../../lib/auth'
 import { USE_DUMMY_DATA } from '../../lib/config'
-import { roleHome } from '../../lib/roles'
+import { roleHome, type UserRole } from '../../lib/roles'
 import {
   postAuthStudentDestination,
   savePendingProject,
@@ -45,7 +45,7 @@ function LoginForm() {
     if (project) savePendingProject(project)
   }, [params])
 
-  async function goHome(role: 'student' | 'parent' | 'company' | 'admin') {
+  async function goHome(role: UserRole) {
     if (role === 'student') {
       const dest = await postAuthStudentDestination(roleHome('student'))
       navigate(dest, { replace: true })

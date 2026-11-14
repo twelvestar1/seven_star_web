@@ -65,7 +65,7 @@ export function ProjectDetailPage() {
         deliverables: d.deliverables,
         company_name: d.company,
         is_paid: d.isPaid,
-        compensation_amount: d.compensation,
+        compensation_amount: d.compensation ?? null,
         currency: null,
         deadline: null,
         labels: d.labels,

@@ -54,7 +54,7 @@ export function CompanyReviewPage() {
       setSubmission({
         id: d.id,
         text: d.text,
-        link: d.link,
+        link: d.link ?? null,
         submittedAt: d.submittedAtLabel,
         projectId: 'p1',
         projectTitle: d.projectTitle,
