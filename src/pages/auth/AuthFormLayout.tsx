@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { ArrowLeftIcon } from '@phosphor-icons/react/ArrowLeft'
 import { PublicShell } from '../../components/layout/PublicShell'
 
 export function AuthFormLayout({
@@ -15,19 +16,36 @@ export function AuthFormLayout({
 }) {
   return (
     <PublicShell>
-      <div className="mx-auto max-w-lg px-4 py-10 sm:px-6">
-        <Link
-          to="/"
-          className="font-display text-2xl font-semibold tracking-tight text-brand"
-        >
-          7 STAR
-        </Link>
-        <h1 className="mt-6 text-3xl font-semibold text-ink">{title}</h1>
-        {description ? (
-          <p className="mt-2 text-base text-ink-muted">{description}</p>
-        ) : null}
-        <div className="mt-8">{children}</div>
-        {footer ? <div className="mt-6 text-sm text-ink-muted">{footer}</div> : null}
+      <div className="bg-paper">
+        <div className="mx-auto max-w-lg px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted transition-colors hover:text-brand"
+          >
+            <ArrowLeftIcon size={16} weight="bold" aria-hidden="true" />
+            Back to 7 STAR
+          </Link>
+
+          <div className="mt-6 rounded-2xl border border-line bg-surface p-6 shadow-[0_1px_0_rgba(33,20,58,0.04)] sm:mt-8 sm:p-8">
+            <p className="font-display text-lg font-semibold tracking-tight text-brand">
+              7 STAR
+            </p>
+            <h1 className="mt-4 font-display text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:text-3xl">
+              {title}
+            </h1>
+            {description ? (
+              <p className="mt-2 text-base leading-relaxed text-ink-muted">
+                {description}
+              </p>
+            ) : null}
+            <div className="mt-7">{children}</div>
+            {footer ? (
+              <div className="mt-6 border-t border-line pt-5 text-sm text-ink-muted">
+                {footer}
+              </div>
+            ) : null}
+          </div>
+        </div>
       </div>
     </PublicShell>
   )

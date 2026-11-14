@@ -6,6 +6,7 @@ import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageHeader } from '../components/ui/PageHeader'
+import { LoadingBlock } from '../components/ui/Spinner'
 import { DUMMY_SUGGESTIONS } from '../data/dummy'
 import { ApiError, api } from '../lib/api'
 import { USE_DUMMY_DATA } from '../lib/config'
@@ -58,12 +59,12 @@ export function SurveySuggestionsPage() {
     <PublicShell>
       <div className="mx-auto max-w-3xl px-4 py-8 md:py-12">
         <PageHeader
-          title="Suggested projects"
-          description="Based on your answers — ranked best match first. Create a free account to start a project."
+          title="Projects that fit your strengths"
+          description="Personalized educational project matches from your strengths profile — ranked best fit first. Create a free student account to start one."
         />
 
         {loading ? (
-          <p className="mt-8 text-ink-muted">Loading suggestions…</p>
+          <LoadingBlock label="Loading suggestions…" className="mt-4" />
         ) : null}
 
         {error ? (

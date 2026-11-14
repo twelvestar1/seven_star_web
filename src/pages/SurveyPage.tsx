@@ -4,6 +4,7 @@ import { PublicShell } from '../components/layout/PublicShell'
 import { Alert } from '../components/ui/Alert'
 import { Button } from '../components/ui/Button'
 import { PageHeader } from '../components/ui/PageHeader'
+import { LoadingBlock } from '../components/ui/Spinner'
 import { Select } from '../components/ui/Select'
 import { DUMMY_SURVEY_QUESTIONS } from '../data/dummy'
 import {
@@ -148,8 +149,8 @@ export function SurveyPage() {
     <PublicShell>
       <div className="mx-auto max-w-xl px-4 py-12 sm:px-6">
         <PageHeader
-          title="Career survey"
-          description="No account needed. Tell us where you study, then answer a few questions for project suggestions."
+          title="Start with you"
+          description="Build your strengths profile — no account needed. Tell us where you study, then answer a few quick questions to find educational projects that fit."
         />
 
         <div className="mt-6" aria-live="polite">
@@ -165,7 +166,7 @@ export function SurveyPage() {
         </div>
 
         {loading ? (
-          <p className="mt-8 text-ink-muted">Loading questions…</p>
+          <LoadingBlock label="Loading questions…" className="mt-4" />
         ) : null}
 
         {error ? (
@@ -270,6 +271,7 @@ export function SurveyPage() {
               </Button>
               <Button
                 type="button"
+                loading={submitting && step >= questions.length - 1}
                 disabled={submitting}
                 onClick={() => void next()}
               >

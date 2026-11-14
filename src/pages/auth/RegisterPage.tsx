@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { BuildingsIcon } from '@phosphor-icons/react/Buildings'
+import { StudentIcon } from '@phosphor-icons/react/Student'
+import { UsersThreeIcon } from '@phosphor-icons/react/UsersThree'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -24,10 +27,30 @@ import { roleHome, type RegisterRole } from '../../lib/roles'
 import { cn } from '../../lib/cn'
 import { AuthFormLayout } from './AuthFormLayout'
 
-const ROLES: { id: RegisterRole; label: string; hint: string }[] = [
-  { id: 'student', label: 'Student', hint: 'Ages 16–18 discovering careers' },
-  { id: 'parent', label: 'Parent', hint: 'Approve participation for your child' },
-  { id: 'company', label: 'Company', hint: 'Post projects and review work' },
+const ROLES: {
+  id: RegisterRole
+  label: string
+  hint: string
+  Icon: typeof StudentIcon
+}[] = [
+  {
+    id: 'student',
+    label: 'Student',
+    hint: 'Ages 16–18 discovering careers',
+    Icon: StudentIcon,
+  },
+  {
+    id: 'parent',
+    label: 'Parent',
+    hint: 'Approve participation for your child',
+    Icon: UsersThreeIcon,
+  },
+  {
+    id: 'company',
+    label: 'Company',
+    hint: 'Post projects and review work',
+    Icon: BuildingsIcon,
+  },
 ]
 
 export function RegisterPage() {
@@ -175,7 +198,7 @@ function RegisterForm() {
       }
     >
       <div
-        className="flex gap-1 rounded-lg border border-line bg-paper p-1"
+        className="grid grid-cols-3 gap-1 rounded-xl border border-line bg-paper p-1"
         role="tablist"
         aria-label="Account role"
       >
@@ -186,9 +209,9 @@ function RegisterForm() {
             role="tab"
             aria-selected={role === r.id}
             className={cn(
-              'flex-1 rounded-md px-2 py-2 text-sm font-semibold transition-colors',
+              'flex flex-col items-center gap-1 rounded-lg px-1.5 py-2.5 text-sm font-semibold transition-colors',
               role === r.id
-                ? 'bg-surface text-ink shadow-sm'
+                ? 'bg-surface text-brand shadow-sm'
                 : 'text-ink-muted hover:text-ink',
             )}
             onClick={() => {
@@ -197,7 +220,12 @@ function RegisterForm() {
               setFormError(null)
             }}
           >
-            {r.label}
+            <r.Icon
+              size={20}
+              weight={role === r.id ? 'fill' : 'regular'}
+              aria-hidden="true"
+            />
+            <span>{r.label}</span>
           </button>
         ))}
       </div>
@@ -336,7 +364,7 @@ function RegisterForm() {
           </Link>
           .
         </p>
-        <Button type="submit" disabled={pending} className="w-full">
+        <Button type="submit" loading={pending} className="w-full">
           {pending ? 'Creating account…' : 'Create account'}
         </Button>
       </form>

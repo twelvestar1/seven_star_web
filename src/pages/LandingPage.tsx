@@ -1,203 +1,248 @@
 /**
- * VIS-01 landing — first viewport: brand, headline, support, CTA, full-bleed visual.
- * Richer story lives below the fold (DESIGN_GUIDE §§2, 9, 10).
- * Mobile chrome: PublicShell sticky/absolute header + hamburger drawer.
+ * Landing — mobile-first split hero, keyword copy, subtle motion.
  */
+import { Link } from 'react-router-dom'
+import { ArrowRightIcon } from '@phosphor-icons/react/ArrowRight'
 import { PublicShell } from '../components/layout/PublicShell'
 import { Button } from '../components/ui/Button'
 
 const STEPS = [
   {
     n: '01',
-    title: 'Take the survey',
-    body: 'A short, anonymous questionnaire — no account required — to surface projects that fit how you like to work.',
+    title: 'Start with you',
+    body: 'A short strengths questionnaire — no account needed — to discover what you are naturally good at.',
   },
   {
     n: '02',
-    title: 'Complete a real brief',
-    body: 'Start a company project, get parent approval if you are under 18, then submit work for a constructive review.',
+    title: 'Match to educational projects',
+    body: 'See company briefs ranked to your strengths. Under-18s need parent or guardian approval before starting.',
   },
   {
     n: '03',
-    title: 'Grow your profile',
-    body: 'Ratings and sandwich feedback build your private career profile. Public visibility stays opt-in.',
+    title: 'Build your career portfolio',
+    body: 'Earn ratings and sandwich reviews. Keep your profile private, or opt in to a public career page.',
   },
 ] as const
 
 const AUDIENCES = [
   {
-    title: 'Students (16–18)',
-    body: 'Discover careers through real briefs, not guesswork — with clear next steps at every stage.',
+    title: 'Students 16–18',
+    body: 'Explore strengths, complete real educational projects, and grow a portfolio employers can trust.',
+    to: '/survey',
+    cta: 'Take the strengths survey',
   },
   {
-    title: 'Parents',
-    body: 'Approve each project with enough context. Decline is always as clear as approve — no pressure tricks.',
+    title: 'Parents & guardians',
+    body: 'Approve projects with clear context. You stay in control of participation and public visibility.',
+    to: '/register?role=parent',
+    cta: 'Create a parent account',
   },
   {
     title: 'Companies',
-    body: 'Post labelled projects, review submissions in sandwich format, and track student pay status without holding funds.',
+    body: 'Post labelled briefs, review submissions, pay students directly. 7 STAR tracks status — never holds funds.',
+    to: '/register?role=company',
+    cta: 'Register your company',
   },
 ] as const
-
-function StarMark({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 40 40"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M20 2.5 L23.2 14.2 L35.5 14.2 L25.6 21.4 L29 33.5 L20 26.8 L11 33.5 L14.4 21.4 L4.5 14.2 L16.8 14.2 Z"
-        fill="currentColor"
-      />
-    </svg>
-  )
-}
 
 export function LandingPage() {
   return (
     <PublicShell hero>
       <main>
-        {/* —— First viewport (VIS-01 only) —— */}
-        <section className="relative min-h-dvh overflow-hidden">
-          <img
-            src="/images/hero-careers.jpg"
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover object-center"
-          />
+        {/* —— Hero: short image band &lt; lg; desktop = copy in max-w-6xl + full-bleed photo —— */}
+        <section className="relative overflow-hidden bg-paper">
+          {/* Desktop photo — right half of viewport, height from copy */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 hidden bg-[linear-gradient(105deg,_rgba(250,248,255,0.98)_0%,_rgba(250,248,255,0.95)_42%,_rgba(250,248,255,0.72)_62%,_rgba(33,20,58,0.4)_100%)] md:block"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-[linear-gradient(180deg,_rgba(250,248,255,0.97)_0%,_rgba(250,248,255,0.94)_58%,_rgba(33,20,58,0.42)_100%)] md:hidden"
-          />
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_rgba(98,38,176,0.14),_transparent_50%)]"
-          />
+            className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 overflow-hidden lg:block"
+          >
+            <img
+              src="/images/hero-careers.jpg"
+              alt=""
+              className="h-full w-full object-cover object-center animate-[heroFade_800ms_ease-out]"
+            />
+            <div className="absolute inset-y-0 left-0 w-32 bg-gradient-to-r from-paper via-paper/70 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-l from-ink/10 to-transparent" />
+          </div>
 
-          <div className="relative mx-auto flex min-h-dvh max-w-6xl flex-col px-4 pt-14 sm:px-6 sm:pt-16 lg:px-8">
-            <div className="flex flex-1 flex-col justify-center py-12 md:py-20">
-              <div className="flex items-center gap-3 animate-[fadeRise_220ms_ease-out]">
-                <StarMark className="h-8 w-8 shrink-0 text-brand md:h-10 md:w-10" />
-                <p className="font-display text-3xl font-semibold tracking-tight text-brand sm:text-4xl md:text-5xl">
-                  7 STAR
-                </p>
-              </div>
+          {/* Mobile / tablet image band */}
+          <div className="relative h-[13.5rem] overflow-hidden sm:h-[15rem] md:h-[15.5rem] lg:hidden">
+            <img
+              src="/images/hero-careers.jpg"
+              alt=""
+              className="h-full w-full object-cover object-[center_28%] animate-[heroFade_700ms_ease-out]"
+            />
+            <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-paper to-transparent" />
+          </div>
 
-              <h1 className="mt-5 max-w-xl font-display text-[1.75rem] font-semibold leading-[1.15] text-ink sm:text-3xl md:mt-6 md:max-w-2xl md:text-5xl animate-[fadeRise_240ms_ease-out]">
-                Discover careers through real projects
-              </h1>
-
-              <p className="mt-4 max-w-md text-base leading-relaxed text-ink-muted md:mt-5 md:max-w-lg md:text-lg animate-[fadeRise_260ms_ease-out]">
-                Built for students aged 16–18 — a short survey, company briefs,
-                constructive reviews, and an opt-in career profile.
+          {/* Copy — same max width as header/footer */}
+          <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-5 sm:px-6 sm:pb-12 sm:pt-6 lg:grid lg:min-h-[28rem] lg:grid-cols-2 lg:items-center lg:px-8 lg:py-16 xl:min-h-[32rem] xl:py-20">
+            <div className="w-full max-w-xl lg:max-w-md xl:max-w-lg">
+              <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand animate-[fadeRise_400ms_ease-out]">
+                Strengths → Possibilities
               </p>
 
-              <div className="mt-8 flex w-full max-w-md flex-col gap-3 sm:mt-9 sm:max-w-none sm:flex-row sm:items-center animate-[fadeRise_280ms_ease-out]">
-                <Button to="/survey" className="w-full sm:w-auto sm:min-w-[11rem]">
+              <h1 className="mt-2.5 font-display text-[2.05rem] font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:mt-3 sm:text-[2.75rem] lg:text-[3rem] xl:text-[3.25rem] animate-[fadeRise_450ms_ease-out]">
+                Find your{' '}
+                <span className="text-brand">ideal future.</span>
+              </h1>
+
+              <p className="mt-3.5 text-base leading-relaxed text-ink-muted sm:mt-4 sm:text-lg animate-[fadeRise_500ms_ease-out]">
+                Discover what you&apos;re naturally good at, then match to
+                educational projects from verified companies. Built for students
+                aged{' '}
+                <strong className="font-semibold text-ink">16–18</strong>.
+              </p>
+
+              <div className="mt-6 flex flex-col gap-2.5 sm:mt-7 md:flex-row md:gap-3 animate-[fadeRise_550ms_ease-out]">
+                <Button to="/survey" className="w-full md:w-auto md:min-w-[11rem]">
                   Take the survey
+                  <ArrowRightIcon size={18} weight="bold" aria-hidden="true" />
                 </Button>
                 <Button
                   variant="secondary"
                   to="/register?role=student"
-                  className="w-full shadow-sm sm:w-auto sm:min-w-[11rem]"
+                  className="w-full md:w-auto md:min-w-[11rem]"
                 >
-                  Create a student account
+                  Student sign up
                 </Button>
               </div>
+
+              <ul className="mt-6 space-y-2 border-t border-line pt-5 text-sm text-ink-muted sm:mt-7 sm:space-y-2.5 animate-[fadeRise_600ms_ease-out]">
+                <li className="flex gap-2">
+                  <span className="font-bold text-brand" aria-hidden="true">
+                    ·
+                  </span>
+                  No account needed to start your strengths profile
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-brand" aria-hidden="true">
+                    ·
+                  </span>
+                  Parent approval before under-18 projects begin
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-bold text-brand" aria-hidden="true">
+                    ·
+                  </span>
+                  Career portfolio stays private until you opt in
+                </li>
+              </ul>
             </div>
           </div>
         </section>
 
         {/* —— How it works —— */}
-        <section className="relative overflow-hidden bg-paper py-16 md:py-24">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-24 top-0 h-72 w-72 rounded-full bg-accent-subtle/80 blur-3xl"
-          />
-          <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <p className="text-sm font-semibold uppercase tracking-wide text-brand">
-              The journey
-            </p>
-            <h2 className="mt-2 max-w-xl font-display text-3xl font-semibold text-ink md:text-4xl">
-              How it works
-            </h2>
-            <p className="mt-4 max-w-2xl text-ink-muted">
-              Progress over polish theatre — always know the next step, from
-              first survey answer to an approved review.
-            </p>
+        <section className="bg-surface py-14 sm:py-16 md:py-24">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+            <div className="max-w-2xl">
+              <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand">
+                How 7 STAR works
+              </p>
+              <h2 className="mt-3 font-display text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:text-3xl md:text-4xl">
+                Start with you. Grow a career portfolio.
+              </h2>
+            </div>
 
-            <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+            <ol className="mt-10 grid gap-0 border-t border-line sm:mt-12 md:mt-14 md:grid-cols-3">
               {STEPS.map((step, i) => (
                 <li
                   key={step.n}
-                  className="relative animate-[fadeRise_220ms_ease-out]"
-                  style={{ animationDelay: `${i * 60}ms` }}
+                  className={
+                    i > 0
+                      ? 'border-t border-line py-7 md:border-t-0 md:border-l md:px-8 md:py-10'
+                      : 'py-7 md:py-10 md:pr-8'
+                  }
                 >
-                  <span className="font-display text-4xl font-semibold text-accent-subtle md:text-5xl">
+                  <p className="font-display text-sm font-semibold text-brand">
                     {step.n}
-                  </span>
-                  <h3 className="mt-3 text-xl font-semibold text-ink">
+                  </p>
+                  <h3 className="mt-2 text-lg font-semibold tracking-tight text-ink sm:mt-3 sm:text-xl">
                     {step.title}
                   </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-muted md:text-base">
+                  <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-muted sm:mt-3">
                     {step.body}
                   </p>
                 </li>
               ))}
             </ol>
+
+            <div className="mt-6 md:mt-8">
+              <Button to="/survey" className="w-full sm:w-auto">
+                Start your strengths profile
+              </Button>
+            </div>
           </div>
         </section>
 
-        {/* —— Who it’s for —— */}
-        <section className="border-t border-line bg-surface py-16 md:py-24">
+        {/* —— Roles —— */}
+        <section className="border-t border-line bg-paper py-14 sm:py-16 md:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <h2 className="font-display text-3xl font-semibold text-ink md:text-4xl">
-              Built for every role in the journey
-            </h2>
-            <p className="mt-3 max-w-2xl text-ink-muted">
-              Same brand language for everyone — differentiated by structure and
-              clear role labels, not rainbow themes.
-            </p>
+            <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-end md:justify-between">
+              <div className="max-w-xl">
+                <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand">
+                  Who it&apos;s for
+                </p>
+                <h2 className="mt-3 font-display text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:text-3xl md:text-4xl">
+                  One platform. Three clear paths.
+                </h2>
+              </div>
+              <p className="max-w-sm text-sm leading-relaxed text-ink-muted md:text-right">
+                Students explore. Parents approve. Companies post educational
+                projects and review real work.
+              </p>
+            </div>
 
-            <div className="mt-12 grid gap-8 md:grid-cols-3">
+            <div className="mt-10 grid gap-3 sm:mt-12 sm:gap-4 md:grid-cols-3 md:gap-px md:overflow-hidden md:rounded-2xl md:border md:border-line md:bg-line">
               {AUDIENCES.map((item) => (
-                <div key={item.title} className="border-l-2 border-brand/30 pl-5">
-                  <h3 className="text-lg font-semibold text-ink">{item.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-ink-muted md:text-base">
+                <article
+                  key={item.title}
+                  className="flex flex-col rounded-2xl border border-line bg-surface p-6 sm:p-7 md:rounded-none md:border-0 md:p-8"
+                >
+                  <h3 className="font-display text-lg font-semibold text-ink sm:text-xl">
+                    {item.title}
+                  </h3>
+                  <p className="mt-3 flex-1 text-[0.95rem] leading-relaxed text-ink-muted">
                     {item.body}
                   </p>
-                </div>
+                  <Link
+                    to={item.to}
+                    className="mt-6 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand underline-offset-4 transition-colors hover:underline sm:mt-8"
+                  >
+                    {item.cta}
+                    <ArrowRightIcon size={16} weight="bold" aria-hidden="true" />
+                  </Link>
+                </article>
               ))}
             </div>
           </div>
         </section>
 
-        {/* —— Trust —— */}
-        <section className="relative overflow-hidden border-t border-line bg-paper py-16 md:py-20">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,_rgba(98,38,176,0.08),_transparent_55%)]"
-          />
-          <div className="relative mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-            <StarMark className="mx-auto h-8 w-8 text-brand" />
-            <h2 className="mt-4 font-display text-2xl font-semibold text-ink md:text-3xl">
-              Trust by default
-            </h2>
-            <p className="mt-4 text-ink-muted">
-              Under-18 participation needs parent approval. Public career pages
-              are private until you opt in. Companies never see your email, age,
-              or school when reviewing work — and 7 STAR never holds student
-              compensation.
-            </p>
-            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <Button to="/survey">Start with the survey</Button>
-              <Button variant="secondary" to="/privacy">
-                Read privacy basics
+        {/* —— Closing CTA (dark) —— */}
+        <section className="border-t border-line bg-ink py-14 text-white sm:py-16 md:py-20">
+          <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+            <div className="max-w-xl">
+              <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-white/55">
+                Career discovery for ages 16–18
+              </p>
+              <h2 className="mt-3 font-display text-[1.75rem] font-semibold tracking-[-0.03em] sm:text-3xl md:text-4xl">
+                Your next step starts with a strengths survey.
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-white/75">
+                Private by default. Parent-approved when it matters. Educational
+                projects that build a real career portfolio.
+              </p>
+            </div>
+            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+              <Button variant="inverse" to="/survey" className="w-full sm:w-auto">
+                Take the survey
+              </Button>
+              <Button
+                variant="ghostDark"
+                to="/privacy"
+                className="w-full sm:w-auto"
+              >
+                Privacy basics
               </Button>
             </div>
           </div>

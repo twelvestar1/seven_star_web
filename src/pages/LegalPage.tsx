@@ -1,10 +1,42 @@
 import { PublicShell } from '../components/layout/PublicShell'
 import { PageHeader } from '../components/ui/PageHeader'
 
+export function AboutPage() {
+  return (
+    <PublicShell>
+      <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
+        <PageHeader
+          title="About 7 STAR"
+          description="Career discovery for ages 16–18 — strengths first, then real educational projects."
+        />
+        <div className="mt-8 space-y-4 text-base leading-relaxed text-ink-muted">
+          <p>
+            7 STAR helps students discover what they are naturally good at, then
+            match to educational projects from verified companies. The aim is a
+            private-by-default career portfolio that grows with real work — not
+            another generic CV builder.
+          </p>
+          <p>
+            Parents and guardians stay in the loop: under-18 participation needs
+            clear approval before projects begin. Companies post labelled briefs,
+            review submissions, and pay students directly. 7 STAR tracks status —
+            we never hold funds.
+          </p>
+          <p>
+            We are building with privacy, parental oversight, and educational
+            value at the centre. Final brand and legal copy will be confirmed with
+            the client before launch.
+          </p>
+        </div>
+      </article>
+    </PublicShell>
+  )
+}
+
 export function PrivacyPage() {
   return (
     <PublicShell>
-      <article className="mx-auto max-w-3xl py-10">
+      <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
         <PageHeader
           title="Privacy policy"
           description="Placeholder client copy — legal review required before launch."
@@ -33,7 +65,7 @@ export function PrivacyPage() {
 export function TermsPage() {
   return (
     <PublicShell>
-      <article className="mx-auto max-w-3xl py-10">
+      <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
         <PageHeader
           title="Terms of use"
           description="Placeholder client copy — legal review required before launch."

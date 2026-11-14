@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { LoadingBlock } from '../components/ui/Spinner'
 import { DUMMY_USERS } from '../data/dummy'
 import { ApiError, api } from './api'
 import { USE_DUMMY_DATA } from './config'
@@ -255,9 +256,7 @@ export function RequireAuth({
   const location = useLocation()
 
   if (loading) {
-    return (
-      <div className="mx-auto max-w-6xl px-4 py-12 text-ink-muted">Loading…</div>
-    )
+    return <LoadingBlock label="Loading your account…" />
   }
 
   if (!user) {
@@ -275,9 +274,7 @@ export function GuestOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
 
   if (loading) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-12 text-ink-muted">Loading…</div>
-    )
+    return <LoadingBlock label="Loading…" />
   }
 
   if (user) {

@@ -111,7 +111,7 @@ export function ResetPasswordPage() {
               })
             }
           />
-          <Button type="submit" disabled={pending} className="w-full">
+          <Button type="submit" loading={pending} className="w-full">
             {pending ? 'Saving…' : 'Update password'}
           </Button>
         </form>

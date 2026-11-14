@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
+import { LoadingBlock } from '../../components/ui/Spinner'
 import { api, ApiError } from '../../lib/api'
 import { AuthFormLayout } from './AuthFormLayout'
 
@@ -38,7 +39,7 @@ export function VerifyEmailPage() {
   return (
     <AuthFormLayout title="Verify email" description="Confirming your email address…">
       {status === 'idle' ? (
-        <p className="text-ink-muted">Verifying…</p>
+        <LoadingBlock label="Verifying your email…" className="py-8" />
       ) : status === 'ok' ? (
         <Alert variant="success" title="Email verified">
           <Button to="/login" className="mt-3">

@@ -27,9 +27,9 @@
   --ss-danger-subtle: #feecec;
   --ss-rating: #6226b0;
 
-  /* Typography */
-  --ss-font-display: 'Fraunces', Georgia, serif;
-  --ss-font-sans: 'Source Sans 3', system-ui, sans-serif;
+  /* Typography — Space Grotesk / DM Sans (aligned with seven_star.htm energy) */
+  --ss-font-display: 'Space Grotesk', system-ui, sans-serif;
+  --ss-font-sans: 'DM Sans', system-ui, sans-serif;
 
   /* Aliases matching DESIGN_GUIDE token names */
   --color-ink: var(--ss-ink);

@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAuth } from './lib/auth'
 import { LandingPage } from './pages/LandingPage'
-import { PrivacyPage, TermsPage } from './pages/LegalPage'
+import { AboutPage, PrivacyPage, TermsPage } from './pages/LegalPage'
 import { SurveyPage } from './pages/SurveyPage'
 import { SurveySuggestionsPage } from './pages/SurveySuggestionsPage'
 import { LoginPage } from './pages/auth/LoginPage'
@@ -28,6 +28,7 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/about" element={<AboutPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/survey" element={<SurveyPage />} />

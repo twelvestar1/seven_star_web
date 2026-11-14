@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { NavLink } from 'react-router-dom'
+import { XIcon } from '@phosphor-icons/react/X'
 import { cn } from '../../lib/cn'
 
 export function HamburgerButton({
@@ -116,16 +117,7 @@ export function MobileDrawer({
             aria-label="Close menu"
             onClick={onClose}
           >
-            <svg
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              aria-hidden="true"
-            >
-              <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
-            </svg>
+            <XIcon size={20} weight="bold" aria-hidden="true" />
           </button>
         </div>
         <div className="flex flex-1 flex-col overflow-y-auto px-3 py-4">

@@ -63,11 +63,22 @@
   @keyframes fadeRise {
     from {
       opacity: 0;
-      transform: translateY(8px);
+      transform: translateY(10px);
     }
     to {
       opacity: 1;
       transform: translateY(0);
+    }
+  }
+
+  @keyframes heroFade {
+    from {
+      opacity: 0;
+      transform: scale(1.03);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
     }
   }
 
@@ -83,12 +94,13 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .animate-\[fadeRise_200ms_ease-out\],
-    .animate-\[fadeRise_220ms_ease-out\],
-    .animate-\[fadeRise_240ms_ease-out\],
-    .animate-\[fadeRise_260ms_ease-out\],
-    .animate-\[fadeRise_280ms_ease-out\],
-    .animate-\[fadeRise_300ms_ease-out\],
+    .animate-\[fadeRise_400ms_ease-out\],
+    .animate-\[fadeRise_450ms_ease-out\],
+    .animate-\[fadeRise_500ms_ease-out\],
+    .animate-\[fadeRise_550ms_ease-out\],
+    .animate-\[fadeRise_600ms_ease-out\],
+    .animate-\[heroFade_700ms_ease-out\],
+    .animate-\[heroFade_800ms_ease-out\],
     .animate-\[drawerIn_200ms_ease-out\] {
       animation: none !important;
       opacity: 1 !important;
