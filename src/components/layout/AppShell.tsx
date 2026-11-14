@@ -1,7 +1,15 @@
-import { useCallback, useId, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { CaretDownIcon } from '@phosphor-icons/react'
 import { useAuth } from '../../lib/auth'
-import { roleLabel } from '../../lib/roles'
+import { roleLabel, roleProfilePath } from '../../lib/roles'
 import { BrandLogo } from '../brand/BrandLogo'
 import { Button } from '../ui/Button'
 import { useConfirmDialog } from '../ui/ConfirmDialog'
@@ -19,21 +27,20 @@ const navByRole: Record<string, { to: string; label: string; end?: boolean }[]> 
     student: [
       { to: '/dashboard', label: 'Home', end: true },
       { to: '/student/projects', label: 'Projects' },
+      { to: '/resources', label: 'Resources' },
+      { to: '/student/coaching', label: 'Coaching' },
       { to: '/student/career', label: 'Career' },
-      { to: '/student/profile', label: 'Profile' },
       { to: '/student/invite-parent', label: 'Invite parent' },
       { to: '/billing', label: 'Billing' },
     ],
     parent: [
       { to: '/dashboard', label: 'Home', end: true },
       { to: '/parent/approvals', label: 'Approvals' },
-      { to: '/parent/profile', label: 'Profile' },
       { to: '/billing', label: 'Billing' },
     ],
     company: [
       { to: '/dashboard', label: 'Home', end: true },
       { to: '/company/projects', label: 'Projects' },
-      { to: '/company/profile', label: 'Profile' },
       { to: '/billing', label: 'Billing' },
     ],
     admin: [],
@@ -44,9 +51,33 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const accountRef = useRef<HTMLDivElement>(null)
   const drawerId = useId()
+  const accountMenuId = useId()
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const { ask, dialog: confirmDialog } = useConfirmDialog()
+
+  useEffect(() => {
+    if (!accountOpen) return
+    function onPointerDown(e: MouseEvent) {
+      if (
+        accountRef.current &&
+        !accountRef.current.contains(e.target as Node)
+      ) {
+        setAccountOpen(false)
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setAccountOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [accountOpen])
 
   if (!user) {
     return <>{children}</>
@@ -54,9 +85,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const nav = navByRole[user.role] ?? []
   const home = nav[0]?.to ?? '/'
+  const profilePath = roleProfilePath(user.role)
   const initial = user.username.slice(0, 1).toUpperCase()
 
   function requestLogout() {
+    setAccountOpen(false)
     ask({
       title: 'Log out?',
       description: 'You will need to sign in again to access your account.',
@@ -119,25 +152,60 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          <div className="ml-auto hidden items-center gap-3 md:ml-4 md:flex">
-            <div className="flex items-center gap-2 border-l border-line pl-4">
+          <div
+            className="relative ml-auto hidden border-l border-line pl-4 md:ml-4 md:block"
+            ref={accountRef}
+          >
+            <button
+              type="button"
+              className="inline-flex min-h-10 items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-paper"
+              aria-expanded={accountOpen}
+              aria-haspopup="menu"
+              aria-controls={accountMenuId}
+              onClick={() => setAccountOpen((v) => !v)}
+            >
               <span
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white"
                 aria-hidden="true"
               >
                 {initial}
               </span>
-              <p className="max-w-[8rem] truncate text-sm font-medium text-ink">
+              <span className="max-w-[8rem] truncate text-sm font-medium text-ink">
                 {user.username}
-              </p>
-            </div>
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={requestLogout}
-            >
-              Log out
-            </Button>
+              </span>
+              <CaretDownIcon
+                className={cn(
+                  'h-3.5 w-3.5 text-ink-muted transition-transform',
+                  accountOpen && 'rotate-180',
+                )}
+                weight="bold"
+              />
+            </button>
+
+            {accountOpen ? (
+              <div
+                id={accountMenuId}
+                role="menu"
+                className="absolute right-0 mt-2 w-48 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-[0_12px_32px_rgba(33,20,58,0.12)] animate-[fadeRise_200ms_ease-out]"
+              >
+                <Link
+                  role="menuitem"
+                  to={profilePath}
+                  className="block px-3 py-2.5 text-sm font-medium text-ink hover:bg-accent-subtle hover:text-brand"
+                  onClick={() => setAccountOpen(false)}
+                >
+                  View profile
+                </Link>
+                <button
+                  role="menuitem"
+                  type="button"
+                  className="block w-full px-3 py-2.5 text-left text-sm font-semibold text-danger hover:bg-danger-subtle"
+                  onClick={requestLogout}
+                >
+                  Log out
+                </button>
+              </div>
+            ) : null}
           </div>
 
           <div className="ml-auto md:hidden">
@@ -179,11 +247,14 @@ export function AppShell({ children }: { children: ReactNode }) {
               {item.label}
             </DrawerNavLink>
           ))}
+          <DrawerNavLink to={profilePath} onNavigate={closeMenu}>
+            View profile
+          </DrawerNavLink>
         </nav>
 
         <div className="mt-auto border-t border-line pt-4">
           <Button
-            variant="secondary"
+            variant="danger"
             type="button"
             className="w-full"
             onClick={requestLogout}

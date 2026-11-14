@@ -1,13 +1,14 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { AppShell } from '../../components/layout/AppShell'
 import { PublicShell } from '../../components/layout/PublicShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
 import { Input } from '../../components/ui/Input'
-import { PageHeader } from '../../components/ui/PageHeader'
 import { toast } from '../../components/ui/Toast'
 import { ApiError, api } from '../../lib/api'
+import { useAuth } from '../../lib/auth'
 
 type Resource = {
   id: string
@@ -17,13 +18,28 @@ type Resource = {
   category: string
   access: 'free' | 'premium'
   intro: string | null
+  coverUrl: string | null
+  tags: string[]
   url: string | null
   locked: boolean
+}
+
+function LibraryShell({ children }: { children: ReactNode }) {
+  const { user } = useAuth()
+  if (user) return <AppShell>{children}</AppShell>
+  return (
+    <PublicShell>
+      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+        {children}
+      </div>
+    </PublicShell>
+  )
 }
 
 export function ResourceDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [resource, setResource] = useState<Resource | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
@@ -76,8 +92,8 @@ export function ResourceDetailPage() {
   }
 
   return (
-    <PublicShell>
-      <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
+    <LibraryShell>
+      <div className={user ? 'mx-auto max-w-3xl animate-[fadeRise_450ms_ease-out]' : 'animate-[fadeRise_450ms_ease-out]'}>
         <Button variant="tertiary" to="/resources" className="!px-0">
           ← Back to library
         </Button>
@@ -98,76 +114,128 @@ export function ResourceDetailPage() {
         ) : null}
 
         {resource ? (
-          <>
-            <PageHeader
-              className="mt-4"
-              title={resource.title}
-              description={resource.intro ?? resource.description}
-              actions={
-                <Chip tone={resource.access === 'free' ? 'success' : 'waiting'}>
+          <article className="mt-6 overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_1px_0_rgba(33,20,58,0.04)]">
+            <div className="relative aspect-[21/9] max-h-72 overflow-hidden bg-paper">
+              {resource.coverUrl ? (
+                <img
+                  src={resource.coverUrl}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-accent-subtle via-paper to-teal-subtle">
+                  <span className="font-display text-5xl font-semibold text-brand/35">
+                    12
+                  </span>
+                </div>
+              )}
+            </div>
+
+            <div className="p-5 md:p-8">
+              <div className="flex flex-wrap items-center gap-2">
+                <Chip
+                  tone={resource.access === 'free' ? 'success' : 'waiting'}
+                >
                   {resource.access === 'free' ? 'Free' : 'Premium'}
                 </Chip>
-              }
-            />
-            <p className="mt-2 text-sm text-ink-muted">
-              {resource.category} ·{' '}
-              {resource.type === 'video' ? 'Video' : 'Document'}
-            </p>
+                <Chip tone="neutral">
+                  {resource.type === 'video' ? 'Video' : 'Document'}
+                </Chip>
+                <span className="text-sm font-medium text-ink-muted">
+                  {resource.category}
+                </span>
+              </div>
 
-            {!resource.locked && resource.url ? (
-              <div className="mt-8 space-y-4">
-                {resource.type === 'video' ? (
-                  <div className="aspect-video overflow-hidden rounded-lg border border-line bg-ink/5">
-                    <iframe
-                      title={resource.title}
-                      src={resource.url}
-                      className="h-full w-full"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                    />
-                  </div>
-                ) : (
-                  <a
-                    href={resource.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-base font-semibold text-white hover:bg-accent-hover"
-                  >
-                    Open document
-                  </a>
-                )}
-              </div>
-            ) : (
-              <div className="mt-8 space-y-4 rounded-lg border border-line bg-surface p-5">
-                <Alert variant="info" title="Premium content">
-                  Full access needs an active premium subscription (Stripe —
-                  coming next). You can still ask for more information by email.
-                </Alert>
-                <form
-                  className="space-y-3"
-                  onSubmit={(e) => void requestInfo(e)}
-                >
-                  <Input
-                    label="Email for information"
-                    name="email"
-                    type="email"
-                    helperText="Leave blank to use the email from your resources registration."
-                  />
-                  <Button type="submit" loading={pending}>
-                    {pending ? 'Sending…' : 'Email me more information'}
-                  </Button>
-                </form>
-                <p className="text-sm text-ink-muted">
-                  Prefer the full library?{' '}
-                  <Link to="/resources" className="text-teal hover:underline">
-                    Back to resources
-                  </Link>
+              <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-ink md:text-4xl">
+                {resource.title}
+              </h1>
+
+              {resource.intro ? (
+                <p className="mt-3 text-lg text-ink-muted">{resource.intro}</p>
+              ) : null}
+
+              {resource.tags?.length ? (
+                <p className="mt-4 flex flex-wrap gap-2 text-sm text-brand">
+                  {resource.tags.map((t) => (
+                    <span
+                      key={t}
+                      className="rounded-md bg-accent-subtle px-2 py-0.5 font-medium"
+                    >
+                      #{t}
+                    </span>
+                  ))}
                 </p>
+              ) : null}
+
+              <div className="mt-6 whitespace-pre-wrap text-base leading-relaxed text-ink">
+                {resource.description}
               </div>
-            )}
-          </>
+
+              {!resource.locked && resource.url ? (
+                <div className="mt-8 space-y-4">
+                  {resource.type === 'video' ? (
+                    <div className="aspect-video overflow-hidden rounded-xl border border-line bg-ink/5">
+                      <iframe
+                        title={resource.title}
+                        src={resource.url}
+                        className="h-full w-full"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
+                    </div>
+                  ) : (
+                    <a
+                      href={resource.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center justify-center rounded-md bg-accent px-5 text-base font-semibold text-white hover:bg-accent-hover"
+                    >
+                      Open document
+                    </a>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-8 space-y-4 rounded-xl border border-line bg-paper/70 p-5">
+                  <Alert variant="info" title="Premium content">
+                    Full access needs an active student premium subscription.
+                    You can still ask for more information by email.
+                  </Alert>
+                  <div className="flex flex-wrap gap-3">
+                    <Button to="/billing">Subscribe</Button>
+                    {user?.role === 'student' ? (
+                      <Button variant="secondary" to="/student/coaching">
+                        Ask about coaching
+                      </Button>
+                    ) : null}
+                  </div>
+                  <form
+                    className="space-y-3 border-t border-line pt-4"
+                    onSubmit={(e) => void requestInfo(e)}
+                  >
+                    <Input
+                      label="Email for information"
+                      name="email"
+                      type="email"
+                      helperText="Leave blank to use your registered email."
+                    />
+                    <Button type="submit" loading={pending}>
+                      {pending ? 'Sending…' : 'Email me more information'}
+                    </Button>
+                  </form>
+                  <p className="text-sm text-ink-muted">
+                    <Link
+                      to="/resources"
+                      className="font-medium text-brand hover:underline"
+                    >
+                      Back to library
+                    </Link>
+                  </p>
+                </div>
+              )}
+            </div>
+          </article>
         ) : null}
       </div>
-    </PublicShell>
+    </LibraryShell>
   )
 }

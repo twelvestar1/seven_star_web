@@ -184,6 +184,8 @@ export function StudentDashboard() {
           >
             {[
               { to: '/student/projects', label: 'Projects' },
+              { to: '/resources', label: 'Resources' },
+              { to: '/student/coaching', label: 'Coaching' },
               { to: '/student/career', label: 'Career' },
               { to: '/student/invite-parent', label: 'Invite parent' },
               { to: '/student/profile', label: 'Profile' },

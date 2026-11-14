@@ -16,6 +16,7 @@ import { ProjectDetailPage } from './pages/student/ProjectDetailPage'
 import { SubmissionPage } from './pages/student/SubmissionPage'
 import { CareerProfilePage } from './pages/student/CareerProfilePage'
 import { InviteParentPage } from './pages/student/InviteParentPage'
+import { StudentCoachingPage } from './pages/student/StudentCoachingPage'
 import { CareerSearchPage } from './pages/career/CareerSearchPage'
 import { CareerPublicPage } from './pages/career/CareerPublicPage'
 import { ResourcesRegisterPage } from './pages/resources/ResourcesRegisterPage'
@@ -117,6 +118,14 @@ function App() {
           element={
             <RequireAuth roles={['student']}>
               <InviteParentPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/student/coaching"
+          element={
+            <RequireAuth roles={['student']}>
+              <StudentCoachingPage />
             </RequireAuth>
           }
         />

@@ -36,4 +36,17 @@ export function roleLabel(role: UserRole): string {
   }
 }
 
+export function roleProfilePath(role: UserRole): string {
+  switch (role) {
+    case 'student':
+      return '/student/profile'
+    case 'parent':
+      return '/parent/profile'
+    case 'company':
+      return '/company/profile'
+    default:
+      return '/dashboard'
+  }
+}
+
 export type RegisterRole = 'student' | 'parent' | 'company'
