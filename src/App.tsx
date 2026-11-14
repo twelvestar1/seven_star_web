@@ -14,6 +14,9 @@ import { StudentDashboard } from './pages/student/StudentDashboard'
 import { ProjectsPage } from './pages/student/ProjectsPage'
 import { ProjectDetailPage } from './pages/student/ProjectDetailPage'
 import { SubmissionPage } from './pages/student/SubmissionPage'
+import { CareerProfilePage } from './pages/student/CareerProfilePage'
+import { CareerSearchPage } from './pages/career/CareerSearchPage'
+import { CareerPublicPage } from './pages/career/CareerPublicPage'
 import { ParentDashboard } from './pages/parent/ParentDashboard'
 import { ParentApprovalsPage } from './pages/parent/ParentApprovalsPage'
 import { ParentJoinPage } from './pages/parent/ParentJoinPage'
@@ -39,6 +42,8 @@ function App() {
         <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/verify-otp" element={<VerifyOtpPage />} />
         <Route path="/parents/join/:token" element={<ParentJoinPage />} />
+        <Route path="/career" element={<CareerSearchPage />} />
+        <Route path="/career/:slug" element={<CareerPublicPage />} />
 
         <Route
           path="/student"
@@ -69,6 +74,14 @@ function App() {
           element={
             <RequireAuth roles={['student']}>
               <SubmissionPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/student/career"
+          element={
+            <RequireAuth roles={['student']}>
+              <CareerProfilePage />
             </RequireAuth>
           }
         />

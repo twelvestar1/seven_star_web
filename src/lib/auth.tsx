@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { PublicShell } from '../components/layout/PublicShell'
 import { LoadingBlock } from '../components/ui/Spinner'
 import { APP_CONFIG } from '../config/app'
 import { DUMMY_USERS } from '../data/dummy'
@@ -125,23 +126,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     try {
-      const me = await api<UserEnvelope>('/auth/me')
+      const me = await api<UserEnvelope>('/auth/me', {
+        signal: AbortSignal.timeout(8_000),
+      })
       setUser(unwrapUser(me))
-    } catch (e) {
-      if (e instanceof ApiError && (e.status === 401 || e.status === 404)) {
-        setUser(null)
-      } else {
-        setUser(null)
-      }
+    } catch {
+      setUser(null)
     }
   }, [])
 
   useEffect(() => {
+    let cancelled = false
     void (async () => {
       setLoading(true)
-      await refresh()
-      setLoading(false)
+      try {
+        await refresh()
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     })()
+    return () => {
+      cancelled = true
+    }
   }, [refresh])
 
   const loginAsDemo = useCallback(
@@ -343,14 +349,23 @@ export function RequireAuth({
 export function GuestOnly({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
 
+  // Keep public chrome while session resolves so Log in / Create account stay usable
   if (loading) {
-    return <LoadingBlock label="Loading…" />
+    return (
+      <PublicShell>
+        <LoadingBlock label="Loading…" />
+      </PublicShell>
+    )
   }
 
   if (user) {
     if (user.role === 'admin' || user.role === 'moderator') {
       window.location.assign(APP_CONFIG.adminAppUrl)
-      return <LoadingBlock label="Opening admin…" />
+      return (
+        <PublicShell>
+          <LoadingBlock label="Opening admin…" />
+        </PublicShell>
+      )
     }
     return <Navigate to={roleHome(user.role)} replace />
   }

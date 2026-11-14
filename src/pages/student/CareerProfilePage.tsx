@@ -1,0 +1,371 @@
+import { useCallback, useEffect, useState } from 'react'
+import { AppShell } from '../../components/layout/AppShell'
+import { Alert } from '../../components/ui/Alert'
+import { Button } from '../../components/ui/Button'
+import { Chip } from '../../components/ui/Chip'
+import { EmptyState } from '../../components/ui/EmptyState'
+import { Input } from '../../components/ui/Input'
+import { PageHeader } from '../../components/ui/PageHeader'
+import { Textarea } from '../../components/ui/Textarea'
+import { ApiError, api } from '../../lib/api'
+
+type Review = {
+  id: string
+  rating: number
+  praise1: string
+  improvement: string
+  praise2: string
+  studentApproved: boolean | null
+  reviewedAt: string | null
+}
+
+type CareerProject = {
+  participationId: string
+  projectId: string
+  title: string
+  field: string
+  companyName: string
+  showOnPublicProfile: boolean
+  review: Review | null
+}
+
+type CareerProfile = {
+  displayName: string
+  username: string
+  headline: string | null
+  publicSlug: string
+  isPublic: boolean
+  publicParentApproved: boolean
+  publicSuspended: boolean
+  needsParentApproval: boolean
+  effectivelyPublic: boolean
+  shareUrl: string | null
+  sharePath: string
+  awaitingParent?: boolean
+}
+
+type CareerResponse = {
+  profile: CareerProfile
+  projects: CareerProject[]
+  pendingReviewCount: number
+}
+
+export function CareerProfilePage() {
+  const [data, setData] = useState<CareerResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [headline, setHeadline] = useState('')
+  const [slug, setSlug] = useState('')
+  const [message, setMessage] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    try {
+      const res = await api<CareerResponse>('/me/career')
+      setData(res)
+      setHeadline(res.profile.headline ?? '')
+      setSlug(res.profile.publicSlug)
+      setError(null)
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'Could not load career profile.',
+      )
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  async function saveSettings(opts?: { isPublic?: boolean }) {
+    setSaving(true)
+    setMessage(null)
+    try {
+      const res = await api<{ profile: CareerProfile }>('/me/career', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          headline: headline.trim() || null,
+          publicSlug: slug.trim().toLowerCase(),
+          ...(opts?.isPublic !== undefined ? { isPublic: opts.isPublic } : {}),
+        }),
+      })
+      setData((prev) =>
+        prev ? { ...prev, profile: { ...prev.profile, ...res.profile } } : prev,
+      )
+      if (res.profile.awaitingParent) {
+        setMessage(
+          'Public visibility requested. Waiting for your parent/guardian to approve.',
+        )
+      } else if (res.profile.effectivelyPublic) {
+        setMessage('Your public career page is live. Share the link below.')
+      } else if (opts?.isPublic === false) {
+        setMessage('Your career page is private again.')
+      } else {
+        setMessage('Profile settings saved.')
+      }
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'Could not save settings.',
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function decideReview(reviewId: string, decision: 'approve' | 'decline') {
+    setMessage(null)
+    try {
+      const res = await api<{ next: string }>(`/me/reviews/${reviewId}/decision`, {
+        method: 'POST',
+        body: JSON.stringify({ decision }),
+      })
+      setMessage(res.next)
+      await load()
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : 'Could not update review.',
+      )
+    }
+  }
+
+  async function togglePublish(participationId: string, show: boolean) {
+    try {
+      await api(`/me/career/projects/${participationId}/publish`, {
+        method: 'POST',
+        body: JSON.stringify({ showOnPublicProfile: show }),
+      })
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              projects: prev.projects.map((p) =>
+                p.participationId === participationId
+                  ? { ...p, showOnPublicProfile: show }
+                  : p,
+              ),
+            }
+          : prev,
+      )
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'Could not update project visibility.',
+      )
+    }
+  }
+
+  const profile = data?.profile
+
+  return (
+    <AppShell>
+      <PageHeader
+        title="Career profile"
+        description="Approve reviews, choose what to publish, and share a public link when you are ready."
+        actions={
+          <Button variant="secondary" to="/career">
+            Browse public profiles
+          </Button>
+        }
+      />
+
+      {error ? (
+        <Alert variant="danger" title="Something went wrong" className="mt-6">
+          {error}
+        </Alert>
+      ) : null}
+      {message ? (
+        <Alert variant="success" title="Updated" className="mt-6">
+          {message}
+        </Alert>
+      ) : null}
+
+      {!data ? (
+        <p className="mt-8 text-ink-muted">Loading your profile…</p>
+      ) : (
+        <>
+          <section className="mt-8 max-w-2xl space-y-4 rounded-lg border border-line bg-surface p-4 md:p-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-lg font-semibold text-ink">
+                {profile!.displayName}
+              </h2>
+              <Chip
+                tone={
+                  profile!.publicSuspended
+                    ? 'danger'
+                    : profile!.effectivelyPublic
+                      ? 'success'
+                      : profile!.isPublic
+                        ? 'waiting'
+                        : 'neutral'
+                }
+              >
+                {profile!.publicSuspended
+                  ? 'Suspended'
+                  : profile!.effectivelyPublic
+                    ? 'Public'
+                    : profile!.isPublic
+                      ? 'Awaiting parent'
+                      : 'Private'}
+              </Chip>
+            </div>
+            <p className="text-sm text-ink-muted">@{profile!.username}</p>
+
+            <Textarea
+              label="Headline"
+              name="headline"
+              value={headline}
+              onChange={(e) => setHeadline(e.target.value)}
+              placeholder="Short line about your strengths or interests"
+              rows={2}
+            />
+            <Input
+              label="Public profile link"
+              name="publicSlug"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              helperText={`Appears as /career/${slug || 'your-link'}`}
+            />
+
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button
+                type="button"
+                loading={saving}
+                onClick={() => void saveSettings()}
+              >
+                Save settings
+              </Button>
+              {profile!.effectivelyPublic || profile!.isPublic ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  loading={saving}
+                  onClick={() => void saveSettings({ isPublic: false })}
+                >
+                  Make private
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  loading={saving}
+                  disabled={profile!.publicSuspended}
+                  onClick={() => void saveSettings({ isPublic: true })}
+                >
+                  {profile!.needsParentApproval
+                    ? 'Request public page'
+                    : 'Make public'}
+                </Button>
+              )}
+            </div>
+
+            {profile!.effectivelyPublic && profile!.shareUrl ? (
+              <Alert variant="info" title="Shareable link" className="mt-2">
+                <p className="break-all font-medium text-ink">{profile!.shareUrl}</p>
+              </Alert>
+            ) : null}
+          </section>
+
+          <section className="mt-10">
+            <h2 className="text-lg font-semibold text-ink">
+              Completed projects
+              {data.pendingReviewCount > 0
+                ? ` · ${data.pendingReviewCount} review${data.pendingReviewCount === 1 ? '' : 's'} to approve`
+                : ''}
+            </h2>
+
+            {data.projects.length === 0 ? (
+              <EmptyState
+                className="mt-4"
+                title="No completed projects yet"
+                description="When a company reviews your work, it appears here with the rating."
+                action={<Button to="/student/projects">Browse projects</Button>}
+              />
+            ) : (
+              <ul className="mt-4 space-y-4">
+                {data.projects.map((p) => (
+                  <li
+                    key={p.participationId}
+                    className="rounded-lg border border-line bg-surface p-4 md:p-5"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-semibold text-ink">{p.title}</h3>
+                        <p className="mt-1 text-sm text-ink-muted">
+                          {p.companyName} · {p.field}
+                          {p.review ? ` · Rating ${p.review.rating}/10` : ''}
+                        </p>
+                      </div>
+                      <Chip
+                        tone={p.showOnPublicProfile ? 'success' : 'neutral'}
+                      >
+                        {p.showOnPublicProfile ? 'On public page' : 'Private'}
+                      </Chip>
+                    </div>
+
+                    {p.review ? (
+                      <div className="mt-4 space-y-3">
+                        <p className="text-sm text-ink-muted">
+                          <span className="font-medium text-ink">Review: </span>
+                          {p.review.praise1} {p.review.improvement}{' '}
+                          {p.review.praise2}
+                        </p>
+                        {p.review.studentApproved === null ? (
+                          <div className="flex flex-col gap-2 sm:flex-row">
+                            <Button
+                              type="button"
+                              onClick={() =>
+                                void decideReview(p.review!.id, 'approve')
+                              }
+                            >
+                              Approve comment
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              onClick={() =>
+                                void decideReview(p.review!.id, 'decline')
+                              }
+                            >
+                              Keep comment private
+                            </Button>
+                          </div>
+                        ) : (
+                          <Chip
+                            tone={
+                              p.review.studentApproved ? 'success' : 'neutral'
+                            }
+                          >
+                            {p.review.studentApproved
+                              ? 'Comment approved'
+                              : 'Comment private'}
+                          </Chip>
+                        )}
+                      </div>
+                    ) : null}
+
+                    <div className="mt-4">
+                      <Button
+                        type="button"
+                        variant="tertiary"
+                        onClick={() =>
+                          void togglePublish(
+                            p.participationId,
+                            !p.showOnPublicProfile,
+                          )
+                        }
+                      >
+                        {p.showOnPublicProfile
+                          ? 'Remove from public page'
+                          : 'Show on public page'}
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+    </AppShell>
+  )
+}

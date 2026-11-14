@@ -67,9 +67,10 @@ export function Button(props: ButtonProps) {
   const content = (
     <>
       {busy ? <Spinner size={18} label="Loading" /> : null}
+      {/* pointer-events-none: Firefox can miss Link/button hits on nested spans */}
       <span
         className={cn(
-          'inline-flex items-center justify-center gap-2',
+          'pointer-events-none inline-flex items-center justify-center gap-2',
           busy && 'opacity-90',
         )}
       >

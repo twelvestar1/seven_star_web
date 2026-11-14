@@ -58,9 +58,14 @@ export function StudentDashboard() {
         title="Next up"
         description="Know what to do next — approvals, submissions, and suggestions."
         actions={
-          <Button variant="secondary" to="/student/projects">
-            Browse projects
-          </Button>
+          <>
+            <Button variant="secondary" to="/student/projects">
+              Browse projects
+            </Button>
+            <Button variant="tertiary" to="/student/career">
+              Career profile
+            </Button>
+          </>
         }
       />
 

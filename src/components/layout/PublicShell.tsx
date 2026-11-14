@@ -41,55 +41,74 @@ export function PublicShell({
     <div className="flex min-h-dvh flex-col">
       <header
         className={cn(
-          'sticky top-0 z-40 border-b backdrop-blur-md',
-          hero
-            ? 'border-line/70 bg-paper/95'
-            : 'border-line bg-surface/95',
+          'sticky top-0 z-40 isolate border-b',
+          hero ? 'border-line/70 bg-paper' : 'border-line bg-surface',
         )}
       >
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-4 px-4 sm:h-16 sm:px-6 lg:px-8">
-          <BrandLogo onClick={closeMenu} />
+        {/* Blur on a non-interactive layer — Firefox can break clicks when blur is on the sticky header itself */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute inset-0 z-0 backdrop-blur-md',
+            hero ? 'bg-paper/90' : 'bg-surface/90',
+          )}
+        />
+        <div className="relative z-10 mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
+          <BrandLogo onClick={closeMenu} className="min-w-0 shrink" />
 
-          <nav
-            aria-label="Primary"
-            className="ml-auto hidden items-center gap-1 md:flex"
-          >
-            <Link
-              to="/survey"
-              className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-ink-muted hover:bg-paper hover:text-ink"
+          <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+            <nav
+              aria-label="Primary"
+              className="hidden items-center gap-1 lg:flex"
             >
-              Strengths survey
-            </Link>
-            <Link
-              to="/about"
-              className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-ink-muted hover:bg-paper hover:text-ink"
-            >
-              About
-            </Link>
-            {USE_DUMMY_DATA ? (
               <Link
-                to="/login"
+                to="/survey"
                 className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-ink-muted hover:bg-paper hover:text-ink"
               >
-                Preview
+                Strengths survey
               </Link>
-            ) : null}
-            <div className="ml-2 flex items-center gap-2 border-l border-line pl-4">
-              <Button variant="secondary" to="/login" className="min-h-10 px-4 text-sm">
+              <Link
+                to="/career"
+                className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-ink-muted hover:bg-paper hover:text-ink"
+              >
+                Career profiles
+              </Link>
+              <Link
+                to="/about"
+                className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-ink-muted hover:bg-paper hover:text-ink"
+              >
+                About
+              </Link>
+              {USE_DUMMY_DATA ? (
+                <Link
+                  to="/login"
+                  className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-ink-muted hover:bg-paper hover:text-ink"
+                >
+                  Preview
+                </Link>
+              ) : null}
+            </nav>
+
+            <div className="hidden items-center gap-2 border-l border-line pl-3 md:flex">
+              <Button
+                variant="secondary"
+                to="/login"
+                className="min-h-10 px-4 text-sm"
+              >
                 Log in
               </Button>
               <Button to="/register" className="min-h-10 px-4 text-sm">
                 Create account
               </Button>
             </div>
-          </nav>
 
-          <div className="ml-auto md:hidden">
-            <HamburgerButton
-              open={menuOpen}
-              onClick={() => setMenuOpen((v) => !v)}
-              controlsId={drawerId}
-            />
+            <div className="md:hidden">
+              <HamburgerButton
+                open={menuOpen}
+                onClick={() => setMenuOpen((v) => !v)}
+                controlsId={drawerId}
+              />
+            </div>
           </div>
         </div>
       </header>
@@ -109,6 +128,9 @@ export function PublicShell({
           </DrawerNavLink>
           <DrawerNavLink to="/survey" onNavigate={closeMenu}>
             Strengths survey
+          </DrawerNavLink>
+          <DrawerNavLink to="/career" onNavigate={closeMenu}>
+            Career profiles
           </DrawerNavLink>
           <DrawerNavLink to="/about" onNavigate={closeMenu}>
             About

@@ -19,7 +19,7 @@ export function AuthFormLayout({
   return (
     <PublicShell>
       <div className="bg-paper">
-        <div className="mx-auto max-w-lg px-4 py-8 sm:px-6 sm:py-12 lg:py-16">
+        <div className="mx-auto max-w-lg px-4 py-5 sm:px-6 sm:py-10 lg:py-12">
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted transition-colors hover:text-brand"
@@ -28,9 +28,9 @@ export function AuthFormLayout({
             Back to {APP_CONFIG.shortName}
           </Link>
 
-          <div className="mt-6 rounded-2xl border border-line bg-surface p-6 shadow-[0_1px_0_rgba(33,20,58,0.04)] sm:mt-8 sm:p-8">
+          <div className="mt-4 rounded-2xl border border-line bg-surface p-5 shadow-[0_1px_0_rgba(33,20,58,0.04)] sm:mt-8 sm:p-8">
             <BrandLogo link={false} imgClassName="h-8 w-8" />
-            <h1 className="mt-4 font-display text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:text-3xl">
+            <h1 className="mt-3 font-display text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:mt-4 sm:text-3xl">
               {title}
             </h1>
             {description ? (
@@ -38,7 +38,7 @@ export function AuthFormLayout({
                 {description}
               </p>
             ) : null}
-            <div className="mt-7">{children}</div>
+            <div className="mt-6 sm:mt-7">{children}</div>
             {footer ? (
               <div className="mt-6 border-t border-line pt-5 text-sm text-ink-muted">
                 {footer}

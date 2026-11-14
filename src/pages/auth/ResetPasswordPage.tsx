@@ -78,11 +78,20 @@ export function ResetPasswordPage() {
           .
         </Alert>
       ) : done ? (
-        <Alert variant="success" title="Password updated">
-          <Link to="/login" className="text-teal hover:underline">
+        <div className="space-y-4">
+          <Alert variant="success" title="Password updated">
+            Your new password is saved. You can log in now.
+          </Alert>
+          <Button to="/login" className="w-full">
             Log in with your new password
-          </Link>
-        </Alert>
+          </Button>
+          <p className="text-center text-sm text-ink-muted">
+            Need a different account?{' '}
+            <Link to="/register" className="font-semibold text-teal hover:underline">
+              Create account
+            </Link>
+          </p>
+        </div>
       ) : (
         <form
           className="space-y-4"

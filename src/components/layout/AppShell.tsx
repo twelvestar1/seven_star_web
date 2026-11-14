@@ -18,6 +18,7 @@ const navByRole: Record<string, { to: string; label: string; end?: boolean }[]> 
     student: [
       { to: '/student', label: 'Home', end: true },
       { to: '/student/projects', label: 'Projects' },
+      { to: '/student/career', label: 'Career' },
     ],
     parent: [
       { to: '/parent', label: 'Home', end: true },
@@ -59,8 +60,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="pointer-events-none absolute inset-x-0 top-0 h-48 bg-[radial-gradient(ellipse_at_top,_rgba(98,38,176,0.08),_transparent_70%)]"
       />
 
-      <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur-md">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-16 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-40 isolate border-b border-line bg-surface">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 bg-surface/90 backdrop-blur-md"
+        />
+        <div className="relative z-10 mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-16 sm:px-6 lg:px-8">
           <BrandLogo
             link={false}
             className="shrink-0"

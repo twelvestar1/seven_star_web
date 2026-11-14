@@ -18,7 +18,7 @@ export function HamburgerButton({
     <button
       type="button"
       className={cn(
-        'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-brand/25 bg-surface/95 text-ink shadow-sm backdrop-blur-sm hover:bg-accent-subtle',
+        'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-brand/25 bg-surface text-ink shadow-sm hover:bg-accent-subtle',
         className,
       )}
       aria-expanded={open}
