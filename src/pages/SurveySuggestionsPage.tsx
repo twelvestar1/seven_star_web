@@ -1,44 +1,106 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { PublicShell } from '../components/layout/PublicShell'
+import { ProjectMatchCard } from '../components/projects/ProjectMatchCard'
 import { Alert } from '../components/ui/Alert'
 import { Button } from '../components/ui/Button'
-import { Card } from '../components/ui/Card'
 import { EmptyState } from '../components/ui/EmptyState'
 import { PageHeader } from '../components/ui/PageHeader'
 import { LoadingBlock } from '../components/ui/Spinner'
-import { DUMMY_SUGGESTIONS } from '../data/dummy'
+import { toast } from '../components/ui/Toast'
+import { DUMMY_PROJECTS, DUMMY_SUGGESTIONS } from '../data/dummy'
 import { ApiError, api } from '../lib/api'
+import { useAuth } from '../lib/auth'
 import { USE_DUMMY_DATA } from '../lib/config'
+import {
+  claimPendingSurvey,
+  savePendingProject,
+  saveSurveySession,
+} from '../lib/surveySession'
 
 type Suggestion = {
   projectId: string
   title: string
   reason: string
   score: number
+  field?: string
+  companyName?: string
+  description?: string
+  isPaid?: boolean
+  compensation?: string | null
+  labels?: string[]
 }
 
 export function SurveySuggestionsPage() {
   const [params] = useSearchParams()
   const sessionId = params.get('session')
+  const { user } = useAuth()
+  const isStudent = user?.role === 'student'
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState<boolean>(
     Boolean(sessionId) || USE_DUMMY_DATA,
   )
+  const [startingId, setStartingId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (sessionId) saveSurveySession(sessionId)
+  }, [sessionId])
 
   useEffect(() => {
     void (async () => {
       if (USE_DUMMY_DATA) {
-        setSuggestions(DUMMY_SUGGESTIONS)
+        setSuggestions(
+          DUMMY_SUGGESTIONS.map((s) => {
+            const p = DUMMY_PROJECTS.find((d) => d.id === s.projectId)
+            return {
+              ...s,
+              field: p?.field,
+              companyName: p?.company,
+              description: p?.description.slice(0, 180),
+              isPaid: p?.isPaid,
+              compensation: p?.compensation ?? null,
+              labels: p?.labels,
+            }
+          }),
+        )
         setLoading(false)
         return
       }
+
+      if (isStudent && !sessionId) {
+        try {
+          await claimPendingSurvey()
+          const mine = await api<{
+            session: { sessionId: string; suggestions: Suggestion[] } | null
+          }>('/survey/mine')
+          if (mine.session) {
+            setSuggestions(mine.session.suggestions ?? [])
+            saveSurveySession(mine.session.sessionId)
+          }
+        } catch (err) {
+          setError(
+            err instanceof ApiError
+              ? err.message
+              : 'Could not load your saved survey.',
+          )
+        } finally {
+          setLoading(false)
+        }
+        return
+      }
+
       if (!sessionId) {
         setLoading(false)
         return
       }
+
       try {
+        if (isStudent) {
+          await api(`/survey/sessions/${sessionId}/claim`, {
+            method: 'POST',
+          }).catch(() => undefined)
+        }
         const data = await api<{ suggestions: Suggestion[] }>(
           `/survey/suggestions/${sessionId}`,
         )
@@ -53,18 +115,65 @@ export function SurveySuggestionsPage() {
         setLoading(false)
       }
     })()
-  }, [sessionId])
+  }, [sessionId, isStudent])
+
+  async function startProject(projectId: string) {
+    setStartingId(projectId)
+    try {
+      if (USE_DUMMY_DATA) {
+        toast.success('Project started (demo).')
+        return
+      }
+      const res = await api<{ participation: { status: string } }>(
+        `/projects/${projectId}/start`,
+        { method: 'POST' },
+      )
+      if (res.participation.status === 'awaiting_parent') {
+        toast.info('Started — waiting for parent approval.')
+      } else {
+        toast.success('Project started.')
+      }
+      window.location.assign(`/student/projects/${projectId}`)
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError ? err.message : 'Could not start project.',
+      )
+    } finally {
+      setStartingId(null)
+    }
+  }
+
+  function guestRegisterPath(projectId: string) {
+    savePendingProject(projectId)
+    if (sessionId) saveSurveySession(sessionId)
+    const q = new URLSearchParams({
+      role: 'student',
+      project: projectId,
+    })
+    if (sessionId) q.set('survey', sessionId)
+    return `/register?${q.toString()}`
+  }
+
+  function guestLoginPath(projectId: string) {
+    savePendingProject(projectId)
+    if (sessionId) saveSurveySession(sessionId)
+    const q = new URLSearchParams({
+      next: `/student/projects/${projectId}`,
+    })
+    if (sessionId) q.set('survey', sessionId)
+    return `/login?${q.toString()}`
+  }
 
   return (
     <PublicShell>
       <div className="mx-auto max-w-3xl px-4 py-8 md:py-12">
         <PageHeader
           title="Projects that fit your strengths"
-          description="Personalized educational project matches from your strengths profile — ranked best fit first. Create a free student account to start one."
+          description="Ranked from your survey answers. Start one when you’re ready — create a free student account if you haven’t already."
         />
 
         {loading ? (
-          <LoadingBlock label="Loading suggestions…" className="mt-4" />
+          <LoadingBlock label="Finding matches…" className="mt-4" />
         ) : null}
 
         {error ? (
@@ -77,24 +186,54 @@ export function SurveySuggestionsPage() {
           </Alert>
         ) : null}
 
-        {!USE_DUMMY_DATA && !sessionId ? (
+        {!USE_DUMMY_DATA && !sessionId && !isStudent ? (
           <Alert variant="warning" title="No survey session" className="mt-6">
-            Take the survey first to get personalised suggestions.
+            <Link to="/survey" className="font-semibold text-brand hover:underline">
+              Take the survey
+            </Link>{' '}
+            first to get personalised suggestions.
           </Alert>
         ) : null}
 
-        <ul className="mt-8 space-y-4">
+        <ul className="mt-8 space-y-5">
           {suggestions.map((item, index) => (
             <li
               key={item.projectId}
               className="animate-[fadeRise_200ms_ease-out]"
               style={{ animationDelay: `${index * 40}ms` }}
             >
-              <Card
-                title={`${index + 1}. ${item.title}`}
-                description={item.reason}
-                href={`/register?role=student&project=${item.projectId}`}
+              <ProjectMatchCard
+                item={item}
+                rank={index + 1}
+                detailTo={
+                  isStudent
+                    ? `/student/projects/${item.projectId}`
+                    : guestRegisterPath(item.projectId)
+                }
+                primaryAction={
+                  isStudent
+                    ? {
+                        label: 'Start this project',
+                        onClick: () => void startProject(item.projectId),
+                        loading: startingId === item.projectId,
+                      }
+                    : {
+                        label: 'Create account to start',
+                        to: guestRegisterPath(item.projectId),
+                      }
+                }
               />
+              {!isStudent ? (
+                <p className="mt-2 text-sm text-ink-muted">
+                  Already have an account?{' '}
+                  <Link
+                    to={guestLoginPath(item.projectId)}
+                    className="font-semibold text-brand hover:underline"
+                  >
+                    Log in
+                  </Link>
+                </p>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -103,16 +242,24 @@ export function SurveySuggestionsPage() {
           <EmptyState
             className="mt-6"
             title="No matches yet"
-            description="Browse the full catalogue or check back when more projects are published."
-            action={<Button to="/login">Log in to browse</Button>}
+            description="Browse the catalogue or retake the survey when more projects are published."
+            action={<Button to="/survey">Retake survey</Button>}
           />
         ) : null}
 
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Button to="/register?role=student">Register to start</Button>
-          <Button variant="secondary" to="/login">
-            Log in
-          </Button>
+        <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+          {!isStudent ? (
+            <>
+              <Button to="/register?role=student">Create student account</Button>
+              <Button variant="secondary" to="/login">
+                Log in
+              </Button>
+            </>
+          ) : (
+            <Button to="/student/projects" variant="secondary">
+              Browse all projects
+            </Button>
+          )}
           <Button variant="tertiary" to="/survey">
             Retake survey
           </Button>

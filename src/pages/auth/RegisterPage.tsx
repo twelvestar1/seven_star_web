@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { BuildingsIcon } from '@phosphor-icons/react/Buildings'
@@ -27,6 +27,11 @@ import {
 } from '../../lib/formValidation'
 import { roleHome, type RegisterRole } from '../../lib/roles'
 import { cn } from '../../lib/cn'
+import {
+  postAuthStudentDestination,
+  savePendingProject,
+  saveSurveySession,
+} from '../../lib/surveySession'
 import { AuthFormLayout } from './AuthFormLayout'
 
 const ROLES: {
@@ -79,6 +84,13 @@ function RegisterForm() {
   const [formError, setFormError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
   const [pending, setPending] = useState(false)
+
+  useEffect(() => {
+    const survey = params.get('survey')
+    const project = params.get('project')
+    if (survey) saveSurveySession(survey)
+    if (project) savePendingProject(project)
+  }, [params])
 
   const roleHint = useMemo(
     () => ROLES.find((r) => r.id === role)?.hint ?? '',
@@ -174,7 +186,12 @@ function RegisterForm() {
         })
         return
       }
-      navigate(roleHome(result.role), { replace: true })
+      if (result.role === 'student') {
+        const dest = await postAuthStudentDestination(roleHome('student'))
+        navigate(dest, { replace: true })
+      } else {
+        navigate(roleHome(result.role), { replace: true })
+      }
     } catch (err) {
       if (err instanceof ApiError && err.hasFieldErrors) {
         setFieldErrors(err.fields)

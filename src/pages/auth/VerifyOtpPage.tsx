@@ -6,6 +6,7 @@ import { OtpInput } from '../../components/ui/OtpInput'
 import { ApiError } from '../../lib/api'
 import { GuestOnly, useAuth } from '../../lib/auth'
 import { roleHome } from '../../lib/roles'
+import { postAuthStudentDestination } from '../../lib/surveySession'
 import { APP_CONFIG } from '../../config/app'
 import { AuthFormLayout } from './AuthFormLayout'
 
@@ -51,7 +52,12 @@ function VerifyOtpForm() {
     setPending(true)
     try {
       const user = await verifyOtp({ challengeId, code: nextCode })
-      navigate(roleHome(user.role), { replace: true })
+      if (user.role === 'student') {
+        const dest = await postAuthStudentDestination(roleHome('student'))
+        navigate(dest, { replace: true })
+      } else {
+        navigate(roleHome(user.role), { replace: true })
+      }
     } catch (err) {
       setError(
         err instanceof ApiError

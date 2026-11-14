@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -9,6 +9,11 @@ import { APP_CONFIG } from '../../config/app'
 import { GuestOnly, isOtpLoginResult, useAuth } from '../../lib/auth'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { roleHome } from '../../lib/roles'
+import {
+  postAuthStudentDestination,
+  savePendingProject,
+  saveSurveySession,
+} from '../../lib/surveySession'
 import { AuthFormLayout } from './AuthFormLayout'
 
 const DEMO_ROLES = [
@@ -29,8 +34,30 @@ export function LoginPage() {
 function LoginForm() {
   const { login, loginAsDemo } = useAuth()
   const navigate = useNavigate()
+  const [params] = useSearchParams()
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+
+  useEffect(() => {
+    const survey = params.get('survey')
+    const project = params.get('project')
+    if (survey) saveSurveySession(survey)
+    if (project) savePendingProject(project)
+  }, [params])
+
+  async function goHome(role: 'student' | 'parent' | 'company' | 'admin') {
+    if (role === 'student') {
+      const dest = await postAuthStudentDestination(roleHome('student'))
+      navigate(dest, { replace: true })
+      return
+    }
+    const next = params.get('next')
+    if (next?.startsWith('/')) {
+      navigate(next, { replace: true })
+      return
+    }
+    navigate(roleHome(role), { replace: true })
+  }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -53,7 +80,7 @@ function LoginForm() {
         })
         return
       }
-      navigate(roleHome(result.role), { replace: true })
+      await goHome(result.role)
     } catch (err) {
       const message =
         err instanceof ApiError
@@ -70,7 +97,7 @@ function LoginForm() {
     setPending(true)
     try {
       const user = await loginAsDemo(role)
-      navigate(roleHome(user.role), { replace: true })
+      await goHome(user.role)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Demo login failed')
     } finally {

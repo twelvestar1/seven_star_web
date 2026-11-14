@@ -9,14 +9,27 @@ import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import {
   DUMMY_PARTICIPATIONS,
+  DUMMY_PROJECTS,
   DUMMY_SUGGESTIONS,
 } from '../../data/dummy'
 import { useAuth } from '../../lib/auth'
-import { cn } from '../../lib/cn'
+
+type Spotlight = {
+  id: string
+  title: string
+  description: string
+  imageUrl: string
+  linkUrl: string | null
+}
 
 type Dashboard = {
   role: 'student'
   displayName?: string | null
+  parent?: {
+    linked: boolean
+    pendingInvites: number
+    awaitingParentProjects: number
+  }
   stats: {
     activeProjects: number
     awaitingParent: number
@@ -24,6 +37,22 @@ type Dashboard = {
     pendingInvites: number
     linkedGuardians: number
   }
+  spotlights?: Spotlight[]
+  resources?: Array<{
+    id: string
+    title: string
+    type: string
+    access: string
+    category: string
+    coverUrl?: string | null
+    description?: string
+  }>
+  suggestedProjects?: Array<{
+    id: string
+    title: string
+    field: string
+    companyName: string
+  }>
   participations: Array<{
     id: string
     status: string
@@ -77,6 +106,10 @@ function labelForStatus(status: string): string {
   }
 }
 
+function isExternalLink(url: string): boolean {
+  return /^https?:\/\//i.test(url)
+}
+
 export function StudentDashboard() {
   const { user } = useAuth()
   const [data, setData] = useState<Dashboard | null>(null)
@@ -89,6 +122,11 @@ export function StudentDashboard() {
       setData({
         role: 'student',
         displayName: 'Alex',
+        parent: {
+          linked: true,
+          pendingInvites: 0,
+          awaitingParentProjects: 0,
+        },
         stats: {
           activeProjects: DUMMY_PARTICIPATIONS.filter((p) =>
             ['in_progress', 'submitted'].includes(p.status),
@@ -100,6 +138,24 @@ export function StudentDashboard() {
           pendingInvites: 0,
           linkedGuardians: 1,
         },
+        spotlights: [
+          {
+            id: 's1',
+            title: 'Design thinking starter book',
+            description:
+              'A short, practical read for students exploring creative careers.',
+            imageUrl:
+              'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=640&q=80',
+            linkUrl: 'https://example.com/book',
+          },
+        ],
+        resources: [],
+        suggestedProjects: DUMMY_PROJECTS.slice(0, 3).map((p) => ({
+          id: p.id,
+          title: p.title,
+          field: p.field,
+          companyName: p.company,
+        })),
         participations: DUMMY_PARTICIPATIONS.map((p) => ({
           id: p.id,
           status: p.status,
@@ -134,44 +190,23 @@ export function StudentDashboard() {
   const nextUp = data?.participations[0]
   const hasProjects = Boolean(data?.participations.length)
   const suggestions = USE_DUMMY_DATA ? DUMMY_SUGGESTIONS : []
-  const greetName =
-    data?.displayName?.trim() || user?.username || null
-
-  const stats = data
-    ? [
-        {
-          label: 'Needs action',
-          value: data.stats.needsAction,
-          to: hasProjects ? '/student/projects' : '/student/projects',
-          hint: hasProjects ? 'Open your projects' : 'Browse the catalogue',
-        },
-        {
-          label: 'Awaiting parent',
-          value: data.stats.awaitingParent,
-          to: '/student/invite-parent',
-          hint: 'Guardians & invites',
-        },
-        {
-          label: 'Linked guardians',
-          value: data.stats.linkedGuardians,
-          to: '/student/invite-parent',
-          hint: 'Manage guardians',
-        },
-        {
-          label: 'Pending invites',
-          value: data.stats.pendingInvites,
-          to: '/student/invite-parent',
-          hint: 'Invite status',
-        },
-      ]
-    : []
+  const greetName = data?.displayName?.trim() || user?.username || null
+  const parent = data?.parent
+  const showParentNudge =
+    parent &&
+    (!parent.linked ||
+      parent.pendingInvites > 0 ||
+      parent.awaitingParentProjects > 0)
+  const spotlights = data?.spotlights ?? []
+  const resources = data?.resources ?? []
+  const suggested = data?.suggestedProjects ?? []
 
   return (
     <AppShell>
       <PageHeader
         className="md:items-center"
         title={`Hi${greetName ? `, ${greetName}` : ''}`}
-        description="One place for what’s next — projects, parents, and your career story."
+        description="Discover projects, useful picks, and what’s next for your career story."
         actions={
           hasProjects ? (
             <Button to="/student/projects" variant="secondary">
@@ -192,27 +227,114 @@ export function StudentDashboard() {
       {loading ? (
         <p className="mt-8 text-ink-muted">Loading your dashboard…</p>
       ) : (
-        <div className="mt-6 space-y-8 animate-[fadeRise_450ms_ease-out]">
-          {data ? (
-            <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {stats.map((stat) => (
-                <li key={stat.label}>
+        <div className="mt-6 space-y-10 animate-[fadeRise_450ms_ease-out]">
+          {showParentNudge ? (
+            <Alert
+              variant={
+                parent?.awaitingParentProjects ? 'warning' : 'info'
+              }
+              title={
+                parent?.awaitingParentProjects
+                  ? 'Waiting on your guardian'
+                  : parent?.linked
+                    ? 'Invite pending'
+                    : 'Link a parent or guardian'
+              }
+            >
+              {parent?.awaitingParentProjects ? (
+                <>
+                  {parent.awaitingParentProjects} project
+                  {parent.awaitingParentProjects === 1 ? '' : 's'} need approval.{' '}
                   <Link
-                    to={stat.to}
-                    className={cn(
-                      'block rounded-lg border border-line bg-surface px-3.5 py-2.5 transition-colors',
-                      'hover:border-brand/35 hover:bg-accent-subtle/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
-                    )}
+                    to="/student/invite-parent"
+                    className="font-semibold text-brand hover:underline"
                   >
-                    <p className="text-sm text-ink-muted">{stat.label}</p>
-                    <p className="mt-0.5 font-display text-xl font-semibold text-ink">
-                      {stat.value}
-                    </p>
-                    <p className="mt-0.5 text-xs text-ink-subtle">{stat.hint}</p>
+                    Check guardian status
                   </Link>
-                </li>
-              ))}
-            </ul>
+                </>
+              ) : parent?.pendingInvites ? (
+                <>
+                  You have {parent.pendingInvites} pending invite
+                  {parent.pendingInvites === 1 ? '' : 's'}.{' '}
+                  <Link
+                    to="/student/invite-parent"
+                    className="font-semibold text-brand hover:underline"
+                  >
+                    Manage invites
+                  </Link>
+                </>
+              ) : (
+                <>
+                  Under-18 project starts need a linked guardian.{' '}
+                  <Link
+                    to="/student/invite-parent"
+                    className="font-semibold text-brand hover:underline"
+                  >
+                    Invite them
+                  </Link>
+                </>
+              )}
+            </Alert>
+          ) : null}
+
+          {spotlights.length > 0 ? (
+            <section>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-lg font-semibold text-ink">
+                  Recommended for you
+                </h2>
+              </div>
+              <ul className="mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
+                {spotlights.map((s) => {
+                  const body = (
+                    <>
+                      <img
+                        src={s.imageUrl}
+                        alt=""
+                        className="aspect-[16/10] w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                      />
+                      <div className="p-4">
+                        <p className="font-semibold text-ink">{s.title}</p>
+                        {s.description ? (
+                          <p className="mt-1 line-clamp-2 text-sm text-ink-muted">
+                            {s.description}
+                          </p>
+                        ) : null}
+                        {s.linkUrl ? (
+                          <p className="mt-3 text-sm font-semibold text-brand">
+                            Learn more →
+                          </p>
+                        ) : null}
+                      </div>
+                    </>
+                  )
+                  const className =
+                    'group min-w-[260px] max-w-[280px] snap-start overflow-hidden rounded-xl border border-line bg-surface shadow-sm transition hover:border-brand/35'
+                  return (
+                    <li key={s.id}>
+                      {s.linkUrl ? (
+                        isExternalLink(s.linkUrl) ? (
+                          <a
+                            href={s.linkUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={`block ${className}`}
+                          >
+                            {body}
+                          </a>
+                        ) : (
+                          <Link to={s.linkUrl} className={`block ${className}`}>
+                            {body}
+                          </Link>
+                        )
+                      ) : (
+                        <div className={className}>{body}</div>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
           ) : null}
 
           {nextUp ? (
@@ -242,14 +364,124 @@ export function StudentDashboard() {
                 Ready when you are
               </h2>
               <p className="mt-1 max-w-lg text-sm text-ink-muted">
-                Browse the catalogue and start a project that fits your
-                interests. You can invite a parent anytime from the nav.
+                Take the career survey for matched ideas, or jump straight into
+                the project catalogue.
               </p>
-              <Button className="mt-4" to="/student/projects">
-                Find a project
-              </Button>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button to="/student/projects">Find a project</Button>
+                <Button to="/survey" variant="secondary">
+                  Take the survey
+                </Button>
+              </div>
             </section>
           )}
+
+          {(suggested.length > 0 || suggestions.length > 0) && (
+            <section>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-lg font-semibold text-ink">
+                  Projects to explore
+                </h2>
+                <Button
+                  variant="tertiary"
+                  to="/student/projects"
+                  className="!px-0"
+                >
+                  View catalogue
+                </Button>
+              </div>
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                {suggested.length > 0
+                  ? suggested.map((p) => (
+                      <li key={p.id}>
+                        <Link
+                          to={`/student/projects/${p.id}`}
+                          className="block rounded-xl border border-line bg-surface px-4 py-3 transition hover:border-brand/40 hover:bg-accent-subtle/40"
+                        >
+                          <p className="font-medium text-ink">{p.title}</p>
+                          <p className="mt-0.5 text-sm text-ink-muted">
+                            {p.companyName}
+                            {p.field ? ` · ${p.field}` : ''}
+                          </p>
+                        </Link>
+                      </li>
+                    ))
+                  : suggestions.map((s) => (
+                      <li key={s.projectId}>
+                        <Link
+                          to={`/student/projects/${s.projectId}`}
+                          className="block rounded-xl border border-line bg-surface px-4 py-3 transition hover:border-brand/40 hover:bg-accent-subtle/40"
+                        >
+                          <p className="font-medium text-ink">{s.title}</p>
+                          <p className="mt-0.5 text-sm text-ink-muted">
+                            {s.reason}
+                          </p>
+                        </Link>
+                      </li>
+                    ))}
+              </ul>
+            </section>
+          )}
+
+          <section className="rounded-xl border border-line bg-surface p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-semibold text-ink">
+                  Career survey
+                </h2>
+                <p className="mt-1 text-sm text-ink-muted">
+                  A few questions unlock project matches tailored to your
+                  interests and school year.
+                </p>
+              </div>
+              <Button to="/survey" variant="secondary">
+                {hasProjects ? 'Retake survey' : 'Start survey'}
+              </Button>
+            </div>
+          </section>
+
+          {resources.length > 0 ? (
+            <section>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-lg font-semibold text-ink">
+                  Fresh resources
+                </h2>
+                <Button variant="tertiary" to="/resources" className="!px-0">
+                  Open library
+                </Button>
+              </div>
+              <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+                {resources.map((r) => (
+                  <li key={r.id}>
+                    <Link
+                      to={`/resources/${r.id}`}
+                      className="flex gap-3 overflow-hidden rounded-xl border border-line bg-surface transition hover:border-brand/35"
+                    >
+                      {r.coverUrl ? (
+                        <img
+                          src={r.coverUrl}
+                          alt=""
+                          className="h-24 w-28 shrink-0 object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-24 w-28 shrink-0 items-center justify-center bg-accent-subtle text-sm font-semibold text-brand">
+                          {r.access === 'premium' ? 'Premium' : 'Free'}
+                        </div>
+                      )}
+                      <div className="min-w-0 py-3 pr-3">
+                        <p className="truncate font-medium text-ink">
+                          {r.title}
+                        </p>
+                        <p className="mt-0.5 text-xs text-ink-muted">
+                          {r.category} · {r.type}
+                        </p>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           {hasProjects ? (
             <section>
@@ -282,25 +514,6 @@ export function StudentDashboard() {
                       <Chip tone={toneForStatus(p.status)}>
                         {labelForStatus(p.status)}
                       </Chip>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null}
-
-          {suggestions.length > 0 ? (
-            <section>
-              <h2 className="text-lg font-semibold text-ink">Suggestions</h2>
-              <ul className="mt-4 space-y-2">
-                {suggestions.map((s) => (
-                  <li key={s.projectId}>
-                    <Link
-                      to={`/student/projects/${s.projectId}`}
-                      className="block rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-brand/40 hover:bg-accent-subtle/40"
-                    >
-                      <p className="font-medium text-ink">{s.title}</p>
-                      <p className="mt-0.5 text-sm text-ink-muted">{s.reason}</p>
                     </Link>
                   </li>
                 ))}

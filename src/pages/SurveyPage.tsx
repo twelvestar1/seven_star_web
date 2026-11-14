@@ -3,9 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { PublicShell } from '../components/layout/PublicShell'
 import { Alert } from '../components/ui/Alert'
 import { Button } from '../components/ui/Button'
-import { PageHeader } from '../components/ui/PageHeader'
+import { ChoiceCards } from '../components/ui/ChoiceCards'
 import { LoadingBlock } from '../components/ui/Spinner'
-import { Select } from '../components/ui/Select'
 import { DUMMY_SURVEY_QUESTIONS } from '../data/dummy'
 import {
   isSchoolClassForRegion,
@@ -16,6 +15,8 @@ import {
 } from '../data/schoolLevels'
 import { ApiError, api } from '../lib/api'
 import { USE_DUMMY_DATA } from '../lib/config'
+import { saveSurveySession } from '../lib/surveySession'
+import { cn } from '../lib/cn'
 
 type Question = {
   id: string
@@ -25,17 +26,16 @@ type Question = {
   version: number
 }
 
-type Phase = 'context' | 'questions'
+type Phase = 'intro' | 'region' | 'class' | 'questions'
 
 export function SurveyPage() {
   const navigate = useNavigate()
   const [questions, setQuestions] = useState<Question[]>([])
   const [answers, setAnswers] = useState<Record<string, string>>({})
-  const [phase, setPhase] = useState<Phase>('context')
+  const [phase, setPhase] = useState<Phase>('intro')
   const [step, setStep] = useState(0)
   const [region, setRegion] = useState<SurveyRegion | ''>('')
   const [schoolClass, setSchoolClass] = useState('')
-  const [contextError, setContextError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -67,54 +67,42 @@ export function SurveyPage() {
     [region],
   )
 
-  const totalSteps = questions.length + 1
-  const displayStep = phase === 'context' ? 1 : step + 2
-  const progress = useMemo(
-    () => Math.round((displayStep / Math.max(totalSteps, 1)) * 100),
-    [displayStep, totalSteps],
-  )
+  const questionCount = questions.length
+  const totalSteps = questionCount + 2 // region + class + questions
+  const displayStep =
+    phase === 'intro'
+      ? 0
+      : phase === 'region'
+        ? 1
+        : phase === 'class'
+          ? 2
+          : step + 3
+  const progress = useMemo(() => {
+    if (phase === 'intro') return 0
+    return Math.round((displayStep / Math.max(totalSteps, 1)) * 100)
+  }, [displayStep, phase, totalSteps])
+
   const current = questions[step]
 
-  function continueFromContext() {
-    if (!region || !isSurveyRegion(region)) {
-      setContextError('Select your country or region.')
-      return
-    }
-    if (!schoolClass || !isSchoolClassForRegion(region, schoolClass)) {
-      setContextError('Select your current class or year.')
-      return
-    }
-    setContextError(null)
+  function selectAnswer(questionId: string, value: string) {
+    setAnswers((prev) => ({ ...prev, [questionId]: value }))
     setError(null)
-    if (questions.length === 0) {
-      setError('No active questions yet.')
-      return
-    }
-    setPhase('questions')
-    setStep(0)
+    window.setTimeout(() => {
+      if (step < questions.length - 1) {
+        setStep((s) => s + 1)
+        return
+      }
+      void submitAll({ ...answers, [questionId]: value })
+    }, 220)
   }
 
-  async function next() {
-    if (!current) return
-    if (!answers[current.id]) {
-      setError('Please choose an option to continue.')
-      return
-    }
-    setError(null)
-    if (step < questions.length - 1) {
-      setStep((s) => s + 1)
-      return
-    }
-
-    if (!region || !schoolClass) {
-      setPhase('context')
-      setContextError('Select your country and class before finishing.')
-      return
-    }
-
+  async function submitAll(finalAnswers: Record<string, string>) {
+    if (!region || !schoolClass || !current) return
     setSubmitting(true)
+    setError(null)
     try {
       if (USE_DUMMY_DATA) {
+        saveSurveySession('dummy')
         navigate('/survey/suggestions?session=dummy')
         return
       }
@@ -123,8 +111,8 @@ export function SurveyPage() {
         schoolClass,
       }
       for (const q of questions) {
-        payload[q.id] = answers[q.id] ?? ''
-        payload[`q${q.position}`] = answers[q.id] ?? ''
+        payload[q.id] = finalAnswers[q.id] ?? answers[q.id] ?? ''
+        payload[`q${q.position}`] = payload[q.id]
       }
       const res = await api<{ sessionId: string }>('/survey/responses', {
         method: 'POST',
@@ -135,6 +123,7 @@ export function SurveyPage() {
           questionVersion: current.version ?? 1,
         }),
       })
+      saveSurveySession(res.sessionId)
       navigate(`/survey/suggestions?session=${res.sessionId}`)
     } catch (err) {
       setError(
@@ -145,123 +134,167 @@ export function SurveyPage() {
     }
   }
 
+  async function nextQuestion() {
+    if (!current) return
+    if (!answers[current.id]) {
+      setError('Choose one answer to continue.')
+      return
+    }
+    setError(null)
+    if (step < questions.length - 1) {
+      setStep((s) => s + 1)
+      return
+    }
+    await submitAll(answers)
+  }
+
   return (
     <PublicShell>
-      <div className="mx-auto max-w-xl px-4 py-12 sm:px-6">
-        <PageHeader
-          title="Start with you"
-          description="Build your strengths profile — no account needed. Tell us where you study, then answer a few quick questions to find educational projects that fit."
-        />
-
-        <div className="mt-6" aria-live="polite">
-          <p className="text-sm font-semibold text-ink">
-            Step {Math.min(displayStep, totalSteps)} of {totalSteps}
-          </p>
-          <div className="mt-2 h-2 overflow-hidden rounded-md bg-line">
-            <div
-              className="h-full bg-accent transition-all duration-200 ease-out"
-              style={{ width: `${progress}%` }}
-            />
+      <div className="mx-auto max-w-xl px-4 py-10 sm:px-6 md:py-14">
+        {phase !== 'intro' ? (
+          <div className="mb-8" aria-live="polite">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">
+              {phase === 'questions'
+                ? `Question ${step + 1} of ${Math.max(questionCount, 1)}`
+                : phase === 'region'
+                  ? 'About you · 1 of 2'
+                  : 'About you · 2 of 2'}
+            </p>
+            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-accent-subtle">
+              <div
+                className="h-full rounded-full bg-brand transition-all duration-300 ease-out"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
           </div>
-        </div>
+        ) : null}
 
         {loading ? (
           <LoadingBlock label="Loading questions…" className="mt-4" />
         ) : null}
 
         {error ? (
-          <Alert variant="danger" title="Something went wrong" className="mt-6">
+          <Alert variant="danger" title="Something went wrong" className="mt-4">
             {error}
           </Alert>
         ) : null}
 
-        {!loading && phase === 'context' ? (
-          <div className="mt-8 space-y-6 animate-[fadeRise_200ms_ease-out]">
-            <h2 className="font-display text-xl font-semibold text-ink md:text-2xl">
+        {!loading && phase === 'intro' ? (
+          <div className="animate-[fadeRise_200ms_ease-out] space-y-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">
+              Strengths survey
+            </p>
+            <h1 className="font-display text-3xl font-semibold text-ink md:text-4xl">
+              Find projects that fit what you’re good at
+            </h1>
+            <p className="max-w-md text-base text-ink-muted">
+              About two minutes. No account needed. We’ll match you with
+              educational projects that play to your strengths — then you can
+              register to start one.
+            </p>
+            <Button
+              type="button"
+              onClick={() => {
+                if (questions.length === 0) {
+                  setError('No active questions yet.')
+                  return
+                }
+                setPhase('region')
+              }}
+            >
+              Start survey
+            </Button>
+          </div>
+        ) : null}
+
+        {!loading && phase === 'region' ? (
+          <div className="animate-[fadeRise_200ms_ease-out] space-y-6">
+            <h2 className="font-display text-2xl font-semibold text-ink md:text-3xl">
               Where do you study?
             </h2>
-            <p className="text-ink-muted">
-              We use your country and class only to tailor suggestions — not to
-              identify you.
-            </p>
-            {contextError ? (
-              <Alert variant="danger" title="Almost there">
-                {contextError}
-              </Alert>
-            ) : null}
-            <Select
-              label="Country or region"
+            <p className="text-ink-muted">Choose one to continue.</p>
+            <ChoiceCards
               name="region"
-              required
-              placeholder="Choose one"
               value={region}
-              onChange={(e) => {
-                const next = e.target.value
-                setRegion(isSurveyRegion(next) ? next : '')
+              onChange={(value) => {
+                if (!isSurveyRegion(value)) return
+                setRegion(value)
                 setSchoolClass('')
-                setContextError(null)
+                window.setTimeout(() => setPhase('class'), 180)
               }}
               options={SURVEY_REGIONS.map((r) => ({
                 value: r.value,
                 label: r.label,
               }))}
             />
-            <Select
-              label="Current class / year"
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setPhase('intro')}
+            >
+              Back
+            </Button>
+          </div>
+        ) : null}
+
+        {!loading && phase === 'class' ? (
+          <div className="animate-[fadeRise_200ms_ease-out] space-y-6">
+            <h2 className="font-display text-2xl font-semibold text-ink md:text-3xl">
+              What’s your current class or year?
+            </h2>
+            <p className="text-ink-muted">Choose one to continue.</p>
+            <ChoiceCards
               name="schoolClass"
-              required
-              placeholder={region ? 'Choose one' : 'Select a country first'}
+              columns={2}
               value={schoolClass}
-              disabled={!region}
-              helperText={
-                region
-                  ? 'Pick the level that matches where you are now.'
-                  : undefined
-              }
-              onChange={(e) => {
-                setSchoolClass(e.target.value)
-                setContextError(null)
+              onChange={(value) => {
+                if (!region || !isSchoolClassForRegion(region, value)) return
+                setSchoolClass(value)
+                window.setTimeout(() => {
+                  setPhase('questions')
+                  setStep(0)
+                }, 180)
               }}
               options={classOptions.map((c) => ({
                 value: c.value,
-                label: `${c.label} · ages ${c.typicalAge}`,
+                label: c.label,
+                hint: `Typically ages ${c.typicalAge}`,
               }))}
             />
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <Button type="button" onClick={continueFromContext}>
-                Continue
-              </Button>
-            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setPhase('region')}
+            >
+              Back
+            </Button>
           </div>
         ) : null}
 
         {!loading && phase === 'questions' && current ? (
-          <div className="mt-8 space-y-6 animate-[fadeRise_200ms_ease-out]">
-            <h2 className="font-display text-xl font-semibold text-ink md:text-2xl">
+          <div
+            key={current.id}
+            className="animate-[fadeRise_200ms_ease-out] space-y-6"
+          >
+            <h2 className="font-display text-2xl font-semibold text-ink md:text-3xl">
               {current.text}
             </h2>
-            <Select
-              label="Your answer"
+            <p className="text-ink-muted">Choose one answer to continue.</p>
+            <ChoiceCards
               name={`q-${current.id}`}
-              required
-              placeholder="Choose one"
               value={answers[current.id] ?? ''}
-              onChange={(e) =>
-                setAnswers((prev) => ({
-                  ...prev,
-                  [current.id]: e.target.value,
-                }))
-              }
+              onChange={(value) => selectAnswer(current.id, value)}
               options={current.options.map((o) => ({ value: o, label: o }))}
             />
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex items-center justify-between gap-3 pt-2">
               <Button
                 type="button"
                 variant="secondary"
                 disabled={submitting}
+                className={cn(!step && 'opacity-90')}
                 onClick={() => {
                   if (step === 0) {
-                    setPhase('context')
+                    setPhase('class')
                     return
                   }
                   setStep((s) => Math.max(0, s - 1))
@@ -271,15 +304,11 @@ export function SurveyPage() {
               </Button>
               <Button
                 type="button"
-                loading={submitting && step >= questions.length - 1}
-                disabled={submitting}
-                onClick={() => void next()}
+                loading={submitting}
+                disabled={submitting || !answers[current.id]}
+                onClick={() => void nextQuestion()}
               >
-                {step < questions.length - 1
-                  ? 'Continue'
-                  : submitting
-                    ? 'Getting suggestions…'
-                    : 'See suggestions'}
+                {step < questions.length - 1 ? 'Next' : 'See matches'}
               </Button>
             </div>
           </div>
@@ -287,7 +316,7 @@ export function SurveyPage() {
 
         {!loading &&
         !error &&
-        phase === 'questions' &&
+        phase !== 'intro' &&
         questions.length === 0 ? (
           <Alert variant="warning" title="Survey not ready" className="mt-8">
             No active questions yet. Ask an admin to publish the survey.
