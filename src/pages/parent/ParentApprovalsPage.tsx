@@ -6,6 +6,7 @@ import { Chip } from '../../components/ui/Chip'
 import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { toast } from '../../components/ui/Toast'
 import { ApiError, api } from '../../lib/api'
 
 type ProjectRequest = {
@@ -108,11 +109,13 @@ export function ParentApprovalsPage() {
             },
           )
           setFlash(res.next)
+          toast.success(res.next)
           setProjectRequests((prev) => prev.filter((r) => r.id !== req.id))
         } catch (err) {
-          setError(
-            err instanceof ApiError ? err.message : 'Could not save decision.',
-          )
+          const message =
+            err instanceof ApiError ? err.message : 'Could not save decision.'
+          setError(message)
+          toast.error(message)
         }
       },
     })
@@ -150,11 +153,13 @@ export function ParentApprovalsPage() {
             },
           )
           setFlash(res.next)
+          toast.success(res.next)
           setPremiumRequests((prev) => prev.filter((r) => r.id !== req.id))
         } catch (err) {
-          setError(
-            err instanceof ApiError ? err.message : 'Could not save decision.',
-          )
+          const message =
+            err instanceof ApiError ? err.message : 'Could not save decision.'
+          setError(message)
+          toast.error(message)
         }
       },
     })
@@ -195,13 +200,15 @@ export function ParentApprovalsPage() {
             },
           )
           setFlash(res.next)
+          toast.success(res.next)
           setVisibilityRequests((prev) =>
             prev.filter((r) => r.studentId !== req.studentId),
           )
         } catch (err) {
-          setError(
-            err instanceof ApiError ? err.message : 'Could not save decision.',
-          )
+          const message =
+            err instanceof ApiError ? err.message : 'Could not save decision.'
+          setError(message)
+          toast.error(message)
         }
       },
     })

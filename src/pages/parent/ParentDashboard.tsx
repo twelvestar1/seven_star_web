@@ -7,6 +7,7 @@ import { Chip } from '../../components/ui/Chip'
 import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { toast } from '../../components/ui/Toast'
 import { ApiError, api } from '../../lib/api'
 import { DUMMY_PARENT_CHILDREN, DUMMY_PARENT_REQUESTS } from '../../data/dummy'
 import { USE_DUMMY_DATA } from '../../lib/config'
@@ -137,14 +138,16 @@ export function ParentDashboard() {
             },
           )
           setFlash(res.next)
+          toast.success(res.next)
           setInvites((prev) => prev.filter((i) => i.id !== inv.id))
           if (decision === 'accept') await load()
         } catch (err) {
-          setError(
+          const message =
             err instanceof ApiError
               ? err.message
-              : 'Could not update invite.',
-          )
+              : 'Could not update invite.'
+          setError(message)
+          toast.error(message)
         }
       },
     })

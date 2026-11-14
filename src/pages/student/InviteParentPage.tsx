@@ -8,6 +8,7 @@ import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { toast } from '../../components/ui/Toast'
 import { ApiError, api } from '../../lib/api'
 
 type PendingInvite = {
@@ -96,14 +97,21 @@ export function InviteParentPage() {
           })
           setInviteUrl(res.inviteUrl)
           setParentExists(Boolean(res.parentAccountExists))
+          toast.success({
+            title: 'Invite sent',
+            message: res.parentAccountExists
+              ? `${parentEmail} already has an account and can accept from their dashboard.`
+              : `Invite emailed to ${parentEmail}.`,
+          })
           form.reset()
           await load()
         } catch (err) {
-          setError(
+          const message =
             err instanceof ApiError
               ? err.message
-              : 'Could not send invite. Try again.',
-          )
+              : 'Could not send invite. Try again.'
+          setError(message)
+          toast.error(message)
         } finally {
           setPending(false)
         }
@@ -131,13 +139,15 @@ export function InviteParentPage() {
             method: 'DELETE',
           })
           setFlash(res.next)
+          toast.success(res.next)
           setInvites((prev) => prev.filter((i) => i.id !== id))
         } catch (err) {
-          setError(
+          const message =
             err instanceof ApiError
               ? err.message
-              : 'Could not withdraw invite.',
-          )
+              : 'Could not withdraw invite.'
+          setError(message)
+          toast.error(message)
         } finally {
           setActingId(null)
         }
@@ -166,11 +176,13 @@ export function InviteParentPage() {
             { method: 'DELETE' },
           )
           setFlash(res.next)
+          toast.warning(res.next)
           setGuardians((prev) => prev.filter((g) => g.parentId !== parentId))
         } catch (err) {
-          setError(
-            err instanceof ApiError ? err.message : 'Could not remove link.',
-          )
+          const message =
+            err instanceof ApiError ? err.message : 'Could not remove link.'
+          setError(message)
+          toast.error(message)
         } finally {
           setActingId(null)
         }

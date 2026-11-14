@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { toast } from '../../components/ui/Toast'
 import { ApiError, api } from '../../lib/api'
 
 type Resource = {
@@ -82,12 +83,14 @@ export function ResourcesDashboardPage() {
         body: JSON.stringify({}),
       })
       setFlash(res.next)
+      toast.success(res.next)
     } catch (err) {
-      setError(
+      const message =
         err instanceof ApiError
           ? err.message
-          : 'Could not save mentorship interest.',
-      )
+          : 'Could not save mentorship interest.'
+      setError(message)
+      toast.error(message)
     }
   }
 

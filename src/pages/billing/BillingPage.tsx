@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
 import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { toast } from '../../components/ui/Toast'
 import { useAuth } from '../../lib/auth'
 import { ApiError, api } from '../../lib/api'
 
@@ -61,10 +62,15 @@ function BillingInner() {
             method: 'POST',
             body: JSON.stringify({}),
           })
-          setFlash(res.next ?? 'Parent approval requested.')
+          const message = res.next ?? 'Parent approval requested.'
+          setFlash(message)
+          toast.success(message)
           await load()
         } catch (err) {
-          setError(err instanceof ApiError ? err.message : 'Request failed')
+          const message =
+            err instanceof ApiError ? err.message : 'Request failed'
+          setError(message)
+          toast.error(message)
         } finally {
           setPending(false)
         }
@@ -86,13 +92,17 @@ function BillingInner() {
             method: 'POST',
             body: JSON.stringify({ planCode }),
           })
-          if (res.url) window.location.assign(res.url)
+          if (res.url) {
+            toast.info('Redirecting to Stripe…')
+            window.location.assign(res.url)
+          }
         } catch (err) {
-          setError(
+          const message =
             err instanceof ApiError
               ? err.message
-              : 'Checkout could not start. Check Stripe env keys.',
-          )
+              : 'Checkout could not start. Check Stripe env keys.'
+          setError(message)
+          toast.error(message)
         } finally {
           setPending(false)
         }
@@ -113,11 +123,15 @@ function BillingInner() {
             method: 'POST',
             body: JSON.stringify({}),
           })
-          if (res.url) window.location.assign(res.url)
+          if (res.url) {
+            toast.info('Opening billing portal…')
+            window.location.assign(res.url)
+          }
         } catch (err) {
-          setError(
-            err instanceof ApiError ? err.message : 'Portal unavailable',
-          )
+          const message =
+            err instanceof ApiError ? err.message : 'Portal unavailable'
+          setError(message)
+          toast.error(message)
         } finally {
           setPending(false)
         }

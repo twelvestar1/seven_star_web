@@ -5,6 +5,7 @@ import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { toast } from '../../components/ui/Toast'
 import { ApiError, api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 
@@ -93,15 +94,17 @@ export function ParentJoinPage() {
             },
           )
           setFlash(res.next)
+          toast.success(res.next)
           if (decision === 'accept') {
             navigate('/parent', { replace: true })
           }
         } catch (err) {
-          setError(
+          const message =
             err instanceof ApiError
               ? err.message
-              : 'Could not update invite.',
-          )
+              : 'Could not update invite.'
+          setError(message)
+          toast.error(message)
         } finally {
           setPending(false)
         }

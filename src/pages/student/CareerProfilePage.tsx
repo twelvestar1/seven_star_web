@@ -8,6 +8,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Textarea } from '../../components/ui/Textarea'
+import { toast } from '../../components/ui/Toast'
 import { ApiError, api } from '../../lib/api'
 
 type Review = {
@@ -97,17 +98,24 @@ export function CareerProfilePage() {
         setMessage(
           'Public visibility requested. Waiting for your parent/guardian to approve.',
         )
+        toast.info(
+          'Public visibility requested. Waiting for your parent/guardian to approve.',
+        )
       } else if (res.profile.effectivelyPublic) {
         setMessage('Your public career page is live. Share the link below.')
+        toast.success('Your public career page is live.')
       } else if (opts?.isPublic === false) {
         setMessage('Your career page is private again.')
+        toast.success('Career page is private again.')
       } else {
         setMessage('Profile settings saved.')
+        toast.success('Profile settings saved.')
       }
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Could not save settings.',
-      )
+      const message =
+        err instanceof ApiError ? err.message : 'Could not save settings.'
+      setError(message)
+      toast.error(message)
     } finally {
       setSaving(false)
     }
@@ -137,13 +145,15 @@ export function CareerProfilePage() {
             },
           )
           setMessage(res.next)
+          toast.success(res.next)
           await load()
         } catch (err) {
-          setError(
+          const message =
             err instanceof ApiError
               ? err.message
-              : 'Could not update review.',
-          )
+              : 'Could not update review.'
+          setError(message)
+          toast.error(message)
         }
       },
     })
@@ -174,6 +184,11 @@ export function CareerProfilePage() {
             method: 'POST',
             body: JSON.stringify({ showOnPublicProfile: show }),
           })
+          toast.success(
+            show
+              ? `"${title}" will show on your public page.`
+              : `"${title}" removed from your public page.`,
+          )
           setData((prev) =>
             prev
               ? {
@@ -187,11 +202,12 @@ export function CareerProfilePage() {
               : prev,
           )
         } catch (err) {
-          setError(
+          const message =
             err instanceof ApiError
               ? err.message
-              : 'Could not update project visibility.',
-          )
+              : 'Could not update project visibility.'
+          setError(message)
+          toast.error(message)
         }
       },
     })

@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
 import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { toast } from '../../components/ui/Toast'
 import { ApiError, api } from '../../lib/api'
 
 type Resource = {
@@ -61,12 +62,14 @@ export function ResourceDetailPage() {
         }),
       })
       setFlash(res.next)
+      toast.success(res.next)
     } catch (err) {
-      setError(
+      const message =
         err instanceof ApiError
           ? err.message
-          : 'Could not send information request.',
-      )
+          : 'Could not send information request.'
+      setError(message)
+      toast.error(message)
     } finally {
       setPending(false)
     }
