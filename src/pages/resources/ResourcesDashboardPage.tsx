@@ -1,11 +1,21 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
+  CaretLeftIcon,
+  CaretRightIcon,
   FileTextIcon,
   MagnifyingGlassIcon,
   PlayCircleIcon,
   SparkleIcon,
   ChatsCircleIcon,
+  UsersThreeIcon,
 } from '@phosphor-icons/react'
 import { AppShell } from '../../components/layout/AppShell'
 import { PublicShell } from '../../components/layout/PublicShell'
@@ -59,6 +69,268 @@ function categoryTone(category: string) {
   if (key.includes('tech') || key.includes('develop')) return 'text-info'
   if (key.includes('health') || key.includes('secure')) return 'text-teal'
   return 'text-brand'
+}
+
+function MentorGallery({
+  mentors,
+  fields,
+}: {
+  mentors: Mentor[]
+  fields: string[]
+}) {
+  const activeFields = useMemo(
+    () => fields.filter((f) => mentors.some((m) => m.field === f)),
+    [fields, mentors],
+  )
+  const [fieldFilter, setFieldFilter] = useState<string>('all')
+  const [expandedId, setExpandedId] = useState<string | null>(null)
+  const fieldScrollRef = useRef<HTMLDivElement>(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
+
+  const updateFieldScroll = useCallback(() => {
+    const el = fieldScrollRef.current
+    if (!el) return
+    const max = el.scrollWidth - el.clientWidth
+    setCanScrollLeft(el.scrollLeft > 4)
+    setCanScrollRight(max > 4 && el.scrollLeft < max - 4)
+  }, [])
+
+  useEffect(() => {
+    const el = fieldScrollRef.current
+    if (!el) return
+    updateFieldScroll()
+    el.addEventListener('scroll', updateFieldScroll, { passive: true })
+    const ro = new ResizeObserver(() => updateFieldScroll())
+    ro.observe(el)
+    return () => {
+      el.removeEventListener('scroll', updateFieldScroll)
+      ro.disconnect()
+    }
+  }, [updateFieldScroll, activeFields.length])
+
+  function scrollFields(dir: -1 | 1) {
+    const el = fieldScrollRef.current
+    if (!el) return
+    el.scrollBy({ left: dir * Math.min(220, el.clientWidth * 0.7), behavior: 'smooth' })
+  }
+
+  const visible = useMemo(() => {
+    if (fieldFilter === 'all') return mentors
+    return mentors.filter((m) => m.field === fieldFilter)
+  }, [mentors, fieldFilter])
+
+  if (mentors.length === 0) {
+    return (
+      <section className="mt-14">
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <h2 className="font-display text-xl font-semibold text-ink">
+              Mentor gallery
+            </h2>
+            <p className="mt-1 text-sm text-ink-muted">
+              Accredited mentors across professional fields.
+            </p>
+          </div>
+        </div>
+        <EmptyState
+          className="mt-4"
+          title="Mentor gallery coming soon"
+          description="Staff add mentor profiles from the admin area."
+        />
+      </section>
+    )
+  }
+
+  return (
+    <section className="mt-14">
+      <div className="relative overflow-hidden rounded-2xl border border-line bg-surface">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(31,122,108,0.1),transparent_50%),radial-gradient(ellipse_at_bottom_right,rgba(33,20,58,0.06),transparent_55%)]"
+        />
+        <div className="relative p-5 sm:p-7 md:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="max-w-lg">
+              <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-teal-subtle text-teal">
+                <UsersThreeIcon className="h-5 w-5" weight="duotone" />
+              </div>
+              <h2 className="mt-3 font-display text-xl font-semibold text-ink md:text-2xl">
+                Mentor gallery
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                Meet accredited mentors by field. Browse quietly, then request
+                coaching when you’re ready for a conversation.
+              </p>
+            </div>
+            <p className="rounded-md border border-line bg-paper/80 px-3 py-1.5 text-xs font-semibold text-ink-muted">
+              {mentors.length} mentor{mentors.length === 1 ? '' : 's'}
+              {activeFields.length > 0
+                ? ` · ${activeFields.length} field${activeFields.length === 1 ? '' : 's'}`
+                : ''}
+            </p>
+          </div>
+
+          {activeFields.length > 1 ? (
+            <div className="relative mt-6">
+              {canScrollLeft ? (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-linear-to-r from-surface to-transparent"
+                />
+              ) : null}
+              {canScrollRight ? (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-linear-to-l from-surface to-transparent"
+                />
+              ) : null}
+              {canScrollLeft ? (
+                <button
+                  type="button"
+                  aria-label="Scroll fields left"
+                  onClick={() => scrollFields(-1)}
+                  className="absolute left-0 top-1/2 z-20 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md border border-line bg-surface text-ink shadow-sm hover:bg-paper"
+                >
+                  <CaretLeftIcon className="h-4 w-4" weight="bold" />
+                </button>
+              ) : null}
+              {canScrollRight ? (
+                <button
+                  type="button"
+                  aria-label="Scroll fields right"
+                  onClick={() => scrollFields(1)}
+                  className="absolute right-0 top-1/2 z-20 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md border border-line bg-surface text-ink shadow-sm hover:bg-paper"
+                >
+                  <CaretRightIcon className="h-4 w-4" weight="bold" />
+                </button>
+              ) : null}
+              <div
+                ref={fieldScrollRef}
+                className="scrollbar-none flex gap-2 overflow-x-auto scroll-smooth px-1"
+                role="tablist"
+                aria-label="Filter mentors by field"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={fieldFilter === 'all'}
+                  onClick={() => setFieldFilter('all')}
+                  className={cn(
+                    'shrink-0 rounded-md border px-3 py-1.5 text-sm font-semibold transition-colors',
+                    fieldFilter === 'all'
+                      ? 'border-ink bg-ink text-white'
+                      : 'border-line bg-surface text-ink-muted hover:text-ink',
+                  )}
+                >
+                  All fields
+                </button>
+                {activeFields.map((field) => {
+                  const count = mentors.filter((m) => m.field === field).length
+                  return (
+                    <button
+                      key={field}
+                      type="button"
+                      role="tab"
+                      aria-selected={fieldFilter === field}
+                      onClick={() => setFieldFilter(field)}
+                      className={cn(
+                        'shrink-0 rounded-md border px-3 py-1.5 text-sm font-semibold transition-colors',
+                        fieldFilter === field
+                          ? 'border-teal/40 bg-teal-subtle text-teal'
+                          : 'border-line bg-surface text-ink-muted hover:text-ink',
+                      )}
+                    >
+                      {field}
+                      <span className="ml-1.5 text-xs opacity-70">{count}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {visible.map((m, index) => {
+              const expanded = expandedId === m.id
+              const longBio = (m.bio ?? '').length > 140
+              return (
+                <li
+                  key={m.id}
+                  className="group flex flex-col overflow-hidden rounded-xl border border-line bg-surface/90 transition duration-200 hover:-translate-y-0.5 hover:border-teal/35 hover:shadow-[0_14px_36px_rgba(33,20,58,0.07)] animate-[fadeRise_450ms_ease-out]"
+                  style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+                >
+                  <div className="relative h-28 overflow-hidden bg-paper">
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-linear-to-br from-teal-subtle via-paper to-accent-subtle"
+                    />
+                    {m.photoUrl ? (
+                      <img
+                        src={m.photoUrl}
+                        alt=""
+                        className="absolute inset-0 h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-[1.03]"
+                      />
+                    ) : null}
+                    <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-surface to-transparent" />
+                    <div className="absolute bottom-3 left-4">
+                      <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border-2 border-surface bg-paper shadow-sm">
+                        {m.photoUrl ? (
+                          <img
+                            src={m.photoUrl}
+                            alt=""
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <span className="font-display text-lg font-semibold text-teal">
+                            {m.name.slice(0, 1).toUpperCase()}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-1 flex-col px-4 pb-4 pt-2">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-teal">
+                      {m.field}
+                    </p>
+                    <h3 className="mt-1 font-display text-lg font-semibold leading-snug text-ink">
+                      {m.name}
+                    </h3>
+                    <p
+                      className={cn(
+                        'mt-2 flex-1 text-sm leading-relaxed text-ink-muted',
+                        !expanded && 'line-clamp-3',
+                      )}
+                    >
+                      {m.bio}
+                    </p>
+                    {longBio ? (
+                      <button
+                        type="button"
+                        className="mt-2 self-start text-sm font-semibold text-brand hover:underline"
+                        onClick={() =>
+                          setExpandedId((id) => (id === m.id ? null : m.id))
+                        }
+                      >
+                        {expanded ? 'Show less' : 'Read more'}
+                      </button>
+                    ) : null}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+
+          {visible.length === 0 ? (
+            <p className="mt-6 text-sm text-ink-muted">
+              No mentors in this field yet.
+            </p>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  )
 }
 
 function ResourceCard({ resource }: { resource: Resource }) {
@@ -451,69 +723,7 @@ export function ResourcesDashboardPage() {
               </div>
             </section>
 
-            <section className="mt-14">
-              <div className="flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <h2 className="font-display text-xl font-semibold text-ink">
-                    Mentor gallery
-                  </h2>
-                  <p className="mt-1 text-sm text-ink-muted">
-                    Accredited mentors across professional fields.
-                  </p>
-                </div>
-                {mentors.length > 0 ? (
-                  <p className="text-xs font-medium text-ink-subtle">
-                    {mentors.length} mentor{mentors.length === 1 ? '' : 's'}
-                  </p>
-                ) : null}
-              </div>
-              {fields.map((field) => {
-                const list = mentors.filter((m) => m.field === field)
-                if (list.length === 0) return null
-                return (
-                  <div key={field} className="mt-8">
-                    <h3 className="text-sm font-semibold uppercase tracking-wide text-brand">
-                      {field}
-                    </h3>
-                    <ul className="mt-3 grid gap-3 sm:grid-cols-2">
-                      {list.map((m) => (
-                        <li
-                          key={m.id}
-                          className="flex gap-3 rounded-xl border border-line bg-surface p-4 transition hover:border-brand/30"
-                        >
-                          <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-line bg-paper">
-                            {m.photoUrl ? (
-                              <img
-                                src={m.photoUrl}
-                                alt=""
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="flex h-full items-center justify-center text-sm font-semibold text-brand">
-                                {m.name.slice(0, 1)}
-                              </div>
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-semibold text-ink">{m.name}</p>
-                            <p className="mt-1 line-clamp-3 text-sm text-ink-muted">
-                              {m.bio}
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )
-              })}
-              {mentors.length === 0 ? (
-                <EmptyState
-                  className="mt-4"
-                  title="Mentor gallery coming soon"
-                  description="Staff add mentor profiles from the admin area."
-                />
-              ) : null}
-            </section>
+            <MentorGallery mentors={mentors} fields={fields} />
           </>
         )}
       </div>

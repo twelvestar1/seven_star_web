@@ -154,9 +154,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          <div className="flex items-center gap-1 border-l border-line pl-3 md:ml-4 md:pl-4">
-            <NotificationBell />
-          </div>
+          <div className="ml-auto flex items-center gap-1 md:ml-0">
+            <div className="border-l border-line pl-3 md:ml-4 md:pl-4">
+              <NotificationBell />
+            </div>
 
           <div
             className="relative hidden md:block"
@@ -214,12 +215,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             ) : null}
           </div>
 
-          <div className="ml-auto md:hidden">
-            <HamburgerButton
-              open={menuOpen}
-              onClick={() => setMenuOpen((v) => !v)}
-              controlsId={drawerId}
-            />
+            <div className="md:hidden">
+              <HamburgerButton
+                open={menuOpen}
+                onClick={() => setMenuOpen((v) => !v)}
+                controlsId={drawerId}
+              />
+            </div>
           </div>
         </div>
       </header>

@@ -127,7 +127,12 @@ export function NotificationBell() {
         <div
           id={menuId}
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-lg border border-line bg-surface shadow-[0_12px_32px_rgba(33,20,58,0.12)]"
+          className={cn(
+            'z-50 overflow-hidden rounded-lg border border-line bg-surface shadow-[0_12px_32px_rgba(33,20,58,0.12)] animate-[fadeRise_200ms_ease-out]',
+            /* Mobile: fixed under header so the panel stays in viewport. Desktop: anchor to bell. */
+            'fixed inset-x-4 top-[3.75rem] w-auto',
+            'md:absolute md:inset-x-auto md:right-0 md:top-auto md:mt-2 md:w-[min(22rem,calc(100vw-2rem))]',
+          )}
         >
           <div className="flex items-center justify-between border-b border-line px-3 py-2">
             <p className="text-sm font-semibold text-ink">Notifications</p>
