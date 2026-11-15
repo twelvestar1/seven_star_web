@@ -87,17 +87,11 @@ export function SurveyPage() {
   function selectAnswer(questionId: string, value: string) {
     setAnswers((prev) => ({ ...prev, [questionId]: value }))
     setError(null)
-    window.setTimeout(() => {
-      if (step < questions.length - 1) {
-        setStep((s) => s + 1)
-        return
-      }
-      void submitAll({ ...answers, [questionId]: value })
-    }, 220)
   }
 
   async function submitAll(finalAnswers: Record<string, string>) {
-    if (!region || !schoolClass || !current) return
+    if (!region || !schoolClass) return
+    const version = questions[0]?.version ?? current?.version ?? 1
     setSubmitting(true)
     setError(null)
     try {
@@ -120,7 +114,7 @@ export function SurveyPage() {
           answers: payload,
           region,
           schoolClass,
-          questionVersion: current.version ?? 1,
+          questionVersion: version,
         }),
       })
       saveSurveySession(res.sessionId)
@@ -146,6 +140,25 @@ export function SurveyPage() {
       return
     }
     await submitAll(answers)
+  }
+
+  function nextFromRegion() {
+    if (!region) {
+      setError('Choose where you study to continue.')
+      return
+    }
+    setError(null)
+    setPhase('class')
+  }
+
+  function nextFromClass() {
+    if (!region || !schoolClass || !isSchoolClassForRegion(region, schoolClass)) {
+      setError('Choose your class or year to continue.')
+      return
+    }
+    setError(null)
+    setPhase('questions')
+    setStep(0)
   }
 
   return (
@@ -212,7 +225,7 @@ export function SurveyPage() {
             <h2 className="font-display text-2xl font-semibold text-ink md:text-3xl">
               Where do you study?
             </h2>
-            <p className="text-ink-muted">Choose one to continue.</p>
+            <p className="text-ink-muted">Choose one, then tap Next.</p>
             <ChoiceCards
               name="region"
               value={region}
@@ -220,20 +233,29 @@ export function SurveyPage() {
                 if (!isSurveyRegion(value)) return
                 setRegion(value)
                 setSchoolClass('')
-                window.setTimeout(() => setPhase('class'), 180)
+                setError(null)
               }}
               options={SURVEY_REGIONS.map((r) => ({
                 value: r.value,
                 label: r.label,
               }))}
             />
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setPhase('intro')}
-            >
-              Back
-            </Button>
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setPhase('intro')}
+              >
+                Back
+              </Button>
+              <Button
+                type="button"
+                disabled={!region}
+                onClick={() => nextFromRegion()}
+              >
+                Next
+              </Button>
+            </div>
           </div>
         ) : null}
 
@@ -242,7 +264,7 @@ export function SurveyPage() {
             <h2 className="font-display text-2xl font-semibold text-ink md:text-3xl">
               What’s your current class or year?
             </h2>
-            <p className="text-ink-muted">Choose one to continue.</p>
+            <p className="text-ink-muted">Choose one, then tap Next.</p>
             <ChoiceCards
               name="schoolClass"
               columns={2}
@@ -250,10 +272,7 @@ export function SurveyPage() {
               onChange={(value) => {
                 if (!region || !isSchoolClassForRegion(region, value)) return
                 setSchoolClass(value)
-                window.setTimeout(() => {
-                  setPhase('questions')
-                  setStep(0)
-                }, 180)
+                setError(null)
               }}
               options={classOptions.map((c) => ({
                 value: c.value,
@@ -261,13 +280,22 @@ export function SurveyPage() {
                 hint: `Typically ages ${c.typicalAge}`,
               }))}
             />
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setPhase('region')}
-            >
-              Back
-            </Button>
+            <div className="flex items-center justify-between gap-3 pt-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setPhase('region')}
+              >
+                Back
+              </Button>
+              <Button
+                type="button"
+                disabled={!schoolClass}
+                onClick={() => nextFromClass()}
+              >
+                Next
+              </Button>
+            </div>
           </div>
         ) : null}
 
@@ -279,7 +307,7 @@ export function SurveyPage() {
             <h2 className="font-display text-2xl font-semibold text-ink md:text-3xl">
               {current.text}
             </h2>
-            <p className="text-ink-muted">Choose one answer to continue.</p>
+            <p className="text-ink-muted">Choose one, then tap Next.</p>
             <ChoiceCards
               name={`q-${current.id}`}
               value={answers[current.id] ?? ''}

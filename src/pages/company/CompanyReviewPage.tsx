@@ -16,10 +16,17 @@ const RATING_OPTIONS = Array.from({ length: 6 }, (_, i) => {
   return { value, label: value }
 })
 
+type SubmissionFile = {
+  key: string
+  url: string | null
+  name: string
+}
+
 type Submission = {
   id: string
   text: string | null
   link: string | null
+  files?: SubmissionFile[]
   submittedAt: string
   projectId: string
   projectTitle: string
@@ -179,6 +186,26 @@ export function CompanyReviewPage() {
                   >
                     Open linked work
                   </a>
+                ) : null}
+                {submission.files && submission.files.length > 0 ? (
+                  <ul className="mt-3 space-y-1 text-sm">
+                    {submission.files.map((f) => (
+                      <li key={f.key}>
+                        {f.url ? (
+                          <a
+                            href={f.url}
+                            className="text-teal underline-offset-2 hover:underline"
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            {f.name || 'Download file'}
+                          </a>
+                        ) : (
+                          <span className="text-ink-muted">{f.name}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 ) : null}
               </>
             ) : (

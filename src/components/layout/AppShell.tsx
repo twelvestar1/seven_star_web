@@ -16,6 +16,7 @@ import { useConfirmDialog } from '../ui/ConfirmDialog'
 import { cn } from '../../lib/cn'
 import { APP_CONFIG } from '../../config/app'
 import { CookieBanner } from './CookieBanner'
+import { NotificationBell } from './NotificationBell'
 import { SiteFooter } from './SiteFooter'
 import {
   DrawerNavLink,
@@ -153,8 +154,12 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
+          <div className="flex items-center gap-1 border-l border-line pl-3 md:ml-4 md:pl-4">
+            <NotificationBell />
+          </div>
+
           <div
-            className="relative ml-auto hidden border-l border-line pl-4 md:ml-4 md:block"
+            className="relative hidden md:block"
             ref={accountRef}
           >
             <button
