@@ -15,6 +15,7 @@ import { DUMMY_USERS } from '../data/dummy'
 import { ApiError, api } from './api'
 import { USE_DUMMY_DATA } from './config'
 import { roleHome, type RegisterRole, type UserRole } from './roles'
+import { clearAuthTokens, getRefreshToken } from './sessionToken'
 
 const DUMMY_SESSION_KEY = 'ss-dummy-role'
 
@@ -235,8 +236,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return
     }
     try {
-      await api('/auth/logout', { method: 'POST' })
+      const refreshToken = getRefreshToken()
+      await api('/auth/logout', {
+        method: 'POST',
+        body: JSON.stringify({ refreshToken: refreshToken ?? undefined }),
+      })
     } finally {
+      clearAuthTokens()
       setUser(null)
     }
   }, [])
