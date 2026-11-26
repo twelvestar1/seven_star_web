@@ -10,6 +10,30 @@ import { toast } from '../../components/ui/Toast'
 import { useAuth } from '../../lib/auth'
 import { ApiError, api } from '../../lib/api'
 
+type Plan = {
+  code: string
+  name: string
+  audience: 'student' | 'company'
+  description: string
+  interval: 'month' | 'year' | 'one_time'
+  priceAmount: number
+  currency: string
+  features: string[]
+  trialDays: number
+  sortOrder: number
+}
+
+type Transaction = {
+  id: string
+  planCode: string
+  type: string
+  amount: number
+  currency: string
+  status: string
+  description: string
+  createdAt: string
+}
+
 type BillingStatus = {
   stripeConfigured: boolean
   entitlements: {
@@ -24,8 +48,31 @@ type BillingStatus = {
   } | null
 }
 
+function formatPrice(amount: number, currency: string) {
+  return new Intl.NumberFormat('en-GB', {
+    style: 'currency',
+    currency,
+    minimumFractionDigits: 2,
+  }).format(amount / 100)
+}
+
+function intervalLabel(interval: string) {
+  switch (interval) {
+    case 'month':
+      return '/mo'
+    case 'year':
+      return '/yr'
+    case 'one_time':
+      return 'one-time'
+    default:
+      return ''
+  }
+}
+
 function BillingInner() {
   const { user } = useAuth()
+  const [plans, setPlans] = useState<Plan[]>([])
+  const [transactions, setTransactions] = useState<Transaction[]>([])
   const [status, setStatus] = useState<BillingStatus | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
@@ -34,12 +81,20 @@ function BillingInner() {
 
   const load = useCallback(async () => {
     try {
-      const data = await api<BillingStatus>('/billing/status')
-      setStatus(data)
+      const [billingData, plansData, txData] = await Promise.all([
+        api<BillingStatus>('/billing/status'),
+        api<{ plans: Plan[] }>('/plans'),
+        api<{ transactions: Transaction[] }>('/billing/transactions'),
+      ])
+      setStatus(billingData)
+      setPlans(plansData.plans)
+      setTransactions(txData.transactions)
       setError(null)
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.message : 'Could not load billing status.',
+        err instanceof ApiError
+          ? err.message
+          : 'Could not load billing status.',
       )
     }
   }, [])
@@ -52,16 +107,19 @@ function BillingInner() {
     ask({
       title: 'Request parent approval?',
       description:
-        'Your linked parent/guardian will be asked to approve Student Premium before checkout.',
+        'Your linked parent/guardian will be asked to approve before you can subscribe.',
       confirmLabel: 'Send request',
       onConfirm: async () => {
         setPending(true)
         setFlash(null)
         try {
-          const res = await api<{ next?: string }>('/billing/premium-request', {
-            method: 'POST',
-            body: JSON.stringify({}),
-          })
+          const res = await api<{ next?: string }>(
+            '/billing/premium-request',
+            {
+              method: 'POST',
+              body: JSON.stringify({}),
+            },
+          )
           const message = res.next ?? 'Parent approval requested.'
           setFlash(message)
           toast.success(message)
@@ -78,9 +136,9 @@ function BillingInner() {
     })
   }
 
-  function startCheckout(planCode: string, label: string) {
+  function startCheckout(planCode: string, planName: string) {
     ask({
-      title: `Start ${label} checkout?`,
+      title: `Subscribe to ${planName}?`,
       description:
         'You will be redirected to Stripe to complete payment. Access unlocks after Stripe confirms.',
       confirmLabel: 'Continue to Stripe',
@@ -100,7 +158,7 @@ function BillingInner() {
           const message =
             err instanceof ApiError
               ? err.message
-              : 'Checkout could not start. Check Stripe env keys.'
+              : 'Checkout could not start.'
           setError(message)
           toast.error(message)
         } finally {
@@ -139,20 +197,22 @@ function BillingInner() {
     })
   }
 
-  const premium = status?.entitlements.find(
-    (e) => e.planCode === 'student_premium' && e.status === 'active',
+  const activeEntitlement = status?.entitlements.find(
+    (e) => e.status === 'active',
   )
-  const company = status?.entitlements.find(
-    (e) =>
-      (e.planCode === 'company_monthly' || e.planCode === 'company_annual') &&
-      e.status === 'active',
-  )
+  const audience = user?.role === 'company' ? 'company' : 'student'
+  const availablePlans = plans.filter((p) => p.audience === audience)
+
+  const needsParentGate =
+    user?.role === 'student' &&
+    status?.premiumParentGate?.needsParent &&
+    status.premiumParentGate.requestStatus !== 'approved'
 
   return (
     <>
       <PageHeader
         title="Billing"
-        description="Stripe test-mode subscriptions for student premium and company posting. Access activates from verified webhooks — not the success redirect alone."
+        description="Manage your subscription. Access activates from verified Stripe webhooks."
       />
 
       {error ? (
@@ -169,133 +229,194 @@ function BillingInner() {
       {!status ? (
         <p className="mt-8 text-ink-muted">Loading…</p>
       ) : (
-        <div className="mt-8 max-w-xl space-y-6">
-          <Alert
-            variant={status.stripeConfigured ? 'info' : 'warning'}
-            title={
-              status.stripeConfigured
-                ? 'Online billing available'
-                : 'Billing unavailable'
-            }
-          >
-            {status.stripeConfigured
-              ? 'Checkout opens in a secure payment window when you subscribe.'
-              : 'Paid plans are not available yet. You can still use free features; check back soon or contact support if you need access.'}
-          </Alert>
-
-          {user?.role === 'student' ? (
-            <section className="rounded-lg border border-line bg-surface p-5">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-lg font-semibold text-ink">
-                  Student Premium
-                </h2>
-                <Chip tone={premium ? 'success' : 'neutral'}>
-                  {premium ? 'Active' : 'Not active'}
-                </Chip>
-              </div>
-              <p className="mt-2 text-sm text-ink-muted">
-                Unlocks paid career resources. Under 18s need parent approval
-                first.
-              </p>
-              {status.premiumParentGate?.needsParent &&
-              status.premiumParentGate.requestStatus !== 'approved' ? (
-                <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                  <Button
-                    type="button"
-                    loading={pending}
-                    onClick={requestParentApproval}
-                  >
-                    Request parent approval
-                  </Button>
-                  {status.premiumParentGate.requestStatus === 'pending' ? (
-                    <Chip tone="waiting">Waiting for parent</Chip>
-                  ) : null}
-                </div>
-              ) : (
-                <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                  {!premium ? (
-                    <Button
-                      type="button"
-                      loading={pending}
-                      disabled={!status.stripeConfigured}
-                      onClick={() =>
-                        startCheckout('student_premium', 'Student Premium')
-                      }
-                    >
-                      Subscribe with Stripe
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      loading={pending}
-                      onClick={openPortal}
-                    >
-                      Manage subscription
-                    </Button>
-                  )}
-                </div>
-              )}
-            </section>
+        <div className="mt-8 max-w-2xl space-y-6">
+          {!status.stripeConfigured ? (
+            <Alert variant="warning" title="Billing unavailable">
+              Paid plans are not available yet. You can still use free features;
+              check back soon or contact support if you need access.
+            </Alert>
           ) : null}
 
-          {user?.role === 'company' ? (
+          {/* Active subscription */}
+          {activeEntitlement ? (
             <section className="rounded-lg border border-line bg-surface p-5">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-semibold text-ink">
-                  Company posting plan
+                  Your subscription
                 </h2>
-                <Chip tone={company ? 'success' : 'neutral'}>
-                  {company ? 'Active' : 'Not active'}
-                </Chip>
+                <Chip tone="success">Active</Chip>
               </div>
               <p className="mt-2 text-sm text-ink-muted">
-                Required to publish projects (Stripe test mode).
+                Plan: <strong className="text-ink">{activeEntitlement.planCode.replace(/_/g, ' ')}</strong>
+                {activeEntitlement.currentPeriodEnd
+                  ? ` · Renews ${new Date(activeEntitlement.currentPeriodEnd).toLocaleDateString()}`
+                  : ''}
               </p>
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                {!company ? (
-                  <>
-                    <Button
-                      type="button"
-                      loading={pending}
-                      disabled={!status.stripeConfigured}
-                      onClick={() =>
-                        startCheckout('company_monthly', 'monthly')
-                      }
-                    >
-                      Monthly
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      loading={pending}
-                      disabled={!status.stripeConfigured}
-                      onClick={() =>
-                        startCheckout('company_annual', 'annual')
-                      }
-                    >
-                      Annual
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    loading={pending}
-                    onClick={openPortal}
-                  >
-                    Manage subscription
-                  </Button>
-                )}
+              <div className="mt-4">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  loading={pending}
+                  onClick={openPortal}
+                >
+                  Manage subscription
+                </Button>
               </div>
             </section>
           ) : null}
 
+          {/* Parent role info */}
           {user?.role === 'parent' ? (
             <Alert variant="info" title="Parent billing">
               Approve premium requests in Approvals, then complete checkout on
               behalf of your child when online billing is available.
             </Alert>
+          ) : null}
+
+          {/* Under-18 parent gate */}
+          {needsParentGate && !activeEntitlement ? (
+            <section className="rounded-lg border border-line bg-surface p-5">
+              <h2 className="text-lg font-semibold text-ink">
+                Parent approval required
+              </h2>
+              <p className="mt-2 text-sm text-ink-muted">
+                Students under 18 need a parent or guardian to approve before
+                subscribing.
+              </p>
+              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                <Button
+                  type="button"
+                  loading={pending}
+                  onClick={requestParentApproval}
+                >
+                  Request parent approval
+                </Button>
+                {status.premiumParentGate?.requestStatus === 'pending' ? (
+                  <Chip tone="waiting">Waiting for parent</Chip>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+
+          {/* Available plans */}
+          {!activeEntitlement &&
+          !needsParentGate &&
+          user?.role !== 'parent' &&
+          availablePlans.length > 0 ? (
+            <section>
+              <h2 className="text-lg font-semibold text-ink">
+                Choose a plan
+              </h2>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                {availablePlans.map((plan) => (
+                  <article
+                    key={plan.code}
+                    className="flex flex-col rounded-lg border border-line bg-surface p-5"
+                  >
+                    <h3 className="text-base font-semibold text-ink">
+                      {plan.name}
+                    </h3>
+                    <p className="mt-1 text-2xl font-bold text-ink">
+                      {plan.priceAmount > 0
+                        ? `${formatPrice(plan.priceAmount, plan.currency)}${intervalLabel(plan.interval)}`
+                        : 'Free'}
+                    </p>
+                    {plan.trialDays > 0 ? (
+                      <p className="mt-1 text-xs font-medium text-brand">
+                        {plan.trialDays}-day free trial
+                      </p>
+                    ) : null}
+                    {plan.description ? (
+                      <p className="mt-2 text-sm text-ink-muted">
+                        {plan.description}
+                      </p>
+                    ) : null}
+                    {plan.features.length > 0 ? (
+                      <ul className="mt-3 grow space-y-1 text-sm text-ink-muted">
+                        {plan.features.map((f) => (
+                          <li key={f} className="flex items-start gap-2">
+                            <span className="mt-0.5 text-brand">✓</span>
+                            {f}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    <div className="mt-4">
+                      <Button
+                        type="button"
+                        loading={pending}
+                        disabled={!status.stripeConfigured}
+                        onClick={() => startCheckout(plan.code, plan.name)}
+                        className="w-full"
+                      >
+                        Subscribe
+                      </Button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {!activeEntitlement &&
+          !needsParentGate &&
+          user?.role !== 'parent' &&
+          availablePlans.length === 0 &&
+          status.stripeConfigured ? (
+            <p className="text-sm text-ink-muted">
+              No subscription plans are available for your account type yet.
+            </p>
+          ) : null}
+          {/* Transaction history */}
+          {transactions.length > 0 ? (
+            <section>
+              <h2 className="text-lg font-semibold text-ink">
+                Payment history
+              </h2>
+              <div className="mt-3 overflow-x-auto rounded-lg border border-line bg-surface">
+                <table className="min-w-full text-left text-sm">
+                  <thead className="border-b border-line bg-paper text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                    <tr>
+                      <th className="px-4 py-3">Date</th>
+                      <th className="px-4 py-3">Description</th>
+                      <th className="px-4 py-3">Amount</th>
+                      <th className="px-4 py-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {transactions.map((tx) => (
+                      <tr
+                        key={tx.id}
+                        className="border-b border-line last:border-0"
+                      >
+                        <td className="whitespace-nowrap px-4 py-3 text-ink-muted">
+                          {new Date(tx.createdAt).toLocaleDateString()}
+                        </td>
+                        <td className="px-4 py-3 text-ink">
+                          {tx.description}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-ink">
+                          {formatPrice(tx.amount, tx.currency)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <Chip
+                            tone={
+                              tx.status === 'succeeded'
+                                ? 'success'
+                                : tx.status === 'failed'
+                                  ? 'danger'
+                                  : 'neutral'
+                            }
+                          >
+                            {tx.status}
+                          </Chip>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
           ) : null}
         </div>
       )}
