@@ -206,7 +206,7 @@ export function StudentDashboard() {
         className="md:items-center"
         title={
           <span className="inline-flex items-center gap-2">
-            Hi{greetName ? `, ${greetName}` : ‘’}
+            Hi{greetName ? `, ${greetName}` : ''}
             {user?.isPremium ? <PremiumBadge size="md" /> : null}
           </span>
         }
