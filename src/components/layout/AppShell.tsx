@@ -15,6 +15,7 @@ import { Button } from '../ui/Button'
 import { useConfirmDialog } from '../ui/ConfirmDialog'
 import { cn } from '../../lib/cn'
 import { APP_CONFIG } from '../../config/app'
+import { PremiumBadge } from '../ui/PremiumBadge'
 import { CookieBanner } from './CookieBanner'
 import { NotificationBell } from './NotificationBell'
 import { SiteFooter } from './SiteFooter'
@@ -177,8 +178,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               >
                 {initial}
               </span>
-              <span className="max-w-[8rem] truncate text-sm font-medium text-ink">
-                {user.username}
+              <span className="flex items-center gap-1 max-w-[8rem] text-sm font-medium text-ink">
+                <span className="truncate">{user.username}</span>
+                {user.isPremium ? <PremiumBadge size="xs" /> : null}
               </span>
               <CaretDownIcon
                 className={cn(
@@ -237,7 +239,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             {initial}
           </span>
           <div className="min-w-0">
-            <p className="truncate font-semibold text-ink">{user.username}</p>
+            <p className="flex items-center gap-1 font-semibold text-ink">
+              <span className="truncate">{user.username}</span>
+              {user.isPremium ? <PremiumBadge size="sm" /> : null}
+            </p>
             <p className="text-xs font-semibold uppercase tracking-wide text-brand">
               {roleLabel(user.role)}
             </p>

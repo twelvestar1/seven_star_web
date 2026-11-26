@@ -14,6 +14,7 @@ import {
   DUMMY_SUGGESTIONS,
 } from '../../data/dummy'
 import { useAuth } from '../../lib/auth'
+import { PremiumBadge } from '../../components/ui/PremiumBadge'
 
 type Spotlight = {
   id: string
@@ -203,7 +204,12 @@ export function StudentDashboard() {
     <AppShell>
       <PageHeader
         className="md:items-center"
-        title={`Hi${greetName ? `, ${greetName}` : ''}`}
+        title={
+          <span className="inline-flex items-center gap-2">
+            Hi{greetName ? `, ${greetName}` : ‘’}
+            {user?.isPremium ? <PremiumBadge size="md" /> : null}
+          </span>
+        }
         description="Discover projects, useful picks, and what’s next for your career story."
         actions={
           hasProjects ? (

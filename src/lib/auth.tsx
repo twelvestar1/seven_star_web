@@ -28,6 +28,7 @@ export type AuthUser = {
   emailVerifiedAt?: string | null
   isEmailVerified?: boolean
   isTwoFaEnabled?: boolean
+  isPremium?: boolean
 }
 
 export type OtpChallenge = {

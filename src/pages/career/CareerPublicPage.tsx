@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { PremiumBadge } from '../../components/ui/PremiumBadge'
 import { ApiError, api } from '../../lib/api'
 
 type PublicProject = {
@@ -26,6 +27,7 @@ type PublicProfile = {
     username: string
     headline: string | null
     publicSlug: string
+    isPremium?: boolean
   }
   projects: PublicProject[]
 }
@@ -89,8 +91,9 @@ export function CareerPublicPage() {
                 </Button>
               }
             />
-            <p className="mt-2 text-sm text-ink-muted">
-              @{data.profile.username}
+            <p className="mt-2 flex items-center gap-1 text-sm text-ink-muted">
+              <span>@{data.profile.username}</span>
+              {data.profile.isPremium ? <PremiumBadge size="sm" /> : null}
               {data.profile.headline ? (
                 <>
                   {' '}

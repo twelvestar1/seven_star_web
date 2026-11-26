@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { PremiumBadge } from '../../components/ui/PremiumBadge'
 import { ApiError, api } from '../../lib/api'
 
 type SearchResult = {
@@ -13,6 +14,7 @@ type SearchResult = {
   headline: string | null
   publicSlug: string
   path: string
+  isPremium?: boolean
 }
 
 export function CareerSearchPage() {
@@ -97,7 +99,10 @@ export function CareerSearchPage() {
                   to={r.path}
                   className="block rounded-lg border border-line bg-surface p-4 transition-colors hover:border-brand/40 hover:bg-accent-subtle"
                 >
-                  <p className="font-semibold text-ink">{r.displayName}</p>
+                  <p className="flex items-center gap-1 font-semibold text-ink">
+                    {r.displayName}
+                    {r.isPremium ? <PremiumBadge size="xs" /> : null}
+                  </p>
                   <p className="text-sm text-ink-muted">@{r.username}</p>
                   {r.headline ? (
                     <p className="mt-2 text-sm text-ink-muted">{r.headline}</p>
