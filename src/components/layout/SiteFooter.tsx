@@ -70,7 +70,7 @@ export function SiteFooter({
             About
           </Link>
           <Link
-            to="/survey"
+            to="/#survey"
             className="font-semibold text-ink hover:text-brand"
           >
             Strengths survey

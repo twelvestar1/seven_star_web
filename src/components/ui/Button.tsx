@@ -48,7 +48,7 @@ type ButtonAsLink = CommonProps &
 export type ButtonProps = ButtonAsButton | ButtonAsLink
 
 const base =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 text-base font-semibold transition-[color,background-color,border-color,transform,opacity] duration-200 ease-out active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100'
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-5 text-base font-semibold transition-[color,background-color,border-color,transform,opacity] duration-200 ease-out active:scale-[0.97] active:duration-75 motion-reduce:active:scale-100 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100'
 
 function isLinkProps(props: ButtonProps): props is ButtonAsLink {
   return typeof (props as ButtonAsLink).to === 'string'

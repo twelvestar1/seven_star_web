@@ -30,15 +30,18 @@ export function PublicShell({
       <header
         className={cn(
           'sticky top-0 z-40 isolate border-b',
-          hero ? 'border-line/70 bg-paper' : 'border-line bg-surface',
+          hero ? 'border-line/60' : 'border-line/80',
         )}
       >
         {/* Blur on a non-interactive layer — Firefox can break clicks when blur is on the sticky header itself */}
         <div
           aria-hidden="true"
           className={cn(
-            'pointer-events-none absolute inset-0 z-0 backdrop-blur-md',
-            hero ? 'bg-paper/90' : 'bg-surface/90',
+            'pointer-events-none absolute inset-0 z-0 backdrop-blur-xl backdrop-saturate-150',
+            '[@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none',
+            hero
+              ? 'bg-paper/75 [@media(prefers-reduced-transparency:reduce)]:bg-paper'
+              : 'bg-surface/75 [@media(prefers-reduced-transparency:reduce)]:bg-surface',
           )}
         />
         <div className="relative z-10 mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-16 sm:gap-4 sm:px-6 lg:px-8">
@@ -50,7 +53,7 @@ export function PublicShell({
               className="hidden items-center gap-1 lg:flex"
             >
               <Link
-                to="/survey"
+                to="/#survey"
                 className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-ink-muted hover:bg-paper hover:text-ink"
               >
                 Strengths survey
@@ -120,7 +123,7 @@ export function PublicShell({
           <DrawerNavLink to="/" end onNavigate={closeMenu}>
             Home
           </DrawerNavLink>
-          <DrawerNavLink to="/survey" onNavigate={closeMenu}>
+          <DrawerNavLink to="/#survey" onNavigate={closeMenu}>
             Strengths survey
           </DrawerNavLink>
           <DrawerNavLink to="/career" onNavigate={closeMenu}>
@@ -153,7 +156,7 @@ export function PublicShell({
         </nav>
 
         <div className="mt-6 flex flex-col gap-2">
-          <Button to="/survey" className="w-full" onClick={closeMenu}>
+          <Button to="/#survey" className="w-full" onClick={closeMenu}>
             Take the survey
           </Button>
           <Button

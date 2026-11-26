@@ -29,10 +29,21 @@ type Question = {
 type Phase = 'intro' | 'region' | 'class' | 'questions'
 
 export function SurveyPage() {
+  return (
+    <PublicShell>
+      <div className="mx-auto max-w-xl px-4 py-10 sm:px-6 md:py-14">
+        <SurveyFlow />
+      </div>
+    </PublicShell>
+  )
+}
+
+/** Survey steps. embedded skips the intro screen and uses compact type (landing hero). */
+export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate()
   const [questions, setQuestions] = useState<Question[]>([])
   const [answers, setAnswers] = useState<Record<string, string>>({})
-  const [phase, setPhase] = useState<Phase>('intro')
+  const [phase, setPhase] = useState<Phase>(embedded ? 'region' : 'intro')
   const [step, setStep] = useState(0)
   const [region, setRegion] = useState<SurveyRegion | ''>('')
   const [schoolClass, setSchoolClass] = useState('')
@@ -161,11 +172,17 @@ export function SurveyPage() {
     setStep(0)
   }
 
+  const stepAnim = embedded
+    ? 'animate-[dealIn_420ms_cubic-bezier(0.22,1,0.36,1)]'
+    : 'animate-[stepIn_260ms_cubic-bezier(0.22,1,0.36,1)]'
+  const h2 = embedded
+    ? 'font-display text-xl font-semibold tracking-[-0.02em] text-ink sm:text-2xl'
+    : 'font-display text-2xl font-semibold text-ink md:text-3xl'
+
   return (
-    <PublicShell>
-      <div className="mx-auto max-w-xl px-4 py-10 sm:px-6 md:py-14">
+      <div>
         {phase !== 'intro' ? (
-          <div className="mb-8" aria-live="polite">
+          <div className={embedded ? 'mb-5' : 'mb-8'} aria-live="polite">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">
               {phase === 'questions'
                 ? `Question ${step + 1} of ${Math.max(questionCount, 1)}`
@@ -173,12 +190,30 @@ export function SurveyPage() {
                   ? 'About you · 1 of 2'
                   : 'About you · 2 of 2'}
             </p>
-            <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-accent-subtle">
-              <div
-                className="h-full rounded-full bg-brand transition-all duration-300 ease-out"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
+            {embedded ? (
+              <div className="mt-3 flex gap-1" aria-hidden="true">
+                {Array.from({ length: totalSteps }, (_, i) => (
+                  <span
+                    key={i}
+                    className="h-1.5 flex-1 overflow-hidden rounded-full bg-accent-subtle"
+                  >
+                    <span
+                      className={cn(
+                        'block h-full origin-left rounded-full bg-brand transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]',
+                        i < displayStep ? 'scale-x-100' : 'scale-x-0',
+                      )}
+                    />
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-accent-subtle">
+                <div
+                  className="h-full rounded-full bg-brand transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            )}
           </div>
         ) : null}
 
@@ -193,7 +228,7 @@ export function SurveyPage() {
         ) : null}
 
         {!loading && phase === 'intro' ? (
-          <div className="animate-[fadeRise_200ms_ease-out] space-y-6">
+          <div className={cn(stepAnim, 'space-y-6')}>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">
               Strengths survey
             </p>
@@ -221,8 +256,8 @@ export function SurveyPage() {
         ) : null}
 
         {!loading && phase === 'region' ? (
-          <div className="animate-[fadeRise_200ms_ease-out] space-y-6">
-            <h2 className="font-display text-2xl font-semibold text-ink md:text-3xl">
+          <div className={cn(stepAnim, 'space-y-6')}>
+            <h2 className={h2}>
               Where do you study?
             </h2>
             <p className="text-ink-muted">Choose one, then tap Next.</p>
@@ -260,8 +295,8 @@ export function SurveyPage() {
         ) : null}
 
         {!loading && phase === 'class' ? (
-          <div className="animate-[fadeRise_200ms_ease-out] space-y-6">
-            <h2 className="font-display text-2xl font-semibold text-ink md:text-3xl">
+          <div className={cn(stepAnim, 'space-y-6')}>
+            <h2 className={h2}>
               What’s your current class or year?
             </h2>
             <p className="text-ink-muted">Choose one, then tap Next.</p>
@@ -302,9 +337,9 @@ export function SurveyPage() {
         {!loading && phase === 'questions' && current ? (
           <div
             key={current.id}
-            className="animate-[fadeRise_200ms_ease-out] space-y-6"
+            className={cn(stepAnim, 'space-y-6')}
           >
-            <h2 className="font-display text-2xl font-semibold text-ink md:text-3xl">
+            <h2 className={h2}>
               {current.text}
             </h2>
             <p className="text-ink-muted">Choose one, then tap Next.</p>
@@ -351,6 +386,5 @@ export function SurveyPage() {
           </Alert>
         ) : null}
       </div>
-    </PublicShell>
   )
 }
