@@ -1,10 +1,21 @@
-import { useCallback, useId, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { CaretDownIcon } from '@phosphor-icons/react'
 import { APP_CONFIG } from '../../config/app'
-import { Button } from '../ui/Button'
-import { BrandLogo } from '../brand/BrandLogo'
+import { useAuth } from '../../lib/auth'
 import { cn } from '../../lib/cn'
 import { USE_DUMMY_DATA } from '../../lib/config'
+import { roleHome, roleProfilePath } from '../../lib/roles'
+import { hasStoredAuthTokens } from '../../lib/sessionToken'
+import { BrandLogo } from '../brand/BrandLogo'
+import { Button } from '../ui/Button'
 import { CookieBanner } from './CookieBanner'
 import { SiteFooter } from './SiteFooter'
 import {
@@ -21,9 +32,48 @@ export function PublicShell({
   /** Absolute header over hero; solid sticky elsewhere. */
   hero?: boolean
 }) {
+  const { user, loading, logout } = useAuth()
+  const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
+  const accountRef = useRef<HTMLDivElement>(null)
   const drawerId = useId()
+  const accountMenuId = useId()
   const closeMenu = useCallback(() => setMenuOpen(false), [])
+
+  useEffect(() => {
+    if (!accountOpen) return
+    function onPointerDown(e: MouseEvent) {
+      if (
+        accountRef.current &&
+        !accountRef.current.contains(e.target as Node)
+      ) {
+        setAccountOpen(false)
+      }
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') setAccountOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [accountOpen])
+
+  const hydratingSession = loading && hasStoredAuthTokens()
+  const isStaff = user?.role === 'admin' || user?.role === 'moderator'
+  const dashboardPath = user ? roleHome(user.role) : '/dashboard'
+  const profilePath = user ? roleProfilePath(user.role) : '/dashboard'
+  const initial = user?.username.slice(0, 1).toUpperCase() ?? '?'
+
+  async function handleLogout() {
+    setAccountOpen(false)
+    setMenuOpen(false)
+    await logout()
+    navigate('/')
+  }
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -76,7 +126,7 @@ export function PublicShell({
               >
                 About
               </Link>
-              {USE_DUMMY_DATA ? (
+              {USE_DUMMY_DATA && !user ? (
                 <Link
                   to="/login"
                   className="inline-flex min-h-10 items-center rounded-md px-3 text-sm font-semibold text-ink-muted hover:bg-paper hover:text-ink"
@@ -87,16 +137,98 @@ export function PublicShell({
             </nav>
 
             <div className="hidden items-center gap-2 border-l border-line pl-3 md:flex">
-              <Button
-                variant="secondary"
-                to="/login"
-                className="min-h-10 px-4 text-sm"
-              >
-                Log in
-              </Button>
-              <Button to="/register" className="min-h-10 px-4 text-sm">
-                Create account
-              </Button>
+              {user ? (
+                <>
+                  {isStaff ? (
+                    <a
+                      href={APP_CONFIG.adminAppUrl}
+                      className="inline-flex min-h-10 items-center rounded-md bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover"
+                    >
+                      Admin console
+                    </a>
+                  ) : (
+                    <Button
+                      to={dashboardPath}
+                      className="min-h-10 px-4 text-sm"
+                    >
+                      Dashboard
+                    </Button>
+                  )}
+
+                  <div className="relative" ref={accountRef}>
+                    <button
+                      type="button"
+                      className="inline-flex min-h-10 items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-paper"
+                      aria-expanded={accountOpen}
+                      aria-haspopup="menu"
+                      aria-controls={accountMenuId}
+                      onClick={() => setAccountOpen((v) => !v)}
+                    >
+                      <span
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white"
+                        aria-hidden="true"
+                      >
+                        {initial}
+                      </span>
+                      <span className="max-w-[8rem] truncate text-sm font-medium text-ink">
+                        {user.username}
+                      </span>
+                      <CaretDownIcon
+                        className={cn(
+                          'h-3.5 w-3.5 text-ink-muted transition-transform',
+                          accountOpen && 'rotate-180',
+                        )}
+                        weight="bold"
+                      />
+                    </button>
+
+                    {accountOpen ? (
+                      <div
+                        id={accountMenuId}
+                        role="menu"
+                        className="absolute right-0 mt-2 w-48 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-[0_12px_32px_rgba(33,20,58,0.12)]"
+                      >
+                        {!isStaff ? (
+                          <Link
+                            role="menuitem"
+                            to={profilePath}
+                            className="block px-3 py-2.5 text-sm font-medium text-ink hover:bg-accent-subtle hover:text-brand"
+                            onClick={() => setAccountOpen(false)}
+                          >
+                            View profile
+                          </Link>
+                        ) : null}
+                        <button
+                          role="menuitem"
+                          type="button"
+                          className="block w-full px-3 py-2.5 text-left text-sm font-semibold text-danger hover:bg-danger-subtle"
+                          onClick={() => void handleLogout()}
+                        >
+                          Log out
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                </>
+              ) : hydratingSession ? (
+                <div
+                  className="h-9 w-36 animate-pulse rounded-md bg-paper"
+                  aria-hidden="true"
+                />
+              ) : (
+                <>
+                  <Button
+                    variant="secondary"
+                    to="/login"
+                    className="min-h-10 px-4 text-sm"
+                  >
+                    Log in
+                  </Button>
+                  <Button to="/register" className="min-h-10 px-4 text-sm">
+                    Create account
+                  </Button>
+                </>
+              )}
             </div>
 
             <div className="md:hidden">
@@ -135,17 +267,49 @@ export function PublicShell({
           <DrawerNavLink to="/about" onNavigate={closeMenu}>
             About
           </DrawerNavLink>
-          <DrawerNavLink to="/login" onNavigate={closeMenu}>
-            Log in
-          </DrawerNavLink>
-          <DrawerNavLink to="/register" onNavigate={closeMenu}>
-            Create account
-          </DrawerNavLink>
-          {USE_DUMMY_DATA ? (
-            <DrawerNavLink to="/login" onNavigate={closeMenu}>
-              Preview demo roles
-            </DrawerNavLink>
-          ) : null}
+          {user ? (
+            <>
+              <div className="my-2 border-t border-line" />
+              {!isStaff ? (
+                <>
+                  <DrawerNavLink to={dashboardPath} onNavigate={closeMenu}>
+                    Dashboard
+                  </DrawerNavLink>
+                  <DrawerNavLink to={profilePath} onNavigate={closeMenu}>
+                    View profile
+                  </DrawerNavLink>
+                </>
+              ) : (
+                <a
+                  href={APP_CONFIG.adminAppUrl}
+                  className="rounded-md px-3 py-2.5 text-sm font-semibold text-brand hover:bg-accent-subtle"
+                >
+                  Admin console
+                </a>
+              )}
+              <button
+                type="button"
+                className="rounded-md px-3 py-2.5 text-left text-sm font-semibold text-danger hover:bg-danger-subtle"
+                onClick={() => void handleLogout()}
+              >
+                Log out
+              </button>
+            </>
+          ) : (
+            <>
+              <DrawerNavLink to="/login" onNavigate={closeMenu}>
+                Log in
+              </DrawerNavLink>
+              <DrawerNavLink to="/register" onNavigate={closeMenu}>
+                Create account
+              </DrawerNavLink>
+              {USE_DUMMY_DATA ? (
+                <DrawerNavLink to="/login" onNavigate={closeMenu}>
+                  Preview demo roles
+                </DrawerNavLink>
+              ) : null}
+            </>
+          )}
           <div className="my-3 border-t border-line" />
           <DrawerNavLink to="/privacy" onNavigate={closeMenu}>
             Privacy
@@ -155,24 +319,26 @@ export function PublicShell({
           </DrawerNavLink>
         </nav>
 
-        <div className="mt-6 flex flex-col gap-2">
-          <Button to="/#survey" className="w-full" onClick={closeMenu}>
-            Take the survey
-          </Button>
-          <Button
-            variant="secondary"
-            to="/register?role=student"
-            className="w-full"
-            onClick={closeMenu}
-          >
-            Student sign up
-          </Button>
-        </div>
+        {!user ? (
+          <div className="mt-6 flex flex-col gap-2">
+            <Button to="/#survey" className="w-full" onClick={closeMenu}>
+              Take the survey
+            </Button>
+            <Button
+              variant="secondary"
+              to="/register?role=student"
+              className="w-full"
+              onClick={closeMenu}
+            >
+              Student sign up
+            </Button>
+          </div>
+        ) : null}
       </MobileDrawer>
 
       <div className="flex-1">{children}</div>
 
-      <SiteFooter variant="public" />
+      <SiteFooter variant={user ? 'app' : 'public'} />
 
       <CookieBanner />
     </div>

@@ -15,7 +15,11 @@ import { DUMMY_USERS } from '../data/dummy'
 import { ApiError, api } from './api'
 import { USE_DUMMY_DATA } from './config'
 import { roleHome, type RegisterRole, type UserRole } from './roles'
-import { clearAuthTokens, getRefreshToken } from './sessionToken'
+import {
+  clearAuthTokens,
+  getRefreshToken,
+  hasStoredAuthTokens,
+} from './sessionToken'
 
 const DUMMY_SESSION_KEY = 'ss-dummy-role'
 
@@ -127,9 +131,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(readDummySession())
       return
     }
+    if (!hasStoredAuthTokens()) {
+      setUser(null)
+      return
+    }
     try {
       const me = await api<UserEnvelope>('/auth/me', {
-        signal: AbortSignal.timeout(8_000),
+        signal: AbortSignal.timeout(25_000),
       })
       setUser(unwrapUser(me))
     } catch {
