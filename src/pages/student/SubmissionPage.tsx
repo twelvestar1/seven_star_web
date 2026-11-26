@@ -193,6 +193,9 @@ export function SubmissionPage() {
         </Alert>
       ) : participation ? (
         <form className="mt-8 max-w-lg space-y-4" onSubmit={onSubmit}>
+          <Alert variant="warning" title="Before you submit">
+            Poor submission will not be processed in the system.
+          </Alert>
           <Textarea
             label="What you completed"
             name="text"
