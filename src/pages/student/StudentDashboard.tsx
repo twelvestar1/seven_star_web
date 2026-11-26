@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { SpotlightRail } from '../../components/landing/PartnerRail'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -106,9 +107,6 @@ function labelForStatus(status: string): string {
   }
 }
 
-function isExternalLink(url: string): boolean {
-  return /^https?:\/\//i.test(url)
-}
 
 export function StudentDashboard() {
   const { user } = useAuth()
@@ -278,63 +276,14 @@ export function StudentDashboard() {
           ) : null}
 
           {spotlights.length > 0 ? (
-            <section>
-              <div className="flex items-baseline justify-between gap-3">
+            <SpotlightRail
+              items={spotlights.map((s) => ({ ...s, linkUrl: s.linkUrl ?? null }))}
+              header={
                 <h2 className="text-lg font-semibold text-ink">
                   Recommended for you
                 </h2>
-              </div>
-              <ul className="mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2">
-                {spotlights.map((s) => {
-                  const body = (
-                    <>
-                      <img
-                        src={s.imageUrl}
-                        alt=""
-                        className="aspect-[16/10] w-full object-cover transition duration-300 group-hover:scale-[1.02]"
-                      />
-                      <div className="p-4">
-                        <p className="font-semibold text-ink">{s.title}</p>
-                        {s.description ? (
-                          <p className="mt-1 line-clamp-2 text-sm text-ink-muted">
-                            {s.description}
-                          </p>
-                        ) : null}
-                        {s.linkUrl ? (
-                          <p className="mt-3 text-sm font-semibold text-brand">
-                            Learn more →
-                          </p>
-                        ) : null}
-                      </div>
-                    </>
-                  )
-                  const className =
-                    'group min-w-[260px] max-w-[280px] snap-start overflow-hidden rounded-xl border border-line bg-surface shadow-sm transition hover:border-brand/35'
-                  return (
-                    <li key={s.id}>
-                      {s.linkUrl ? (
-                        isExternalLink(s.linkUrl) ? (
-                          <a
-                            href={s.linkUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className={`block ${className}`}
-                          >
-                            {body}
-                          </a>
-                        ) : (
-                          <Link to={s.linkUrl} className={`block ${className}`}>
-                            {body}
-                          </Link>
-                        )
-                      ) : (
-                        <div className={className}>{body}</div>
-                      )}
-                    </li>
-                  )
-                })}
-              </ul>
-            </section>
+              }
+            />
           ) : null}
 
           {nextUp ? (

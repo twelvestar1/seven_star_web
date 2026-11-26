@@ -4,13 +4,14 @@
  * release velocity and decays back into the drift. Reduced motion: plain
  * horizontal scroll, no drift.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { ArrowUpRightIcon } from '@phosphor-icons/react/ArrowUpRight'
 import { api } from '../../lib/api'
 import { Reveal } from '../ui/Reveal'
 import { cn } from '../../lib/cn'
 
-type Spotlight = {
+export type Spotlight = {
   id: string
   title: string
   description: string
@@ -63,6 +64,20 @@ function PosterCard({ s, hidden }: { s: Spotlight; hidden?: boolean }) {
       </div>
     )
   }
+  if (!external) {
+    return (
+      <Link
+        to={s.linkUrl}
+        className={cls}
+        aria-hidden={hidden || undefined}
+        tabIndex={hidden ? -1 : undefined}
+        aria-label={s.title}
+        draggable={false}
+      >
+        {inner}
+      </Link>
+    )
+  }
   return (
     <a
       href={s.linkUrl}
@@ -79,26 +94,24 @@ function PosterCard({ s, hidden }: { s: Spotlight; hidden?: boolean }) {
   )
 }
 
-export function PartnerRail() {
-  const [items, setItems] = useState<Spotlight[]>([])
+/** The drifting, throwable poster rail. Used on the landing page and in the app. */
+export function SpotlightRail({
+  items,
+  header,
+  className,
+  bleed,
+}: {
+  items: Spotlight[]
+  header?: ReactNode
+  className?: string
+  /** Extra classes on the rail viewport (e.g. negative margins to run edge to edge). */
+  bleed?: string
+}) {
   const viewport = useRef<HTMLDivElement>(null)
   const track = useRef<HTMLDivElement>(null)
   const [reduce] = useState(
     () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   )
-
-  useEffect(() => {
-    let alive = true
-    api<{ spotlights: Spotlight[] }>('/spotlights/public')
-      .then((d) => d.spotlights.filter((s) => s.imageUrl))
-      .catch(() => [] as Spotlight[])
-      .then((list) => {
-        if (alive) setItems(list)
-      })
-    return () => {
-      alive = false
-    }
-  }, [])
 
   // Repeat short lists so one "lap" is wider than the screen
   const lap = useMemo(() => {
@@ -208,37 +221,28 @@ export function PartnerRail() {
   if (!items.length) return null
 
   return (
-    <section
-      aria-labelledby="partners-heading"
-      className="overflow-hidden border-t border-line bg-paper py-14 sm:py-16 md:py-20"
-    >
-      <Reveal className="mx-auto flex max-w-6xl items-end justify-between gap-6 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-xl">
-          <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand">
-            Partner spotlight
-          </p>
-          <h2
-            id="partners-heading"
-            className="mt-3 font-display text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:text-3xl md:text-4xl"
-          >
-            Companies building with 12 Star Learning
-          </h2>
-        </div>
-        {!reduce ? (
-          <p className="hidden shrink-0 text-xs text-ink-muted md:block">
-            Drag to browse
-          </p>
-        ) : null}
-      </Reveal>
+    <div className={className}>
+      {header ? (
+        <Reveal className="flex items-end justify-between gap-6">
+          <div className="min-w-0">{header}</div>
+          {!reduce ? (
+            <p className="hidden shrink-0 text-xs text-ink-muted md:block">
+              Drag to browse
+            </p>
+          ) : null}
+        </Reveal>
+      ) : null}
 
       <div
         ref={viewport}
         className={cn(
-          'relative mt-10 select-none md:mt-12',
+          'relative select-none',
+          header ? 'mt-6 md:mt-8' : '',
           reduce
-            ? 'overflow-x-auto px-4 sm:px-6 lg:px-8'
+            ? 'overflow-x-auto'
             : 'cursor-grab touch-pan-y data-[dragging=true]:cursor-grabbing',
-          '[mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]',
+          '[mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]',
+          bleed,
         )}
       >
         <div
@@ -255,6 +259,52 @@ export function PartnerRail() {
             : null}
         </div>
       </div>
+    </div>
+  )
+}
+
+/** Landing page section: public spotlights, hidden when there are none. */
+export function PartnerRail() {
+  const [items, setItems] = useState<Spotlight[]>([])
+
+  useEffect(() => {
+    let alive = true
+    api<{ spotlights: Spotlight[] }>('/spotlights/public')
+      .then((d) => d.spotlights.filter((s) => s.imageUrl))
+      .catch(() => [] as Spotlight[])
+      .then((list) => {
+        if (alive) setItems(list)
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  if (!items.length) return null
+
+  return (
+    <section
+      aria-labelledby="partners-heading"
+      className="overflow-hidden border-t border-line bg-paper py-14 sm:py-16 md:py-20"
+    >
+      <SpotlightRail
+        items={items}
+        className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8"
+        bleed="-mx-4 sm:-mx-6 lg:mx-0"
+        header={
+          <div className="max-w-xl">
+            <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand">
+              Partner spotlight
+            </p>
+            <h2
+              id="partners-heading"
+              className="mt-3 font-display text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:text-3xl md:text-4xl"
+            >
+              Companies building with 12 Star Learning
+            </h2>
+          </div>
+        }
+      />
     </section>
   )
 }
