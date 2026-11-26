@@ -53,10 +53,6 @@ export function ResourceDetailPage() {
         setResource(data.resource)
         setError(null)
       } catch (err) {
-        if (err instanceof ApiError && err.status === 401) {
-          navigate('/resources/register', { replace: true })
-          return
-        }
         setError(
           err instanceof ApiError ? err.message : 'Resource not available.',
         )

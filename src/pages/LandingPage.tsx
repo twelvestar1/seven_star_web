@@ -1,10 +1,25 @@
 /**
  * Landing — mobile-first split hero, keyword copy, subtle motion.
  */
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { ArrowRightIcon } from '@phosphor-icons/react/ArrowRight'
 import { PublicShell } from '../components/layout/PublicShell'
 import { Button } from '../components/ui/Button'
+import { SurveyFlow } from './SurveyPage'
+import { SurveyBadge } from '../components/brand/SurveyBadge'
+import { Reveal } from '../components/ui/Reveal'
+import { PartnerRail } from '../components/landing/PartnerRail'
+
+function focusSurvey() {
+  const el = document.getElementById('survey-card')
+  if (!el) return
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
+  el.classList.remove('survey-pulse')
+  void el.offsetWidth
+  el.classList.add('survey-pulse')
+}
 
 const STEPS = [
   {
@@ -46,6 +61,11 @@ const AUDIENCES = [
 ] as const
 
 export function LandingPage() {
+  const { hash, key } = useLocation()
+  useEffect(() => {
+    if (hash === '#survey') requestAnimationFrame(focusSurvey)
+  }, [hash, key])
+
   return (
     <PublicShell hero>
       <main>
@@ -76,29 +96,25 @@ export function LandingPage() {
           </div>
 
           {/* Copy — same max width as header/footer */}
-          <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-5 sm:px-6 sm:pb-12 sm:pt-6 lg:grid lg:min-h-[28rem] lg:grid-cols-2 lg:items-center lg:px-8 lg:py-16 xl:min-h-[32rem] xl:py-20">
+          <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-5 sm:px-6 sm:pb-12 sm:pt-6 lg:grid lg:min-h-[28rem] lg:grid-cols-2 lg:items-center lg:gap-12 lg:px-8 lg:py-16 xl:min-h-[32rem] xl:py-20">
             <div className="w-full max-w-xl lg:max-w-md xl:max-w-lg">
-              <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand animate-[fadeRise_400ms_ease-out]">
+              <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand animate-[fadeRise_400ms_cubic-bezier(0.22,1,0.36,1)_both]">
                 Strengths → Possibilities
               </p>
 
-              <h1 className="mt-2.5 font-display text-[2.05rem] font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:mt-3 sm:text-[2.75rem] lg:text-[3rem] xl:text-[3.25rem] animate-[fadeRise_450ms_ease-out]">
+              <h1 className="mt-2.5 font-display text-[2.05rem] font-semibold leading-[1.08] tracking-[-0.03em] text-ink sm:mt-3 sm:text-[2.75rem] lg:text-[3rem] xl:text-[3.25rem] animate-[fadeRise_450ms_cubic-bezier(0.22,1,0.36,1)_both]">
                 Find your{' '}
                 <span className="text-brand">ideal future.</span>
               </h1>
 
-              <p className="mt-3.5 text-base leading-relaxed text-ink-muted sm:mt-4 sm:text-lg animate-[fadeRise_500ms_ease-out]">
+              <p className="mt-3.5 text-base leading-relaxed text-ink-muted sm:mt-4 sm:text-lg animate-[fadeRise_500ms_cubic-bezier(0.22,1,0.36,1)_both]">
                 Discover what you&apos;re naturally good at, then match to
                 educational projects from verified companies. Built for students
                 aged{' '}
                 <strong className="font-semibold text-ink">16–18</strong>.
               </p>
 
-              <div className="mt-6 flex flex-col gap-2.5 sm:mt-7 md:flex-row md:gap-3 animate-[fadeRise_550ms_ease-out]">
-                <Button to="/survey" className="w-full md:w-auto md:min-w-[11rem]">
-                  Take the survey
-                  <ArrowRightIcon size={18} weight="bold" aria-hidden="true" />
-                </Button>
+              <div className="mt-6 flex flex-col gap-2.5 sm:mt-7 md:flex-row md:gap-3 animate-[fadeRise_550ms_cubic-bezier(0.22,1,0.36,1)_both]">
                 <Button
                   variant="secondary"
                   to="/resources"
@@ -108,7 +124,7 @@ export function LandingPage() {
                 </Button>
               </div>
 
-              <ul className="mt-6 space-y-2 border-t border-line pt-5 text-sm text-ink-muted sm:mt-7 sm:space-y-2.5 animate-[fadeRise_600ms_ease-out]">
+              <ul className="mt-6 space-y-2 border-t border-line pt-5 text-sm text-ink-muted sm:mt-7 sm:space-y-2.5 animate-[fadeRise_600ms_cubic-bezier(0.22,1,0.36,1)_both]">
                 <li className="flex gap-2">
                   <span className="font-bold text-brand" aria-hidden="true">
                     ·
@@ -129,32 +145,75 @@ export function LandingPage() {
                 </li>
               </ul>
             </div>
+
+            <div className="mt-12 lg:mt-0 lg:flex lg:justify-end">
+              <div className="deck group/deck relative w-full max-w-md animate-[deckIn_800ms_cubic-bezier(0.22,1,0.36,1)]">
+                {/* Cards waiting underneath — fan out a touch on hover */}
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 translate-y-5 rotate-[4deg] scale-[0.94] rounded-[1.25rem] border border-line bg-accent-subtle transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] group-hover/deck:translate-x-3 group-hover/deck:rotate-[7deg]"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 translate-y-2.5 -rotate-[2.5deg] scale-[0.97] rounded-[1.25rem] border border-line bg-paper shadow-sm transition-transform duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)] group-hover/deck:-translate-x-2 group-hover/deck:-rotate-[4.5deg]"
+                />
+              <section
+                id="survey-card"
+                aria-label="Strengths survey"
+                className="relative w-full rounded-[1.25rem] border border-line bg-surface p-5 shadow-[0_1px_0_rgba(0,0,0,0.03),0_30px_60px_-30px_rgba(0,0,0,0.35)] sm:p-7"
+              >
+                <div className="mb-5 flex items-baseline justify-between gap-3 border-b border-line pb-4">
+                  <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand">
+                    Strengths survey
+                  </p>
+                  <p className="text-xs text-ink-muted">
+                    About two minutes. No account needed.
+                  </p>
+                </div>
+                <SurveyFlow embedded />
+              </section>
+              </div>
+            </div>
           </div>
         </section>
 
         {/* —— How it works —— */}
         <section className="bg-surface py-14 sm:py-16 md:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="max-w-2xl">
-              <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand">
-                How 12 Star Learning works
-              </p>
-              <h2 className="mt-3 font-display text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:text-3xl md:text-4xl">
-                Start with you. Grow a career portfolio.
-              </h2>
+            <div className="flex items-end justify-between gap-6">
+              <Reveal className="max-w-2xl">
+                <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand">
+                  How 12 Star Learning works
+                </p>
+                <h2 className="mt-3 font-display text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:text-3xl md:text-4xl">
+                  Start with you. Grow a career portfolio.
+                </h2>
+              </Reveal>
+              <SurveyBadge
+                onActivate={focusSurvey}
+                className="shrink-0 md:-mb-4 md:mr-4"
+              />
             </div>
 
             <ol className="mt-10 grid gap-0 border-t border-line sm:mt-12 md:mt-14 md:grid-cols-3">
               {STEPS.map((step, i) => (
-                <li
+                <Reveal
+                  as="li"
                   key={step.n}
+                  delay={i * 90}
                   className={
-                    i > 0
+                    'group relative ' +
+                    (i > 0
                       ? 'border-t border-line py-7 md:border-t-0 md:border-l md:px-8 md:py-10'
-                      : 'py-7 md:py-10 md:pr-8'
+                      : 'py-7 md:py-10 md:pr-8')
                   }
                 >
-                  <p className="font-display text-sm font-semibold text-brand">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -top-px left-0 h-0.5 w-0 bg-brand transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:w-full md:left-[inherit]"
+                  />
+                  <p className="font-display text-sm font-semibold text-brand transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-hover:-translate-y-0.5">
+
                     {step.n}
                   </p>
                   <h3 className="mt-2 text-lg font-semibold tracking-tight text-ink sm:mt-3 sm:text-xl">
@@ -163,22 +222,24 @@ export function LandingPage() {
                   <p className="mt-2 text-[0.95rem] leading-relaxed text-ink-muted sm:mt-3">
                     {step.body}
                   </p>
-                </li>
+                </Reveal>
               ))}
             </ol>
 
             <div className="mt-6 md:mt-8">
-              <Button to="/survey" className="w-full sm:w-auto">
+              <Button type="button" onClick={focusSurvey} className="w-full sm:w-auto">
                 Start your strengths profile
               </Button>
             </div>
           </div>
         </section>
 
+        <PartnerRail />
+
         {/* —— Roles —— */}
         <section className="border-t border-line bg-paper py-14 sm:py-16 md:py-24">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-end md:justify-between">
+            <Reveal className="flex flex-col gap-3 sm:gap-4 md:flex-row md:items-end md:justify-between">
               <div className="max-w-xl">
                 <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand">
                   Who it&apos;s for
@@ -191,13 +252,15 @@ export function LandingPage() {
                 Students explore. Parents approve. Companies post educational
                 projects and review real work.
               </p>
-            </div>
+            </Reveal>
 
             <div className="mt-10 grid gap-3 sm:mt-12 sm:gap-4 md:grid-cols-3 md:gap-px md:overflow-hidden md:rounded-2xl md:border md:border-line md:bg-line">
-              {AUDIENCES.map((item) => (
-                <article
+              {AUDIENCES.map((item, i) => (
+                <Reveal
+                  as="article"
                   key={item.title}
-                  className="flex flex-col rounded-2xl border border-line bg-surface p-6 sm:p-7 md:rounded-none md:border-0 md:p-8"
+                  delay={i * 90}
+                  className="group/aud flex flex-col rounded-2xl border border-line bg-surface p-6 sm:p-7 md:rounded-none md:border-0 md:p-8 hover:bg-paper [transition-property:opacity,transform,background-color]"
                 >
                   <h3 className="font-display text-lg font-semibold text-ink sm:text-xl">
                     {item.title}
@@ -207,12 +270,22 @@ export function LandingPage() {
                   </p>
                   <Link
                     to={item.to}
+                    onClick={(e) => {
+                      if (item.to !== '/survey') return
+                      e.preventDefault()
+                      focusSurvey()
+                    }}
                     className="mt-6 inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand underline-offset-4 transition-colors hover:underline sm:mt-8"
                   >
                     {item.cta}
-                    <ArrowRightIcon size={16} weight="bold" aria-hidden="true" />
+                    <ArrowRightIcon
+                      size={16}
+                      weight="bold"
+                      aria-hidden="true"
+                      className="transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/aud:translate-x-1"
+                    />
                   </Link>
-                </article>
+                </Reveal>
               ))}
             </div>
           </div>
@@ -221,7 +294,7 @@ export function LandingPage() {
         {/* —— Closing CTA (dark) —— */}
         <section className="border-t border-line bg-ink py-14 text-white sm:py-16 md:py-20">
           <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
-            <div className="max-w-xl">
+            <Reveal className="max-w-xl">
               <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-white/55">
                 Career discovery for ages 16–18
               </p>
@@ -232,9 +305,9 @@ export function LandingPage() {
                 Private by default. Parent-approved when it matters. Educational
                 projects that build a real career portfolio.
               </p>
-            </div>
-            <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <Button variant="inverse" to="/survey" className="w-full sm:w-auto">
+            </Reveal>
+            <Reveal delay={120} className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+              <Button variant="inverse" type="button" onClick={focusSurvey} className="w-full sm:w-auto">
                 Take the survey
               </Button>
               <Button
@@ -244,7 +317,7 @@ export function LandingPage() {
               >
                 Privacy basics
               </Button>
-            </div>
+            </Reveal>
           </div>
         </section>
       </main>

@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -416,7 +416,6 @@ function ResourceCard({ resource }: { resource: Resource }) {
 }
 
 export function ResourcesDashboardPage() {
-  const navigate = useNavigate()
   const { user } = useAuth()
   const [resources, setResources] = useState<Resource[]>([])
   const [mentors, setMentors] = useState<Mentor[]>([])
@@ -437,11 +436,6 @@ export function ResourcesDashboardPage() {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const session = await api<{ registered: boolean }>('/resources/session')
-      if (!session.registered) {
-        navigate('/resources/register', { replace: true })
-        return
-      }
       const [res, ment] = await Promise.all([
         api<{ resources: Resource[]; premium: boolean }>('/resources'),
         api<{ mentors: Mentor[]; fields: string[] }>('/mentors'),
@@ -452,10 +446,6 @@ export function ResourcesDashboardPage() {
       setFields(ment.fields)
       setError(null)
     } catch (err) {
-      if (err instanceof ApiError && err.status === 401) {
-        navigate('/resources/register', { replace: true })
-        return
-      }
       setError(
         err instanceof ApiError
           ? err.message
@@ -464,7 +454,7 @@ export function ResourcesDashboardPage() {
     } finally {
       setLoading(false)
     }
-  }, [navigate])
+  }, [])
 
   useEffect(() => {
     void load()
