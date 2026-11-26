@@ -41,7 +41,7 @@ const STEPS = [
 
 const AUDIENCES = [
   {
-    title: 'Students 16–18',
+    title: 'Students 14–21',
     body: 'Explore strengths, complete real educational projects, and grow a portfolio employers can trust.',
     to: '/survey',
     cta: 'Take the strengths survey',
@@ -111,7 +111,7 @@ export function LandingPage() {
                 Discover what you&apos;re naturally good at, then match to
                 educational projects from verified companies. Built for students
                 aged{' '}
-                <strong className="font-semibold text-ink">16–18</strong>.
+                <strong className="font-semibold text-ink">14–21</strong>.
               </p>
 
               <div className="mt-6 flex flex-col gap-2.5 sm:mt-7 md:flex-row md:gap-3 animate-[fadeRise_550ms_cubic-bezier(0.22,1,0.36,1)_both]">
@@ -296,7 +296,7 @@ export function LandingPage() {
           <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
             <Reveal className="max-w-xl">
               <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-white/55">
-                Career discovery for ages 16–18
+                Career discovery for ages 14–21
               </p>
               <h2 className="mt-3 font-display text-[1.75rem] font-semibold tracking-[-0.03em] sm:text-3xl md:text-4xl">
                 Your next step starts with a strengths survey.

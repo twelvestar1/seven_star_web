@@ -58,7 +58,7 @@ export function SiteFooter({
           <BrandLogo link={false} />
           <p className="mt-2 max-w-sm text-sm leading-relaxed text-ink-muted">
             {APP_CONFIG.tagline} — career discovery through educational projects
-            for students aged 16–18.
+            for students aged 14–21.
           </p>
         </div>
 

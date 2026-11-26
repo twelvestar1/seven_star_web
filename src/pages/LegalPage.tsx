@@ -7,7 +7,7 @@ export function AboutPage() {
       <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
         <PageHeader
           title="About 12 Star Learning"
-          description="Career discovery for ages 16–18 — strengths first, then real educational projects."
+          description="Career discovery for ages 14–21 — strengths first, then real educational projects."
         />
         <div className="mt-8 space-y-4 text-base leading-relaxed text-ink-muted">
           <p>
@@ -44,7 +44,7 @@ export function PrivacyPage() {
         <div className="prose-like mt-8 space-y-4 text-base text-ink-muted">
           <p>
             12 Star Learning explains here how personal data is collected, used, and
-            shared for students aged 16–18, parents, and companies. Final
+            shared for students aged 14–21, parents, and companies. Final
             wording will be supplied by the client.
           </p>
           <p>

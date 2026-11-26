@@ -43,7 +43,7 @@ const ROLES: {
   {
     id: 'student',
     label: 'Student',
-    hint: 'Ages 16–18 discovering careers',
+    hint: 'Ages 14–21 discovering careers',
     Icon: StudentIcon,
   },
   {
@@ -313,7 +313,7 @@ function RegisterForm() {
               name="dateOfBirth"
               required
               tip="Self-declared age. Under-18 students need a parent email."
-              description="Must be aged 16–18 for the MVP audience."
+              description="Must be aged 14–21 for the MVP audience."
               disallowPast={false}
               max={todayIsoDate()}
               error={fieldErrors.dateOfBirth}
