@@ -316,6 +316,7 @@ function RegisterForm() {
               description="Must be aged 14–21 for the MVP audience."
               disallowPast={false}
               max={todayIsoDate()}
+              initialMonth={`${Number(todayIsoDate().slice(0, 4)) - 16}-01-01`}
               error={fieldErrors.dateOfBirth}
               onChange={() => clearField('dateOfBirth')}
             />
