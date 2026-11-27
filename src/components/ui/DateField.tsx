@@ -7,7 +7,9 @@ import { FormField } from './FormField'
 
 function toDate(iso: string | undefined): Date | undefined {
   if (!iso) return undefined
-  const [y, m, d] = iso.split('-').map(Number)
+  const parts = iso.split('-').map(Number)
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return undefined
+  const [y, m, d] = parts
   return new Date(y, m - 1, d)
 }
 
@@ -28,6 +30,7 @@ type Props = {
   label: string
   name: string
   value?: string
+  defaultValue?: string
   tip?: string
   description?: string
   error?: string
@@ -43,6 +46,7 @@ export function DateField({
   label,
   name,
   value,
+  defaultValue,
   tip,
   description,
   error,
@@ -55,21 +59,37 @@ export function DateField({
 }: Props) {
   const id = useId()
   const [open, setOpen] = useState(false)
+  const [internalValue, setInternalValue] = useState(defaultValue ?? '')
   const containerRef = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
+  const isControlled = value !== undefined
+  const currentValue = isControlled ? value : internalValue
+
   const minDate = toDate(min ?? (disallowPast ? todayIsoDate() : undefined))
   const maxDate = toDate(max)
-  const selected = toDate(value)
+  const selected = toDate(currentValue)
+
+  const now = new Date()
+  const startMonth = minDate ?? new Date(now.getFullYear() - 100, 0)
+  const endMonth = maxDate ?? new Date(now.getFullYear() + 10, 11)
+
+  const updateValue = useCallback(
+    (next: string) => {
+      if (!isControlled) setInternalValue(next)
+      onChange?.({ target: { name, value: next } })
+    },
+    [isControlled, name, onChange],
+  )
 
   const handleSelect = useCallback(
     (day: Date | undefined) => {
       if (!day) return
-      onChange?.({ target: { name, value: toIso(day) } })
+      updateValue(toIso(day))
       setOpen(false)
       requestAnimationFrame(() => triggerRef.current?.focus())
     },
-    [name, onChange],
+    [updateValue],
   )
 
   useEffect(() => {
@@ -106,34 +126,46 @@ export function DateField({
       required={required}
       error={error}
     >
-      <input type="hidden" name={name} value={value ?? ''} />
+      <input type="hidden" name={name} value={currentValue} />
       <div ref={containerRef} className={cn('relative', className)}>
-        <button
-          ref={triggerRef}
-          id={id}
-          type="button"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          aria-invalid={error ? true : undefined}
-          onClick={() => setOpen((o) => !o)}
-          className={cn(
-            'flex min-h-11 w-full items-center gap-2 rounded-md border bg-surface py-2 pr-3 pl-3 text-left text-base transition-[border-color,box-shadow] duration-200',
-            error
-              ? 'border-danger'
-              : 'border-line focus-visible:border-brand/40 focus-visible:shadow-[0_0_0_3px_rgba(98,38,176,0.12)]',
-          )}
-        >
-          <CalendarBlankIcon
-            className="h-5 w-5 shrink-0 text-brand/70"
-            weight="duotone"
-            aria-hidden
-          />
-          {value ? (
-            <span className="text-ink">{formatDisplay(value)}</span>
-          ) : (
-            <span className="text-ink-subtle">Pick a date</span>
-          )}
-        </button>
+        <div className="relative flex items-center">
+          <button
+            ref={triggerRef}
+            id={id}
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-invalid={error ? true : undefined}
+            onClick={() => setOpen((o) => !o)}
+            className={cn(
+              'flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-md border bg-surface py-2 pr-3 pl-3 text-left text-base transition-[border-color,box-shadow] duration-200',
+              !required && currentValue ? 'pr-16' : 'pr-3',
+              error
+                ? 'border-danger'
+                : 'border-line focus-visible:border-brand/40 focus-visible:shadow-[0_0_0_3px_rgba(98,38,176,0.12)]',
+            )}
+          >
+            <CalendarBlankIcon
+              className="h-5 w-5 shrink-0 text-brand/70"
+              weight="duotone"
+              aria-hidden
+            />
+            {currentValue ? (
+              <span className="text-ink">{formatDisplay(currentValue)}</span>
+            ) : (
+              <span className="text-ink-subtle">Pick a date</span>
+            )}
+          </button>
+          {!required && currentValue ? (
+            <button
+              type="button"
+              onClick={() => updateValue('')}
+              className="absolute right-2 rounded px-2 py-1 text-xs font-medium text-ink-muted transition-colors hover:bg-accent-subtle hover:text-brand"
+            >
+              Clear
+            </button>
+          ) : null}
+        </div>
 
         {open ? (
           <div
@@ -143,9 +175,12 @@ export function DateField({
           >
             <DayPicker
               mode="single"
+              captionLayout="dropdown"
+              startMonth={startMonth}
+              endMonth={endMonth}
               selected={selected}
               onSelect={handleSelect}
-              defaultMonth={selected ?? minDate ?? new Date()}
+              defaultMonth={selected ?? minDate ?? maxDate ?? now}
               disabled={disabled}
               showOutsideDays
               fixedWeeks
@@ -159,15 +194,19 @@ export function DateField({
               }}
               classNames={{
                 months: 'relative',
-                month_caption: 'flex justify-center items-center h-10',
-                caption_label: 'text-sm font-semibold text-ink',
-                nav: 'absolute inset-x-0 top-0 flex items-center justify-between h-10',
+                month_caption: 'flex justify-center items-center h-10 px-9',
+                caption_label: 'sr-only',
+                dropdowns: 'flex items-center gap-1.5',
+                dropdown_root: 'relative inline-flex items-center',
+                dropdown:
+                  'cursor-pointer rounded-md border border-line bg-surface px-2 py-1 text-sm font-semibold text-ink focus-visible:border-brand/40 focus-visible:outline-none',
+                nav: 'pointer-events-none absolute inset-x-0 top-0 flex h-10 items-center justify-between',
                 button_previous: cn(
-                  'inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-muted',
+                  'pointer-events-auto inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-ink-muted',
                   'hover:bg-accent-subtle hover:text-brand transition-colors',
                 ),
                 button_next: cn(
-                  'inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-muted',
+                  'pointer-events-auto inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-ink-muted',
                   'hover:bg-accent-subtle hover:text-brand transition-colors',
                 ),
                 weekdays: 'flex',
@@ -175,7 +214,7 @@ export function DateField({
                 week: 'flex',
                 day: 'p-0',
                 day_button: cn(
-                  'inline-flex h-9 w-9 items-center justify-center rounded-md text-sm transition-colors',
+                  'inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md text-sm transition-colors',
                   'hover:bg-accent-subtle hover:text-brand',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
                 ),
