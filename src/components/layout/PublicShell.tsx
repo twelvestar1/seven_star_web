@@ -16,7 +16,9 @@ import { roleHome, roleProfilePath } from '../../lib/roles'
 import { hasStoredAuthTokens } from '../../lib/sessionToken'
 import { BrandLogo } from '../brand/BrandLogo'
 import { Button } from '../ui/Button'
+import { PremiumBadge } from '../ui/PremiumBadge'
 import { CookieBanner } from './CookieBanner'
+import { NotificationBell } from './NotificationBell'
 import { SiteFooter } from './SiteFooter'
 import {
   DrawerNavLink,
@@ -147,12 +149,15 @@ export function PublicShell({
                       Admin console
                     </a>
                   ) : (
-                    <Button
-                      to={dashboardPath}
-                      className="min-h-10 px-4 text-sm"
-                    >
-                      Dashboard
-                    </Button>
+                    <>
+                      <Button
+                        to={dashboardPath}
+                        className="min-h-10 px-4 text-sm"
+                      >
+                        Dashboard
+                      </Button>
+                      <NotificationBell />
+                    </>
                   )}
 
                   <div className="relative" ref={accountRef}>
@@ -170,8 +175,9 @@ export function PublicShell({
                       >
                         {initial}
                       </span>
-                      <span className="max-w-[8rem] truncate text-sm font-medium text-ink">
-                        {user.username}
+                      <span className="flex max-w-[8rem] items-center gap-1 text-sm font-medium text-ink">
+                        <span className="truncate">{user.username}</span>
+                        {user.isPremium ? <PremiumBadge size="xs" /> : null}
                       </span>
                       <CaretDownIcon
                         className={cn(
@@ -231,7 +237,7 @@ export function PublicShell({
               )}
             </div>
 
-            <div className="md:hidden">
+            <div className="lg:hidden">
               <HamburgerButton
                 open={menuOpen}
                 onClick={() => setMenuOpen((v) => !v)}

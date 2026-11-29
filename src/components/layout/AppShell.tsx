@@ -119,13 +119,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           className="pointer-events-none absolute inset-0 z-0 bg-surface/90 backdrop-blur-md"
         />
         <div className="relative z-10 mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:h-16 sm:px-6 lg:px-8">
-          <BrandLogo
-            link={false}
-            className="shrink-0"
-            imgClassName="h-8 w-8 sm:h-9 sm:w-9"
-          />
-          <Link to={home} className="sr-only">
-            {APP_CONFIG.name} home
+          <Link to={home} className="shrink-0">
+            <BrandLogo
+              link={false}
+              className="shrink-0"
+              imgClassName="h-8 w-8 sm:h-9 sm:w-9"
+            />
+            <span className="sr-only">{APP_CONFIG.name} home</span>
           </Link>
 
           <span className="hidden rounded-md border border-line bg-accent-subtle px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-brand sm:inline-flex">
@@ -134,7 +134,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <nav
             aria-label="Primary"
-            className="ml-auto hidden items-center gap-1 md:flex"
+            className="ml-auto hidden items-center gap-1 lg:flex"
           >
             {nav.map((item) => (
               <NavLink
@@ -155,8 +155,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-1 md:ml-0">
-            <div className="border-l border-line pl-3 md:ml-4 md:pl-4">
+          <div className="ml-auto flex items-center gap-2 lg:ml-0">
+            <div className="lg:border-l lg:border-line lg:pl-4">
               <NotificationBell />
             </div>
 
@@ -217,7 +217,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ) : null}
           </div>
 
-            <div className="md:hidden">
+            <div className="lg:hidden">
               <HamburgerButton
                 open={menuOpen}
                 onClick={() => setMenuOpen((v) => !v)}
