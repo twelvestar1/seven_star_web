@@ -31,6 +31,8 @@ type Props = {
   name: string
   value?: string
   defaultValue?: string
+  /** Month the calendar opens on when nothing is selected (ISO date). */
+  initialMonth?: string
   tip?: string
   description?: string
   error?: string
@@ -47,6 +49,7 @@ export function DateField({
   name,
   value,
   defaultValue,
+  initialMonth,
   tip,
   description,
   error,
@@ -180,7 +183,7 @@ export function DateField({
               endMonth={endMonth}
               selected={selected}
               onSelect={handleSelect}
-              defaultMonth={selected ?? minDate ?? maxDate ?? now}
+              defaultMonth={selected ?? toDate(initialMonth) ?? minDate ?? maxDate ?? now}
               disabled={disabled}
               showOutsideDays
               fixedWeeks

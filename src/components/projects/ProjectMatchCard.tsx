@@ -114,9 +114,13 @@ export function ProjectMatchCard({
         ) : null}
 
         <div className="mt-auto pt-6">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
+          <div className="flex flex-col gap-2">
             {primaryAction.to ? (
-              <Button to={primaryAction.to} loading={primaryAction.loading}>
+              <Button
+                to={primaryAction.to}
+                loading={primaryAction.loading}
+                className="w-full whitespace-nowrap"
+              >
                 {primaryAction.label}
               </Button>
             ) : (
@@ -124,16 +128,21 @@ export function ProjectMatchCard({
                 type="button"
                 loading={primaryAction.loading}
                 onClick={primaryAction.onClick}
+                className="w-full whitespace-nowrap"
               >
                 {primaryAction.label}
               </Button>
             )}
-            <Button variant="secondary" to={detailTo}>
+            <Button
+              variant="secondary"
+              to={detailTo}
+              className="w-full whitespace-nowrap"
+            >
               View details
             </Button>
           </div>
           {footer ? (
-            <p className="mt-3 text-center text-sm text-ink-muted sm:text-left">
+            <p className="mt-3 text-center text-sm text-ink-muted">
               {footer}
             </p>
           ) : null}
