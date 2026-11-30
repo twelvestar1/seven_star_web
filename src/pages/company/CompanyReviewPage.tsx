@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
+import { Chip } from '../../components/ui/Chip'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Select } from '../../components/ui/Select'
 import { Textarea } from '../../components/ui/Textarea'
@@ -28,10 +29,15 @@ type Submission = {
   link: string | null
   files?: SubmissionFile[]
   submittedAt: string
+  participationId: string
   projectId: string
   projectTitle: string
   studentUsername: string
   studentDisplayName: string
+  isPaid?: boolean
+  compensationAmount?: number | null
+  currency?: string | null
+  paymentStatus?: string | null
   review: {
     id: string
     rating: number
@@ -52,6 +58,7 @@ export function CompanyReviewPage() {
   const [improvement, setImprovement] = useState('')
   const [praise2, setPraise2] = useState('')
   const [saving, setSaving] = useState(false)
+  const [marking, setMarking] = useState(false)
 
   const load = useCallback(async () => {
     if (!submissionId) return
@@ -131,6 +138,26 @@ export function CompanyReviewPage() {
     } finally {
       setSaving(false)
     }
+  }
+
+  async function markPaid() {
+    if (!submission?.participationId) return
+    setMarking(true)
+    try {
+      await api(`/company/participations/${submission.participationId}/mark-paid`, { method: 'POST' })
+      toast.success('Payment marked as sent. The student will confirm receipt.')
+      await load()
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : 'Could not mark as paid.')
+    } finally {
+      setMarking(false)
+    }
+  }
+
+  function currencySymbol(cur: string | null | undefined) {
+    if (cur === 'EUR') return '€'
+    if (cur === 'USD') return '$'
+    return '£'
   }
 
   return (
@@ -267,6 +294,31 @@ export function CompanyReviewPage() {
               {saving ? 'Saving…' : 'Submit review'}
             </Button>
           </form>
+
+          {submission?.isPaid && submission.review ? (
+            <section className="mt-8 max-w-3xl rounded-lg border border-line bg-surface p-4 md:p-6 space-y-3">
+              <h2 className="text-lg font-semibold text-ink">Payment</h2>
+              <p className="text-sm text-ink-muted">
+                {currencySymbol(submission.currency)}{submission.compensationAmount} · {submission.currency ?? 'GBP'}
+              </p>
+              {submission.paymentStatus === 'pending' ? (
+                <div>
+                  <p className="text-sm text-ink-muted mb-3">
+                    Once you have sent payment to the student outside 12 Star, mark it as sent here.
+                  </p>
+                  <Button type="button" onClick={markPaid} disabled={marking}>
+                    {marking ? 'Marking…' : 'Mark as paid'}
+                  </Button>
+                </div>
+              ) : submission.paymentStatus === 'marked_paid' ? (
+                <Alert variant="info" title="Awaiting confirmation">
+                  Waiting for the student to confirm they received the payment.
+                </Alert>
+              ) : submission.paymentStatus === 'confirmed' ? (
+                <Chip tone="success">Payment confirmed</Chip>
+              ) : null}
+            </section>
+          ) : null}
         </>
       )}
     </AppShell>

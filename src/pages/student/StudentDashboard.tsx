@@ -6,6 +6,7 @@ import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { Spinner } from '../../components/ui/Spinner'
 import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import {
@@ -55,12 +56,21 @@ type Dashboard = {
     field: string
     companyName: string
   }>
+  earnings?: {
+    totalEarned: number
+    totalPending: number
+    awaitingConfirmation: number
+  }
   participations: Array<{
     id: string
     status: string
+    payment_status: string | null
     project_id: string
     title: string
     field: string
+    is_paid: boolean
+    compensation_amount: number | null
+    currency: string | null
     company_name: string
     updated_at: string
   }>
@@ -109,11 +119,36 @@ function labelForStatus(status: string): string {
 }
 
 
+function currencySymbol(cur: string | null) {
+  if (cur === 'EUR') return '€'
+  if (cur === 'USD') return '$'
+  return '£'
+}
+
+function paymentLabel(ps: string | null): string {
+  switch (ps) {
+    case 'pending': return 'Payment pending'
+    case 'marked_paid': return 'Confirm payment'
+    case 'confirmed': return 'Paid'
+    default: return ''
+  }
+}
+
+function paymentTone(ps: string | null): 'waiting' | 'active' | 'success' | 'neutral' {
+  switch (ps) {
+    case 'pending': return 'waiting'
+    case 'marked_paid': return 'active'
+    case 'confirmed': return 'success'
+    default: return 'neutral'
+  }
+}
+
 export function StudentDashboard() {
   const { user } = useAuth()
   const [data, setData] = useState<Dashboard | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [confirming, setConfirming] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -158,9 +193,13 @@ export function StudentDashboard() {
         participations: DUMMY_PARTICIPATIONS.map((p) => ({
           id: p.id,
           status: p.status,
+          payment_status: null,
           project_id: p.projectId,
           title: p.title,
           field: '',
+          is_paid: false,
+          compensation_amount: null,
+          currency: null,
           company_name: p.company,
           updated_at: '',
         })),
@@ -182,11 +221,24 @@ export function StudentDashboard() {
     }
   }, [])
 
+  const confirmPayment = useCallback(async (participationId: string) => {
+    setConfirming(participationId)
+    try {
+      await api(`/participations/${participationId}/confirm-payment`, { method: 'POST' })
+      await load()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not confirm payment.')
+    } finally {
+      setConfirming(null)
+    }
+  }, [load])
+
   useEffect(() => {
     void load()
   }, [load])
 
   const nextUp = data?.participations[0]
+  const earnings = data?.earnings
   const hasProjects = Boolean(data?.participations.length)
   const suggestions = USE_DUMMY_DATA ? DUMMY_SUGGESTIONS : []
   const greetName = data?.displayName?.trim() || user?.username || null
@@ -279,6 +331,26 @@ export function StudentDashboard() {
                 </>
               )}
             </Alert>
+          ) : null}
+
+          {earnings && (earnings.totalEarned > 0 || earnings.totalPending > 0) ? (
+            <section className="grid gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-line bg-surface p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Received</p>
+                <p className="mt-1 text-2xl font-bold text-green-600">£{earnings.totalEarned.toFixed(2)}</p>
+              </div>
+              <div className="rounded-xl border border-line bg-surface p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Pending</p>
+                <p className="mt-1 text-2xl font-bold text-amber-600">£{earnings.totalPending.toFixed(2)}</p>
+              </div>
+              <div className="rounded-xl border border-line bg-surface p-4">
+                <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">To confirm</p>
+                <p className="mt-1 text-2xl font-bold text-ink">{earnings.awaitingConfirmation}</p>
+                {earnings.awaitingConfirmation > 0 ? (
+                  <p className="mt-1 text-xs text-brand font-medium">Action needed</p>
+                ) : null}
+              </div>
+            </section>
           ) : null}
 
           {spotlights.length > 0 ? (
@@ -453,23 +525,38 @@ export function StudentDashboard() {
               <ul className="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                 {data!.participations.map((p) => (
                   <li key={p.id}>
-                    <Link
-                      to={`/student/projects/${p.project_id}`}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent-subtle/50"
-                    >
-                      <div className="min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent-subtle/50">
+                      <Link to={`/student/projects/${p.project_id}`} className="min-w-0 flex-1">
                         <p className="truncate font-medium text-ink">
                           {p.title}
                         </p>
                         <p className="mt-0.5 truncate text-xs text-ink-muted">
                           {p.company_name}
                           {p.field ? ` · ${p.field}` : ''}
+                          {p.is_paid && p.compensation_amount ? ` · ${currencySymbol(p.currency)}${p.compensation_amount}` : ''}
                         </p>
+                      </Link>
+                      <div className="flex items-center gap-2">
+                        <Chip tone={toneForStatus(p.status)}>
+                          {labelForStatus(p.status)}
+                        </Chip>
+                        {p.payment_status === 'marked_paid' ? (
+                          <button
+                            type="button"
+                            onClick={() => confirmPayment(p.id)}
+                            disabled={confirming === p.id}
+                            className="inline-flex items-center gap-1.5 rounded-md bg-brand px-3 py-1 text-xs font-semibold text-white transition hover:bg-brand/90 disabled:opacity-50"
+                          >
+                            {confirming === p.id ? <Spinner className="h-3 w-3" /> : null}
+                            Confirm received
+                          </button>
+                        ) : p.payment_status ? (
+                          <Chip tone={paymentTone(p.payment_status)}>
+                            {paymentLabel(p.payment_status)}
+                          </Chip>
+                        ) : null}
                       </div>
-                      <Chip tone={toneForStatus(p.status)}>
-                        {labelForStatus(p.status)}
-                      </Chip>
-                    </Link>
+                    </div>
                   </li>
                 ))}
               </ul>
