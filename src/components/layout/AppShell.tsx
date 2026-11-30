@@ -134,21 +134,33 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [headerAccountOpen, setHeaderAccountOpen] = useState(false)
   const accountRef = useRef<HTMLDivElement>(null)
+  const headerAccountRef = useRef<HTMLDivElement>(null)
   const drawerId = useId()
   const accountMenuId = useId()
+  const headerAccountMenuId = useId()
   const closeMenu = useCallback(() => setMenuOpen(false), [])
   const { ask, dialog: confirmDialog } = useConfirmDialog()
 
   useEffect(() => {
-    if (!accountOpen) return
+    if (!accountOpen && !headerAccountOpen) return
     function onPointerDown(e: MouseEvent) {
       if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
         setAccountOpen(false)
       }
+      if (
+        headerAccountRef.current &&
+        !headerAccountRef.current.contains(e.target as Node)
+      ) {
+        setHeaderAccountOpen(false)
+      }
     }
     function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setAccountOpen(false)
+      if (e.key === 'Escape') {
+        setAccountOpen(false)
+        setHeaderAccountOpen(false)
+      }
     }
     document.addEventListener('mousedown', onPointerDown)
     document.addEventListener('keydown', onKey)
@@ -156,7 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       document.removeEventListener('mousedown', onPointerDown)
       document.removeEventListener('keydown', onKey)
     }
-  }, [accountOpen])
+  }, [accountOpen, headerAccountOpen])
 
   if (!user) {
     return <>{children}</>
@@ -169,6 +181,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   function requestLogout() {
     setAccountOpen(false)
+    setHeaderAccountOpen(false)
     ask({
       title: 'Log out?',
       description: 'You will need to sign in again to access your account.',
@@ -280,6 +293,59 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Link>
             <div className="ml-auto flex items-center gap-2">
               <NotificationBell />
+
+              <div ref={headerAccountRef} className="relative">
+                <button
+                  type="button"
+                  aria-expanded={headerAccountOpen}
+                  aria-haspopup="menu"
+                  aria-controls={headerAccountMenuId}
+                  onClick={() => setHeaderAccountOpen((v) => !v)}
+                  className={cn(
+                    'inline-flex min-h-10 items-center gap-2 rounded-lg px-1.5 py-1 transition-colors',
+                    'hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
+                    headerAccountOpen && 'bg-paper',
+                  )}
+                >
+                  <Avatar initial={initial} />
+                  <div className="hidden max-w-[9rem] text-left sm:block">
+                    <p className="flex items-center gap-1 text-sm font-semibold leading-tight text-ink">
+                      <span className="truncate">{user.username}</span>
+                      {user.isPremium ? <PremiumBadge size="xs" /> : null}
+                    </p>
+                    <p className="truncate text-xs leading-tight text-ink-muted">
+                      {roleLabel(user.role)}
+                    </p>
+                  </div>
+                </button>
+
+                {headerAccountOpen ? (
+                  <div
+                    id={headerAccountMenuId}
+                    role="menu"
+                    className="absolute right-0 mt-2 w-48 overflow-hidden rounded-lg border border-line bg-surface py-1 shadow-[0_12px_32px_rgba(33,20,58,0.14)] animate-[fadeRise_160ms_cubic-bezier(0.22,1,0.36,1)]"
+                  >
+                    <Link
+                      role="menuitem"
+                      to={profilePath}
+                      onClick={() => setHeaderAccountOpen(false)}
+                      className="flex items-center gap-2.5 px-3 py-2.5 text-sm font-medium text-ink hover:bg-accent-subtle hover:text-brand"
+                    >
+                      <UserCircleIcon className="h-4.5 w-4.5" aria-hidden="true" />
+                      View profile
+                    </Link>
+                    <button
+                      role="menuitem"
+                      type="button"
+                      onClick={requestLogout}
+                      className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-sm font-semibold text-danger hover:bg-danger-subtle"
+                    >
+                      <SignOutIcon className="h-4.5 w-4.5" aria-hidden="true" />
+                      Log out
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             </div>
           </div>
         </header>
