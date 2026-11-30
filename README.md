@@ -28,3 +28,5 @@ src/
   features/       # role/feature screens
   pages/          # route-level pages
 ```
+
+<!-- Force Update -->
