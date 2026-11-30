@@ -22,6 +22,9 @@ type Dashboard = {
     projects: number
     published: number
     submissionsWaiting: number
+    paymentsDue?: number
+    paymentsAwaitingConfirmation?: number
+    paymentsSettled?: number
   }
   projects: Array<{
     id: string
@@ -154,6 +157,14 @@ export function CompanyDashboard() {
                   {data.stats.submissionsWaiting}
                 </span>
               </li>
+              {data.stats.paymentsDue ? (
+                <li className="rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5">
+                  <span className="text-amber-700">Payments due </span>
+                  <span className="font-semibold text-amber-800">
+                    {data.stats.paymentsDue}
+                  </span>
+                </li>
+              ) : null}
             </ul>
           </div>
 

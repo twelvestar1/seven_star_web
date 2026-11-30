@@ -18,6 +18,10 @@ type SubmissionRow = {
   display_name: string
   review_id: string | null
   rating: number | null
+  payment_status: string | null
+  is_paid: boolean
+  compensation_amount: number | null
+  currency: string | null
 }
 
 export function CompanyProjectSubmissionsPage() {
@@ -87,9 +91,16 @@ export function CompanyProjectSubmissionsPage() {
                 }
                 href={`/company/reviews/${s.submission_id}`}
                 meta={
-                  <Chip tone={s.review_id ? 'success' : 'active'}>
-                    {s.review_id ? 'Reviewed' : 'Needs review'}
-                  </Chip>
+                  <div className="flex items-center gap-2">
+                    <Chip tone={s.review_id ? 'success' : 'active'}>
+                      {s.review_id ? 'Reviewed' : 'Needs review'}
+                    </Chip>
+                    {s.is_paid && s.payment_status ? (
+                      <Chip tone={s.payment_status === 'confirmed' ? 'success' : s.payment_status === 'pending' ? 'waiting' : 'active'}>
+                        {s.payment_status === 'pending' ? 'Payment due' : s.payment_status === 'marked_paid' ? 'Awaiting confirmation' : 'Settled'}
+                      </Chip>
+                    ) : null}
+                  </div>
                 }
               />
             </li>
