@@ -16,6 +16,7 @@ import {
   DUMMY_SUGGESTIONS,
 } from '../../data/dummy'
 import { useAuth } from '../../lib/auth'
+import { useSpotlights } from '../../hooks/useSpotlights'
 import { PremiumBadge } from '../../components/ui/PremiumBadge'
 
 type Spotlight = {
@@ -249,7 +250,8 @@ export function StudentDashboard() {
     (!parent.linked ||
       parent.pendingInvites > 0 ||
       parent.awaitingParentProjects > 0)
-  const spotlights = data?.spotlights ?? []
+  const publicSpotlights = useSpotlights()
+  const spotlights = (data?.spotlights?.length ? data.spotlights : publicSpotlights)
   const resources = data?.resources ?? []
   const suggested = data?.suggestedProjects ?? []
 

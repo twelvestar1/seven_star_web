@@ -14,6 +14,8 @@ import { ApiError, api } from '../../lib/api'
 import { DUMMY_PARENT_CHILDREN, DUMMY_PARENT_REQUESTS } from '../../data/dummy'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { useAuth } from '../../lib/auth'
+import { SpotlightRail } from '../../components/landing/PartnerRail'
+import { useSpotlights } from '../../hooks/useSpotlights'
 
 type PendingInvite = {
   id: string
@@ -56,6 +58,7 @@ export function ParentDashboard() {
   const [flash, setFlash] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const { ask, dialog: confirmDialog } = useConfirmDialog()
+  const spotlights = useSpotlights()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -374,6 +377,17 @@ export function ParentDashboard() {
         </section>
       </div>
       )}
+      {spotlights.length > 0 ? (
+        <SpotlightRail
+          items={spotlights}
+          className="mt-10"
+          header={
+            <h2 className="text-lg font-semibold text-ink">
+              Spotlight
+            </h2>
+          }
+        />
+      ) : null}
       {confirmDialog}
     </AppShell>
   )

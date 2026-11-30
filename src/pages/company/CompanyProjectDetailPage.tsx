@@ -1,17 +1,23 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
 import {
   ArrowLeftIcon,
   CalendarDotsIcon,
   ClipboardTextIcon,
+  FloppyDiskIcon,
+  PencilSimpleIcon,
   TagIcon,
   UsersThreeIcon,
+  XIcon,
 } from '@phosphor-icons/react'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
+import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { Textarea } from '../../components/ui/Textarea'
+import { toast } from '../../components/ui/Toast'
 import { DetailSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 
@@ -42,11 +48,20 @@ function parseLabels(labels: string[] | string): string[] {
   }
 }
 
+function deadlineToInput(d: string | null): string {
+  if (!d) return ''
+  const date = new Date(d)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toISOString().slice(0, 10)
+}
+
 export function CompanyProjectDetailPage() {
   const { projectId } = useParams()
   const [project, setProject] = useState<ProjectDetail | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const [editing, setEditing] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   const load = useCallback(async () => {
     if (!projectId) return
@@ -70,6 +85,45 @@ export function CompanyProjectDetailPage() {
     void load()
   }, [load])
 
+  async function onSave(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!project) return
+    setSaving(true)
+    const fd = new FormData(e.currentTarget)
+    try {
+      const body: Record<string, unknown> = {
+        title: String(fd.get('title') ?? '').trim(),
+        field: String(fd.get('field') ?? '').trim(),
+        description: String(fd.get('description') ?? '').trim(),
+        deliverables: String(fd.get('deliverables') ?? '').trim(),
+        deadline: String(fd.get('deadline') ?? '').trim() || null,
+        isPaid: fd.get('isPaid') === 'on',
+        compensationAmount: fd.get('isPaid') === 'on'
+          ? Number(fd.get('compensationAmount') ?? 0) || null
+          : null,
+        currency: String(fd.get('currency') ?? 'GBP'),
+        labels: String(fd.get('labels') ?? '')
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        status: String(fd.get('status') ?? project.status),
+      }
+      const res = await api<{ project: ProjectDetail }>(
+        `/company/projects/${project.id}`,
+        { method: 'PATCH', body: JSON.stringify(body) },
+      )
+      setProject(res.project)
+      setEditing(false)
+      toast.success('Project updated.')
+    } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : 'Could not save changes.'
+      toast.error(message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const labels = project ? parseLabels(project.labels) : []
 
   return (
@@ -79,6 +133,141 @@ export function CompanyProjectDetailPage() {
           <PageHeader title="Project" description={error ?? ''} />
           {!error && <DetailSkeleton />}
         </>
+      ) : editing ? (
+        <div className="animate-page-in">
+          <button
+            type="button"
+            onClick={() => setEditing(false)}
+            className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted transition-colors hover:text-ink"
+          >
+            <XIcon className="h-4 w-4" /> Cancel editing
+          </button>
+
+          <form onSubmit={onSave} className="space-y-6">
+            <div className="rounded-xl border border-brand/30 bg-surface p-6 md:p-8">
+              <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-ink">
+                <PencilSimpleIcon className="h-5 w-5 text-brand" aria-hidden />
+                Edit project
+              </h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                Changes are saved immediately when you press Save.
+              </p>
+
+              <div className="mt-6 space-y-4">
+                <Input
+                  name="title"
+                  label="Title"
+                  defaultValue={project.title}
+                  required
+                />
+                <Input
+                  name="field"
+                  label="Field / category"
+                  defaultValue={project.field}
+                  required
+                />
+                <Textarea
+                  name="description"
+                  label="Description"
+                  defaultValue={project.description}
+                  rows={5}
+                  required
+                />
+                <Textarea
+                  name="deliverables"
+                  label="Deliverables"
+                  defaultValue={project.deliverables}
+                  rows={4}
+                  required
+                />
+                <Input
+                  name="deadline"
+                  label="Deadline"
+                  type="date"
+                  defaultValue={deadlineToInput(project.deadline)}
+                />
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-line bg-surface p-6 md:p-8">
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-ink-subtle">
+                Compensation
+              </h3>
+              <div className="mt-4 space-y-4">
+                <label className="flex items-center gap-3 text-sm font-medium text-ink">
+                  <input
+                    type="checkbox"
+                    name="isPaid"
+                    defaultChecked={project.is_paid}
+                    className="h-4 w-4 rounded border-line text-brand accent-brand"
+                  />
+                  This is a paid project
+                </label>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Input
+                    name="compensationAmount"
+                    label="Amount"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    defaultValue={String(project.compensation_amount ?? '')}
+                  />
+                  <div className="space-y-1.5">
+                    <p className="text-sm font-semibold text-ink">Currency</p>
+                    <select
+                      name="currency"
+                      defaultValue={project.currency ?? 'GBP'}
+                      className="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-base text-ink"
+                    >
+                      <option value="GBP">GBP</option>
+                      <option value="USD">USD</option>
+                      <option value="EUR">EUR</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-line bg-surface p-6 md:p-8">
+              <h3 className="text-sm font-semibold uppercase tracking-wide text-ink-subtle">
+                Labels & status
+              </h3>
+              <div className="mt-4 space-y-4">
+                <Input
+                  name="labels"
+                  label="Labels (comma-separated)"
+                  defaultValue={labels.join(', ')}
+                  helperText="e.g. marketing, design, frontend"
+                />
+                <div className="space-y-1.5">
+                  <p className="text-sm font-semibold text-ink">Status</p>
+                  <select
+                    name="status"
+                    defaultValue={project.status}
+                    className="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-base text-ink"
+                  >
+                    <option value="draft">Draft</option>
+                    <option value="published">Published</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <Button type="submit" disabled={saving}>
+                <FloppyDiskIcon className="h-4 w-4" aria-hidden />
+                {saving ? 'Saving...' : 'Save changes'}
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setEditing(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </form>
+        </div>
       ) : (
         <div className="animate-page-in">
           <Button variant="tertiary" to="/company/projects" className="!px-0 mb-4">
@@ -125,6 +314,10 @@ export function CompanyProjectDetailPage() {
               <Button to={`/company/projects/${project.id}/submissions`}>
                 View submissions
                 {project.submissions_waiting ? ` (${project.submissions_waiting})` : ''}
+              </Button>
+              <Button variant="secondary" onClick={() => setEditing(true)}>
+                <PencilSimpleIcon className="h-4 w-4" aria-hidden />
+                Edit project
               </Button>
             </div>
           </div>

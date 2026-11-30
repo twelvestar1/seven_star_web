@@ -1,16 +1,31 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import {
+  CameraIcon,
+  CurrencyGbpIcon,
+  EnvelopeSimpleIcon,
+  ShieldCheckIcon,
+  UserCircleIcon,
+  WalletIcon,
+} from '@phosphor-icons/react'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
+import { Chip } from '../../components/ui/Chip'
 import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Textarea } from '../../components/ui/Textarea'
 import { toast } from '../../components/ui/Toast'
-import { useAuth } from '../../lib/auth'
 import { ProfileSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api, apiUpload } from '../../lib/api'
 import { roleLabel, type UserRole } from '../../lib/roles'
+import { useAuth } from '../../lib/auth'
+
+type Earnings = {
+  totalEarned: number
+  totalPending: number
+  awaitingConfirmation: number
+}
 
 type ProfilePayload = {
   user: {
@@ -24,6 +39,7 @@ type ProfilePayload = {
   }
   profile: Record<string, unknown> | null
   pictureUrl: string | null
+  earnings?: Earnings
 }
 
 export function AccountProfilePage() {
@@ -134,7 +150,7 @@ export function AccountProfilePage() {
     <AppShell>
       <PageHeader
         title="Your profile"
-        description="Account details and photo stored securely for your role."
+        description="Manage your account details and preferences."
       />
 
       {error ? (
@@ -146,53 +162,154 @@ export function AccountProfilePage() {
       {!data ? (
         <ProfileSkeleton />
       ) : (
-        <div className="mt-8 grid gap-10 lg:grid-cols-[14rem_minmax(0,1fr)]">
-          <div className="flex flex-col items-start gap-3">
-            <Avatar src={data.pictureUrl} name={display} size="lg" />
-            <p className="text-sm font-medium text-ink">{photoLabel}</p>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="hidden"
-              onChange={(e) => void onPickPicture(e.target.files?.[0])}
-            />
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={uploading}
-              onClick={() => fileRef.current?.click()}
-            >
-              {uploading ? 'Uploading…' : 'Upload image'}
-            </Button>
-            <p className="text-xs text-ink-muted">JPEG, PNG or WebP · max 5MB</p>
-          </div>
+        <div className="mt-6 animate-page-in space-y-6">
+          {/* Identity card */}
+          <div className="rounded-xl border border-line bg-surface p-6 md:p-8">
+            <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
+              <div className="relative shrink-0">
+                <Avatar src={data.pictureUrl} name={display} size="lg" />
+                <button
+                  type="button"
+                  disabled={uploading}
+                  onClick={() => fileRef.current?.click()}
+                  className="absolute -bottom-1 -right-1 grid size-8 place-items-center rounded-full border-2 border-surface bg-brand text-white shadow-sm transition-transform hover:scale-105 active:scale-95"
+                  aria-label={`Change ${photoLabel.toLowerCase()}`}
+                >
+                  <CameraIcon size={14} weight="bold" />
+                </button>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={(e) => void onPickPicture(e.target.files?.[0])}
+                />
+              </div>
 
-          <div>
-            <dl className="mb-8 grid gap-3 text-sm sm:grid-cols-2">
-              <div>
-                <dt className="text-ink-muted">Username</dt>
-                <dd className="font-medium text-ink">@{data.user.username}</dd>
+              <div className="min-w-0 flex-1 text-center sm:text-left">
+                <h2 className="truncate font-display text-xl font-semibold text-ink sm:text-2xl">
+                  {display}
+                </h2>
+                <p className="mt-1 text-sm text-ink-muted">@{data.user.username}</p>
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
+                  <Chip tone={data.user.status === 'active' ? 'success' : 'waiting'}>
+                    {data.user.status}
+                  </Chip>
+                  <Chip>{roleLabel(data.user.role as UserRole)}</Chip>
+                  {role === 'company' && data.profile?.verification_status ? (
+                    <Chip
+                      tone={
+                        data.profile.verification_status === 'approved'
+                          ? 'success'
+                          : 'waiting'
+                      }
+                    >
+                      {String(data.profile.verification_status)}
+                    </Chip>
+                  ) : null}
+                </div>
               </div>
-              <div>
-                <dt className="text-ink-muted">Role</dt>
-                <dd className="font-medium text-ink">
-                  {roleLabel(data.user.role as UserRole)}
-                </dd>
+            </div>
+
+            <dl className="mt-6 grid gap-4 border-t border-line pt-6 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              <div className="flex items-start gap-3">
+                <EnvelopeSimpleIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" aria-hidden />
+                <div className="min-w-0">
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+                    Email
+                  </dt>
+                  <dd className="mt-0.5 truncate font-medium text-ink">
+                    {data.user.email}
+                  </dd>
+                </div>
               </div>
-              <div>
-                <dt className="text-ink-muted">Email</dt>
-                <dd className="font-medium text-ink">{data.user.email}</dd>
+              <div className="flex items-start gap-3">
+                <ShieldCheckIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" aria-hidden />
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+                    Email verified
+                  </dt>
+                  <dd className="mt-0.5 font-medium text-ink">
+                    {data.user.emailVerifiedAt ? 'Yes' : 'Not yet'}
+                  </dd>
+                </div>
               </div>
-              <div>
-                <dt className="text-ink-muted">Status</dt>
-                <dd className="font-medium capitalize text-ink">
-                  {data.user.status}
-                </dd>
+              <div className="flex items-start gap-3">
+                <UserCircleIcon className="mt-0.5 h-4 w-4 shrink-0 text-ink-subtle" aria-hidden />
+                <div>
+                  <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+                    Member since
+                  </dt>
+                  <dd className="mt-0.5 font-medium text-ink">
+                    {data.user.createdAt
+                      ? new Date(data.user.createdAt).toLocaleDateString('en-GB', {
+                          day: 'numeric',
+                          month: 'short',
+                          year: 'numeric',
+                        })
+                      : '-'}
+                  </dd>
+                </div>
               </div>
             </dl>
+          </div>
 
-            <form onSubmit={onSave} className="space-y-4">
+          {/* Wallet card — students only */}
+          {role === 'student' && data.earnings ? (
+            <div className="rounded-xl border border-line bg-surface p-6 md:p-8">
+              <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-ink-subtle">
+                <WalletIcon className="h-4 w-4" aria-hidden />
+                Wallet
+              </h3>
+              <div className="mt-5 grid gap-4 sm:grid-cols-3">
+                <div className="rounded-lg border border-success/20 bg-success-subtle/40 px-4 py-3">
+                  <p className="text-xs font-medium uppercase tracking-wide text-success">
+                    Total earned
+                  </p>
+                  <p className="mt-1 flex items-baseline gap-1 font-display text-2xl font-bold text-success">
+                    <CurrencyGbpIcon className="h-5 w-5" aria-hidden />
+                    {data.earnings.totalEarned.toFixed(2)}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-warning/20 bg-warning-subtle/40 px-4 py-3">
+                  <p className="text-xs font-medium uppercase tracking-wide text-warning">
+                    Pending
+                  </p>
+                  <p className="mt-1 flex items-baseline gap-1 font-display text-2xl font-bold text-warning">
+                    <CurrencyGbpIcon className="h-5 w-5" aria-hidden />
+                    {data.earnings.totalPending.toFixed(2)}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-line px-4 py-3">
+                  <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
+                    Awaiting confirmation
+                  </p>
+                  <p className="mt-1 font-display text-2xl font-bold text-ink">
+                    {data.earnings.awaitingConfirmation}
+                  </p>
+                </div>
+              </div>
+              {data.earnings.totalEarned === 0 &&
+              data.earnings.totalPending === 0 ? (
+                <p className="mt-4 text-sm text-ink-muted">
+                  Complete paid projects to start earning. Your balance will
+                  appear here.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          {/* Edit profile form */}
+          <form
+            onSubmit={onSave}
+            className="rounded-xl border border-line bg-surface p-6 md:p-8"
+          >
+            <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-ink-subtle">
+              <UserCircleIcon className="h-4 w-4" aria-hidden />
+              {role === 'company' ? 'Company details' : 'Profile details'}
+            </h3>
+
+            <div className="mt-5 space-y-4">
               {role === 'student' ? (
                 <>
                   <Input
@@ -252,20 +369,22 @@ export function AccountProfilePage() {
                     defaultValue={String(data.profile?.details ?? '')}
                     rows={4}
                   />
-                  <p className="text-sm text-ink-muted">
-                    Verification:{' '}
-                    <span className="font-medium capitalize text-ink">
-                      {String(data.profile?.verification_status ?? '—')}
-                    </span>
-                  </p>
                 </>
               ) : null}
+            </div>
 
+            <div className="mt-6 border-t border-line pt-5">
               <Button type="submit" disabled={saving}>
-                {saving ? 'Saving…' : 'Save profile'}
+                {saving ? 'Saving...' : 'Save profile'}
               </Button>
-            </form>
-          </div>
+            </div>
+          </form>
+
+          {/* Upload hint */}
+          <p className="text-center text-xs text-ink-muted">
+            {photoLabel}: JPEG, PNG or WebP, max 5 MB. Click the camera icon on
+            your avatar to upload.
+          </p>
         </div>
       )}
     </AppShell>

@@ -11,6 +11,8 @@ import { DashboardSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { DUMMY_COMPANY_PROJECTS, DUMMY_SUBMISSIONS } from '../../data/dummy'
+import { SpotlightRail } from '../../components/landing/PartnerRail'
+import { useSpotlights } from '../../hooks/useSpotlights'
 
 type Dashboard = {
   role: 'company'
@@ -49,6 +51,7 @@ export function CompanyDashboard() {
   const [data, setData] = useState<Dashboard | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  const spotlights = useSpotlights()
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -295,6 +298,17 @@ export function CompanyDashboard() {
             )}
           </section>
         </div>
+      ) : null}
+      {spotlights.length > 0 ? (
+        <SpotlightRail
+          items={spotlights}
+          className="mt-10"
+          header={
+            <h2 className="text-lg font-semibold text-ink">
+              Spotlight
+            </h2>
+          }
+        />
       ) : null}
     </AppShell>
   )

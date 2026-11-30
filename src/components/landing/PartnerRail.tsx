@@ -34,11 +34,11 @@ function PosterCard({ s, hidden }: { s: Spotlight; hidden?: boolean }) {
           className="h-full w-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:scale-[1.04]"
         />
         <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-ink/85 via-ink/30 to-transparent" />
-        <span className="absolute left-3 top-3 rounded-full bg-white/85 px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-ink backdrop-blur-md">
+        <span className="absolute left-3 top-3 rounded-full bg-white/85 px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-[#21143a] backdrop-blur-md">
           Featured
         </span>
         {s.linkUrl ? (
-          <span className="absolute right-3 top-3 grid size-8 place-items-center rounded-full bg-white text-ink transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:-translate-y-0.5 group-hover/card:translate-x-0.5">
+          <span className="absolute right-3 top-3 grid size-8 place-items-center rounded-full bg-white text-[#21143a] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:-translate-y-0.5 group-hover/card:translate-x-0.5">
             <ArrowUpRightIcon size={15} weight="bold" aria-hidden="true" />
           </span>
         ) : null}
