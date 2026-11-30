@@ -20,12 +20,15 @@ import {
   CreditCardIcon,
   HouseIcon,
   IdentificationCardIcon,
+  MoonIcon,
   SignOutIcon,
+  SunIcon,
   UserCircleIcon,
   UserPlusIcon,
   type Icon,
 } from '@phosphor-icons/react'
 import { useAuth } from '../../lib/auth'
+import { useTheme } from '../../hooks/useTheme'
 import { roleLabel, roleProfilePath } from '../../lib/roles'
 import { BrandLogo } from '../brand/BrandLogo'
 import { useConfirmDialog } from '../ui/ConfirmDialog'
@@ -129,6 +132,25 @@ function Avatar({ initial }: { initial: string }) {
   )
 }
 
+function ThemeToggle({ className }: { className?: string }) {
+  const { resolvedTheme, toggle } = useTheme()
+  const isDark = resolvedTheme === 'dark'
+  return (
+    <button
+      type="button"
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      onClick={toggle}
+      className={cn(
+        'inline-flex h-9 w-9 items-center justify-center rounded-lg transition-colors',
+        'text-ink-muted hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
+        className,
+      )}
+    >
+      {isDark ? <SunIcon className="h-5 w-5" /> : <MoonIcon className="h-5 w-5" />}
+    </button>
+  )
+}
+
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
@@ -226,6 +248,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SideNav items={nav} />
         </div>
 
+        <div className="shrink-0 border-t border-line px-3 pt-2 pb-0">
+          <ThemeToggle />
+        </div>
+
         <div ref={accountRef} className="relative shrink-0 border-t border-line p-3">
           {accountOpen ? (
             <div
@@ -292,6 +318,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="sr-only">{APP_CONFIG.name} home</span>
             </Link>
             <div className="ml-auto flex items-center gap-2">
+              <ThemeToggle />
               <NotificationBell />
 
               <div ref={headerAccountRef} className="relative">
@@ -372,6 +399,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         <SideNav items={nav} onNavigate={closeMenu} />
 
         <div className="mt-auto flex flex-col gap-0.5 border-t border-line pt-3">
+          <div className="flex items-center gap-2 px-3 py-1">
+            <ThemeToggle />
+            <span className="text-sm text-ink-muted">Theme</span>
+          </div>
           <Link
             to={profilePath}
             onClick={closeMenu}

@@ -5,7 +5,9 @@ import { Alert } from '../../components/ui/Alert'
 import { Avatar } from '../../components/ui/Avatar'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
+import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { ProfileSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 
 type ChildProfile = {
@@ -111,9 +113,9 @@ export function ParentChildProfilePage() {
       ) : null}
 
       {loading ? (
-        <p className="mt-8 text-ink-muted">Loading profile…</p>
+        <ProfileSkeleton />
       ) : child ? (
-        <div className="mt-6 space-y-8 animate-[fadeRise_450ms_ease-out]">
+        <div className="mt-6 animate-page-in space-y-8">
           <section className="flex flex-wrap items-start gap-4 rounded-xl border border-line bg-surface p-5">
             <Avatar
               src={child.pictureUrl}
@@ -269,9 +271,11 @@ export function ParentChildProfilePage() {
               </Button>
             </div>
             {activity.length === 0 ? (
-              <p className="mt-4 text-sm text-ink-muted">
-                No project activity yet.
-              </p>
+              <EmptyState
+                className="mt-4"
+                title="No project activity yet"
+                description="When this student starts or submits projects, activity will appear here."
+              />
             ) : (
               <ul className="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                 {activity.map((a) => (

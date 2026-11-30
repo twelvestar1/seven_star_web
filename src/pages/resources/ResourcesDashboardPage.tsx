@@ -24,6 +24,7 @@ import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { toast } from '../../components/ui/Toast'
+import { ListSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { cn } from '../../lib/cn'
@@ -219,7 +220,7 @@ function MentorGallery({
                   className={cn(
                     'shrink-0 rounded-md border px-3 py-1.5 text-sm font-semibold transition-colors',
                     fieldFilter === 'all'
-                      ? 'border-ink bg-ink text-white'
+                      ? 'border-brand bg-brand text-white'
                       : 'border-line bg-surface text-ink-muted hover:text-ink',
                   )}
                 >
@@ -574,7 +575,7 @@ export function ResourcesDashboardPage() {
         ) : null}
 
         {loading ? (
-          <p className="mt-8 text-ink-muted">Loading library…</p>
+          <ListSkeleton count={6} />
         ) : (
           <>
             <div className="mt-8 space-y-4">
@@ -635,7 +636,7 @@ export function ResourcesDashboardPage() {
                     className={cn(
                       'rounded-md px-2.5 py-1 text-xs font-semibold transition-colors',
                       typeFilter === value
-                        ? 'bg-ink text-white'
+                        ? 'bg-brand text-white'
                         : 'bg-paper text-ink-muted hover:text-ink',
                     )}
                   >

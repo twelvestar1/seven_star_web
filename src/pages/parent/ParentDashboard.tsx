@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Avatar } from '../../components/ui/Avatar'
 import { toast } from '../../components/ui/Toast'
+import { DashboardSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 import { DUMMY_PARENT_CHILDREN, DUMMY_PARENT_REQUESTS } from '../../data/dummy'
 import { USE_DUMMY_DATA } from '../../lib/config'
@@ -191,7 +192,10 @@ export function ParentDashboard() {
         </Alert>
       ) : null}
 
-      <div className="mt-6 space-y-8 animate-[fadeRise_450ms_ease-out]">
+      {loading ? (
+        <DashboardSkeleton />
+      ) : (
+      <div className="mt-6 animate-page-in space-y-8">
         <ul className="grid gap-3 sm:grid-cols-3">
           <li className="rounded-lg border border-line bg-surface px-4 py-3">
             <p className="text-xs font-medium uppercase tracking-wide text-ink-muted">
@@ -329,9 +333,7 @@ export function ParentDashboard() {
 
         <section>
           <h2 className="text-lg font-semibold text-ink">Linked children</h2>
-          {loading ? (
-            <p className="mt-4 text-ink-muted">Loading…</p>
-          ) : children.length === 0 ? (
+          {children.length === 0 ? (
             <EmptyState
               className="mt-4"
               title="No linked students yet"
@@ -371,6 +373,7 @@ export function ParentDashboard() {
           )}
         </section>
       </div>
+      )}
       {confirmDialog}
     </AppShell>
   )

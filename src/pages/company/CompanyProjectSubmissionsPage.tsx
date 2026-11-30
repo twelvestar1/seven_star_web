@@ -7,6 +7,7 @@ import { Card } from '../../components/ui/Card'
 import { Chip } from '../../components/ui/Chip'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { ListSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 
 type SubmissionRow = {
@@ -71,7 +72,7 @@ export function CompanyProjectSubmissionsPage() {
       ) : null}
 
       {loading ? (
-        <p className="mt-8 text-ink-muted">Loading…</p>
+        <ListSkeleton count={4} />
       ) : rows.length === 0 ? (
         <EmptyState
           className="mt-8"
@@ -79,7 +80,7 @@ export function CompanyProjectSubmissionsPage() {
           description="When students submit work, it will appear here."
         />
       ) : (
-        <ul className="mt-8 space-y-3">
+        <ul className="mt-8 animate-page-in space-y-3">
           {rows.map((s) => (
             <li key={s.submission_id}>
               <Card

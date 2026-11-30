@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
 import { Input } from '../../components/ui/Input'
 import { toast } from '../../components/ui/Toast'
+import { DetailSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 
@@ -106,7 +107,7 @@ export function ResourceDetailPage() {
         ) : null}
 
         {!resource && !error ? (
-          <p className="mt-8 text-ink-muted">Loading…</p>
+          <DetailSkeleton />
         ) : null}
 
         {resource ? (

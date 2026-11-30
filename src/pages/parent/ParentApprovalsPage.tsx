@@ -7,6 +7,7 @@ import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { toast } from '../../components/ui/Toast'
+import { ListSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 
 type ProjectRequest = {
@@ -239,7 +240,7 @@ export function ParentApprovalsPage() {
       ) : null}
 
       {loading ? (
-        <p className="mt-8 text-ink-muted">Loading requests…</p>
+        <ListSkeleton count={3} />
       ) : null}
 
       {empty ? (
@@ -251,7 +252,7 @@ export function ParentApprovalsPage() {
       ) : null}
 
       {premiumRequests.length > 0 ? (
-        <section className="mt-8">
+        <section className="mt-8 animate-page-in">
           <h2 className="text-lg font-semibold text-ink">Premium subscription</h2>
           <ul className="mt-4 space-y-4">
             {premiumRequests.map((req) => (

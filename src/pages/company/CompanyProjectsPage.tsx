@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { PlusIcon, XIcon } from '@phosphor-icons/react'
+import { Link } from 'react-router-dom'
+import { ArrowRightIcon, FileTextIcon, PlusIcon, XIcon } from '@phosphor-icons/react'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
-import { Card } from '../../components/ui/Card'
 import { Chip } from '../../components/ui/Chip'
 import { DateField } from '../../components/ui/DateField'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -12,6 +12,7 @@ import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Textarea } from '../../components/ui/Textarea'
 import { toast } from '../../components/ui/Toast'
+import { ListSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import {
@@ -395,7 +396,7 @@ export function CompanyProjectsPage() {
       ) : null}
 
       {loading ? (
-        <p className="mt-8 text-ink-muted">Loading projects…</p>
+        <ListSkeleton count={4} />
       ) : projects.length === 0 && !showForm ? (
         <EmptyState
           className="mt-8"
@@ -415,27 +416,42 @@ export function CompanyProjectsPage() {
           }
         />
       ) : projects.length > 0 ? (
-        <ul className={`space-y-4 ${showForm ? 'mt-10' : 'mt-8'}`}>
+        <ul className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ${showForm ? 'mt-10' : 'mt-8'}`}>
           {projects.map((p, i) => (
             <li
               key={p.id}
               className="animate-[fadeSlide_0.35s_ease-out]"
               style={{ animationDelay: `${Math.min(i, 6) * 40}ms` }}
             >
-              <Card
-                title={p.title}
-                description={
-                  p.submissions_waiting
-                    ? `${p.submissions_waiting} submission waiting for review · ${p.field}`
-                    : `${p.field || 'Project'} · No open submissions`
-                }
-                href={`/company/projects/${p.id}`}
-                meta={
+              <Link
+                to={`/company/projects/${p.id}`}
+                className="group flex h-full flex-col rounded-xl border border-line bg-surface p-5 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  {p.field ? (
+                    <span className="inline-block rounded-md bg-accent-subtle px-2 py-0.5 text-xs font-semibold text-brand">
+                      {p.field}
+                    </span>
+                  ) : <span />}
                   <Chip tone={p.status === 'published' ? 'success' : 'neutral'}>
                     {p.status === 'published' ? 'Published' : p.status}
                   </Chip>
-                }
-              />
+                </div>
+                <h2 className="mt-3 font-display text-base font-semibold leading-snug text-ink group-hover:text-brand sm:text-lg">
+                  {p.title}
+                </h2>
+                {p.submissions_waiting ? (
+                  <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-warning">
+                    <FileTextIcon className="h-4 w-4" aria-hidden />
+                    {p.submissions_waiting} submission{p.submissions_waiting > 1 ? 's' : ''} awaiting review
+                  </p>
+                ) : (
+                  <p className="mt-2 text-sm text-ink-muted">No open submissions</p>
+                )}
+                <span className="mt-auto inline-flex items-center gap-1 pt-4 text-xs font-semibold text-brand opacity-0 transition-opacity group-hover:opacity-100">
+                  Manage <ArrowRightIcon className="h-3 w-3" />
+                </span>
+              </Link>
             </li>
           ))}
         </ul>

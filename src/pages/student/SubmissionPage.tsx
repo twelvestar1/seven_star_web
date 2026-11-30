@@ -7,6 +7,7 @@ import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Textarea } from '../../components/ui/Textarea'
 import { toast } from '../../components/ui/Toast'
+import { DetailSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api, apiUpload } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { getDummyProject } from '../../data/dummy'
@@ -185,14 +186,14 @@ export function SubmissionPage() {
       ) : null}
 
       {loading ? (
-        <p className="mt-8 text-ink-muted">Loading…</p>
+        <DetailSkeleton />
       ) : done ? (
         <Alert variant="success" title="Submission received" className="mt-8 max-w-lg">
           The company has 5 business days to leave a rating (5–10) and sandwich
           review. You will see it when it is ready.
         </Alert>
       ) : participation ? (
-        <form className="mt-8 max-w-lg space-y-4" onSubmit={onSubmit}>
+        <form className="mt-8 max-w-lg animate-page-in space-y-4" onSubmit={onSubmit}>
           <Alert variant="warning" title="Before you submit">
             Poor submission will not be processed in the system.
           </Alert>

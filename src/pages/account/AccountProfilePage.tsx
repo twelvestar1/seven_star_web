@@ -8,6 +8,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { Textarea } from '../../components/ui/Textarea'
 import { toast } from '../../components/ui/Toast'
 import { useAuth } from '../../lib/auth'
+import { ProfileSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api, apiUpload } from '../../lib/api'
 import { roleLabel, type UserRole } from '../../lib/roles'
 
@@ -143,7 +144,7 @@ export function AccountProfilePage() {
       ) : null}
 
       {!data ? (
-        <p className="mt-8 text-ink-muted">Loading profile…</p>
+        <ProfileSkeleton />
       ) : (
         <div className="mt-8 grid gap-10 lg:grid-cols-[14rem_minmax(0,1fr)]">
           <div className="flex flex-col items-start gap-3">

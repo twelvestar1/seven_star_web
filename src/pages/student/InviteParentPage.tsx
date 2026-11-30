@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { toast } from '../../components/ui/Toast'
+import { ListSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 
 type PendingInvite = {
@@ -203,7 +204,7 @@ export function InviteParentPage() {
       />
 
       <form
-        className="mt-8 max-w-lg space-y-4 rounded-lg border border-line bg-surface p-5 md:p-6"
+        className="mt-8 max-w-lg animate-page-in space-y-4 rounded-lg border border-line bg-surface p-5 md:p-6"
         noValidate
         onSubmit={(e) => void onSubmit(e)}
       >
@@ -252,7 +253,7 @@ export function InviteParentPage() {
         </p>
 
         {loadingList ? (
-          <p className="mt-4 text-ink-muted">Loading…</p>
+          <ListSkeleton count={3} />
         ) : null}
 
         {!loadingList && invites.length === 0 && guardians.length === 0 ? (

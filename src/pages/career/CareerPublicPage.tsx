@@ -7,6 +7,7 @@ import { Chip } from '../../components/ui/Chip'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { PremiumBadge } from '../../components/ui/PremiumBadge'
+import { ProfileSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 
 type PublicProject = {
@@ -76,7 +77,7 @@ export function CareerPublicPage() {
             </div>
           </>
         ) : !data ? (
-          <p className="text-ink-muted">Loading profile…</p>
+          <ProfileSkeleton />
         ) : (
           <>
             <PageHeader

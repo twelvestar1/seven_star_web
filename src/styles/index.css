@@ -128,7 +128,23 @@
     }
   }
 
+  .animate-page-in {
+    animation: fadeRise 450ms ease-out;
+  }
+
+  /* Sections that stay dark regardless of theme (CTA bands, etc.) */
+  .bg-dark-fixed {
+    background-color: #21143a;
+  }
+  :root[data-theme="dark"] .bg-dark-fixed,
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .bg-dark-fixed {
+      background-color: #1a1425;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .animate-page-in,
     .animate-\[fadeRise_400ms_ease-out\],
     .animate-\[fadeRise_450ms_ease-out\],
     .animate-\[fadeRise_500ms_ease-out\],

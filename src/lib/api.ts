@@ -8,6 +8,13 @@ import {
 const API_BASE =
   import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:4000/api/v1'
 
+let warmedUp = false
+export function warmUpBackend() {
+  if (warmedUp) return
+  warmedUp = true
+  fetch(`${API_BASE}/health`, { method: 'HEAD', mode: 'cors' }).catch(() => {})
+}
+
 export type FieldErrors = Record<string, string>
 
 export type ApiErrorBody = {

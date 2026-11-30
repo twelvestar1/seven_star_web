@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { DashboardSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { DUMMY_COMPANY_PROJECTS, DUMMY_SUBMISSIONS } from '../../data/dummy'
@@ -124,9 +125,9 @@ export function CompanyDashboard() {
       ) : null}
 
       {loading ? (
-        <p className="mt-8 text-ink-muted">Loading your dashboard…</p>
+        <DashboardSkeleton />
       ) : data ? (
-        <div className="mt-6 space-y-8 animate-[fadeRise_450ms_ease-out]">
+        <div className="mt-6 animate-page-in space-y-8">
           <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line bg-surface p-4 md:p-5">
             <Avatar
               src={data.company.logoUrl}
@@ -162,6 +163,22 @@ export function CompanyDashboard() {
                   <span className="text-amber-700">Payments due </span>
                   <span className="font-semibold text-amber-800">
                     {data.stats.paymentsDue}
+                  </span>
+                </li>
+              ) : null}
+              {data.stats.paymentsAwaitingConfirmation ? (
+                <li className="rounded-md border border-line px-3 py-1.5">
+                  <span className="text-ink-muted">Awaiting confirm </span>
+                  <span className="font-semibold text-ink">
+                    {data.stats.paymentsAwaitingConfirmation}
+                  </span>
+                </li>
+              ) : null}
+              {data.stats.paymentsSettled ? (
+                <li className="rounded-md border border-success/30 bg-success-subtle/40 px-3 py-1.5">
+                  <span className="text-success">Settled </span>
+                  <span className="font-semibold text-success">
+                    {data.stats.paymentsSettled}
                   </span>
                 </li>
               ) : null}

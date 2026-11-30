@@ -8,6 +8,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { Select } from '../../components/ui/Select'
 import { Textarea } from '../../components/ui/Textarea'
 import { toast } from '../../components/ui/Toast'
+import { DetailSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { getDummySubmission } from '../../data/dummy'
@@ -189,10 +190,10 @@ export function CompanyReviewPage() {
       ) : null}
 
       {loading ? (
-        <p className="mt-8 text-ink-muted">Loading submission…</p>
+        <DetailSkeleton />
       ) : (
         <>
-          <section className="mt-8 max-w-3xl space-y-3 rounded-lg border border-line bg-surface p-4 md:p-6">
+          <section className="mt-8 max-w-3xl animate-page-in space-y-3 rounded-lg border border-line bg-surface p-4 md:p-6">
             <h2 className="text-lg font-semibold text-ink">Student work</h2>
             {submission ? (
               <>

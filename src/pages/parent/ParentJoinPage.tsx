@@ -6,6 +6,7 @@ import { Button } from '../../components/ui/Button'
 import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { toast } from '../../components/ui/Toast'
+import { Skeleton } from '../../components/ui/Skeleton'
 import { ApiError, api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 
@@ -244,7 +245,18 @@ export function ParentJoinPage() {
             )}
           </div>
         ) : !error ? (
-          <p className="mt-6 text-ink-muted">Checking invite…</p>
+          <div className="mt-6 space-y-4 rounded-lg border border-line bg-surface p-4 md:p-6">
+            <Skeleton variant="text" className="w-3/4" />
+            <div className="grid gap-2 sm:grid-cols-2">
+              {Array.from({ length: 4 }, (_, i) => (
+                <div key={i} className="space-y-2">
+                  <Skeleton variant="text" className="w-1/3" />
+                  <Skeleton variant="text" className="w-full" />
+                </div>
+              ))}
+            </div>
+            <Skeleton variant="card" className="h-10" />
+          </div>
         ) : null}
       </div>
       {confirmDialog}

@@ -35,7 +35,7 @@ function PosterCard({ s, hidden }: { s: Spotlight; hidden?: boolean }) {
         />
         <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-ink/85 via-ink/30 to-transparent" />
         <span className="absolute left-3 top-3 rounded-full bg-white/85 px-2.5 py-1 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-ink backdrop-blur-md">
-          Partner
+          Featured
         </span>
         {s.linkUrl ? (
           <span className="absolute right-3 top-3 grid size-8 place-items-center rounded-full bg-white text-ink transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/card:-translate-y-0.5 group-hover/card:translate-x-0.5">
@@ -263,9 +263,40 @@ export function SpotlightRail({
   )
 }
 
-/** Landing page section: public spotlights, hidden when there are none. */
+const FALLBACK_SPOTLIGHTS: Spotlight[] = [
+  {
+    id: 'fallback-1',
+    title: 'Real-world projects',
+    description: 'Students work on challenges set by real companies — building portfolios that matter.',
+    imageUrl: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&h=500&fit=crop&q=80',
+    linkUrl: '/about',
+  },
+  {
+    id: 'fallback-2',
+    title: 'Career discovery',
+    description: 'Find your strengths and explore career paths matched to your interests.',
+    imageUrl: 'https://images.unsplash.com/photo-1573497019940-1c28c88b4f3e?w=400&h=500&fit=crop&q=80',
+    linkUrl: '/#survey',
+  },
+  {
+    id: 'fallback-3',
+    title: 'Parent-approved',
+    description: 'Parents stay informed and approve opportunities — safety built in from day one.',
+    imageUrl: 'https://images.unsplash.com/photo-1491438590914-bc09fcaaf77a?w=400&h=500&fit=crop&q=80',
+    linkUrl: '/about',
+  },
+  {
+    id: 'fallback-4',
+    title: 'Company partnerships',
+    description: 'Organisations set challenges and discover emerging talent early.',
+    imageUrl: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?w=400&h=500&fit=crop&q=80',
+    linkUrl: '/register?role=company',
+  },
+]
+
+/** Landing page section: public spotlights with fallback content. */
 export function PartnerRail() {
-  const [items, setItems] = useState<Spotlight[]>([])
+  const [items, setItems] = useState<Spotlight[]>(FALLBACK_SPOTLIGHTS)
 
   useEffect(() => {
     let alive = true
@@ -273,14 +304,12 @@ export function PartnerRail() {
       .then((d) => d.spotlights.filter((s) => s.imageUrl))
       .catch(() => [] as Spotlight[])
       .then((list) => {
-        if (alive) setItems(list)
+        if (alive && list.length) setItems(list)
       })
     return () => {
       alive = false
     }
   }, [])
-
-  if (!items.length) return null
 
   return (
     <section
@@ -294,13 +323,13 @@ export function PartnerRail() {
         header={
           <div className="max-w-xl">
             <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand">
-              Partner spotlight
+              Spotlight
             </p>
             <h2
               id="partners-heading"
               className="mt-3 font-display text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:text-3xl md:text-4xl"
             >
-              Companies building with 12 Star Learning
+              Discover what 12 Star Learning offers
             </h2>
           </div>
         }

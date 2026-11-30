@@ -5,6 +5,7 @@ import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
+import { DashboardSkeleton } from '../../components/ui/PageSkeletons'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Spinner } from '../../components/ui/Spinner'
 import { ApiError, api } from '../../lib/api'
@@ -281,9 +282,9 @@ export function StudentDashboard() {
       ) : null}
 
       {loading ? (
-        <p className="mt-8 text-ink-muted">Loading your dashboard…</p>
+        <DashboardSkeleton />
       ) : (
-        <div className="mt-6 space-y-10 animate-[fadeRise_450ms_ease-out]">
+        <div className="mt-6 space-y-10 animate-page-in">
           {showParentNudge ? (
             <Alert
               variant={

@@ -9,6 +9,7 @@ import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { Textarea } from '../../components/ui/Textarea'
 import { toast } from '../../components/ui/Toast'
+import { ProfileSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 
 type Review = {
@@ -253,10 +254,10 @@ export function CareerProfilePage() {
       ) : null}
 
       {!data ? (
-        <p className="mt-8 text-ink-muted">Loading your profile…</p>
+        <ProfileSkeleton />
       ) : (
         <>
-          <section className="mt-8 max-w-2xl space-y-4 rounded-lg border border-line bg-surface p-4 md:p-6">
+          <section className="mt-8 max-w-2xl animate-page-in space-y-4 rounded-lg border border-line bg-surface p-4 md:p-6">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-semibold text-ink">
                 {profile!.displayName}

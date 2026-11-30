@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import {
+  ArrowLeftIcon,
+  BuildingsIcon,
+  CalendarDotsIcon,
+  ClipboardTextIcon,
+  CurrencyGbpIcon,
+  TagIcon,
+} from '@phosphor-icons/react'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { toast } from '../../components/ui/Toast'
+import { DetailSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { getDummyProject } from '../../data/dummy'
@@ -143,81 +152,52 @@ export function ProjectDetailPage() {
   return (
     <AppShell>
       {loading || !project ? (
-        <PageHeader
-          title="Project"
-          description={error ?? 'Loading project details…'}
-        />
-      ) : (
         <>
-          <PageHeader
-            title={project.title}
-            description={`${project.company_name} · ${project.field}${
-              project.deadline
-                ? ` · due ${new Date(project.deadline).toLocaleDateString()}`
-                : ''
-            }`}
-            actions={
+          <PageHeader title="Project" description={error ?? ''} />
+          {!error && <DetailSkeleton />}
+        </>
+      ) : (
+        <div className="animate-page-in">
+          <Button variant="tertiary" to="/student/projects" className="!px-0 mb-4">
+            <ArrowLeftIcon className="h-4 w-4" /> Back to catalogue
+          </Button>
+
+          {/* Hero header */}
+          <div className="rounded-xl border border-line bg-surface p-6 md:p-8">
+            <div className="flex flex-wrap items-start gap-3">
+              <span className="rounded-md bg-accent-subtle px-2.5 py-1 text-xs font-semibold text-brand">
+                {project.field}
+              </span>
               <Chip tone={project.is_paid ? 'success' : 'neutral'}>
                 {project.is_paid
                   ? `Paid ${project.currency ?? ''} ${project.compensation_amount ?? ''}`.trim()
                   : 'Unpaid'}
               </Chip>
-            }
-          />
+            </div>
+            <h1 className="mt-4 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
+              {project.title}
+            </h1>
+            <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <BuildingsIcon className="h-4 w-4 text-ink-subtle" aria-hidden />
+                {project.company_name}
+              </span>
+              {project.deadline ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarDotsIcon className="h-4 w-4 text-ink-subtle" aria-hidden />
+                  Due {new Date(project.deadline).toLocaleDateString()}
+                </span>
+              ) : null}
+              {project.is_paid && project.compensation_amount != null ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <CurrencyGbpIcon className="h-4 w-4 text-ink-subtle" aria-hidden />
+                  {project.currency ?? ''} {project.compensation_amount}
+                </span>
+              ) : null}
+            </div>
 
-          {error ? (
-            <Alert variant="danger" title="Error" className="mt-6">
-              {error}
-            </Alert>
-          ) : null}
-
-          <div className="mt-8 max-w-3xl space-y-6">
-            <section>
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-subtle">
-                About this project
-              </h2>
-              <p className="mt-2 whitespace-pre-wrap text-base text-ink-muted">
-                {project.description}
-              </p>
-            </section>
-
-            <section>
-              <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-subtle">
-                Deliverables
-              </h2>
-              <p className="mt-2 whitespace-pre-wrap text-base text-ink-muted">
-                {project.deliverables}
-              </p>
-            </section>
-
-            {labels.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {labels.map((label) => (
-                  <Chip key={label}>{label}</Chip>
-                ))}
-              </div>
-            ) : null}
-
-            <Alert variant="info" title="Under 18?">
-              A parent must approve this project before you can submit work. We
-              will email them with the full brief — Approve and Decline are
-              equally clear.
-            </Alert>
-
-            {awaitingParent ? (
-              <Alert variant="warning" title="Awaiting parent approval">
-                Your request was recorded. Waiting for your parent to approve
-                this project.
-              </Alert>
-            ) : null}
-
-            {participation && !awaitingParent ? (
-              <Alert variant="success" title="You’re on this project">
-                Status: {participation.status.replace(/_/g, ' ')}.
-              </Alert>
-            ) : null}
-
-            <div className="flex flex-wrap gap-3">
+            {/* Action bar */}
+            <div className="mt-6 flex flex-wrap gap-3 border-t border-line pt-5">
               {!participation ? (
                 <Button
                   type="button"
@@ -230,13 +210,11 @@ export function ProjectDetailPage() {
               {canSubmit ? (
                 <Button
                   type="button"
-                  variant="secondary"
+                  variant={participation ? 'primary' : 'secondary'}
                   onClick={() =>
                     navigate(
                       `/student/projects/${project.id}/submit`,
-                      {
-                        state: { participationId: participation!.id },
-                      },
+                      { state: { participationId: participation!.id } },
                     )
                   }
                 >
@@ -246,12 +224,77 @@ export function ProjectDetailPage() {
                     : 'Submit work'}
                 </Button>
               ) : null}
-              <Button variant="tertiary" to="/student/projects">
-                Back to catalogue
-              </Button>
             </div>
           </div>
-        </>
+
+          {error ? (
+            <Alert variant="danger" title="Error" className="mt-6">
+              {error}
+            </Alert>
+          ) : null}
+
+          {awaitingParent ? (
+            <Alert variant="warning" title="Awaiting parent approval" className="mt-6">
+              Your request was recorded. Waiting for your parent to approve
+              this project.
+            </Alert>
+          ) : null}
+
+          {participation && !awaitingParent ? (
+            <Alert variant="success" title="You're on this project" className="mt-6">
+              Status: {participation.status.replace(/_/g, ' ')}.
+            </Alert>
+          ) : null}
+
+          {/* Content grid */}
+          <div className="mt-6 grid gap-6 md:grid-cols-3">
+            <div className="space-y-6 md:col-span-2">
+              <section className="rounded-xl border border-line bg-surface p-5 md:p-6">
+                <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-ink-subtle">
+                  <ClipboardTextIcon className="h-4 w-4" aria-hidden />
+                  About this project
+                </h2>
+                <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-ink-muted">
+                  {project.description}
+                </p>
+              </section>
+
+              <section className="rounded-xl border border-line bg-surface p-5 md:p-6">
+                <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-ink-subtle">
+                  <ClipboardTextIcon className="h-4 w-4" aria-hidden />
+                  Deliverables
+                </h2>
+                <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-ink-muted">
+                  {project.deliverables}
+                </p>
+              </section>
+            </div>
+
+            <aside className="space-y-6">
+              {labels.length > 0 ? (
+                <div className="rounded-xl border border-line bg-surface p-5">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-ink-subtle">
+                    <TagIcon className="h-4 w-4" aria-hidden />
+                    Labels
+                  </h3>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {labels.map((label) => (
+                      <Chip key={label}>{label}</Chip>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              <div className="rounded-xl border border-info/30 bg-info-subtle/50 p-5">
+                <h3 className="text-sm font-semibold text-info">Under 18?</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                  A parent must approve this project before you can submit work.
+                  We will email them with the full brief.
+                </p>
+              </div>
+            </aside>
+          </div>
+        </div>
       )}
     </AppShell>
   )

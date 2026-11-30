@@ -10,6 +10,7 @@ import { SurveyFlow } from './SurveyPage'
 import { SurveyBadge } from '../components/brand/SurveyBadge'
 import { Reveal } from '../components/ui/Reveal'
 import { PartnerRail } from '../components/landing/PartnerRail'
+import { warmUpBackend } from '../lib/api'
 
 function focusSurvey() {
   const el = document.getElementById('survey-card')
@@ -62,6 +63,7 @@ const AUDIENCES = [
 
 export function LandingPage() {
   const { hash, key } = useLocation()
+  useEffect(() => { warmUpBackend() }, [])
   useEffect(() => {
     if (hash === '#survey') requestAnimationFrame(focusSurvey)
   }, [hash, key])
@@ -292,7 +294,7 @@ export function LandingPage() {
         </section>
 
         {/* —— Closing CTA (dark) —— */}
-        <section className="border-t border-line bg-ink py-14 text-white sm:py-16 md:py-20">
+        <section className="border-t border-line bg-dark-fixed py-14 text-white sm:py-16 md:py-20">
           <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
             <Reveal className="max-w-xl">
               <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-white/55">

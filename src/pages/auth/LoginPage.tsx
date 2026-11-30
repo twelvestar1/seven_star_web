@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
-import { ApiError } from '../../lib/api'
+import { ApiError, warmUpBackend } from '../../lib/api'
 import { APP_CONFIG } from '../../config/app'
 import { GuestOnly, isOtpLoginResult, useAuth } from '../../lib/auth'
 import { USE_DUMMY_DATA } from '../../lib/config'
@@ -37,6 +37,10 @@ function LoginForm() {
   const [params] = useSearchParams()
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const [slowHint, setSlowHint] = useState(false)
+  const slowTimer = useRef<ReturnType<typeof setTimeout>>()
+
+  useEffect(() => { warmUpBackend() }, [])
 
   useEffect(() => {
     const survey = params.get('survey')
@@ -62,7 +66,10 @@ function LoginForm() {
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setError(null)
+    setSlowHint(false)
     setPending(true)
+    clearTimeout(slowTimer.current)
+    slowTimer.current = setTimeout(() => setSlowHint(true), 3000)
     const fd = new FormData(e.currentTarget)
     try {
       const result = await login({
@@ -88,7 +95,9 @@ function LoginForm() {
           : 'Could not sign in. Check your details and try again.'
       setError(message)
     } finally {
+      clearTimeout(slowTimer.current)
       setPending(false)
+      setSlowHint(false)
     }
   }
 
@@ -176,8 +185,17 @@ function LoginForm() {
           </Link>
         </p>
         <Button type="submit" loading={pending} className="w-full">
-          {pending ? 'Signing in…' : 'Log in'}
+          {pending
+            ? slowHint
+              ? 'Waking up the server…'
+              : 'Signing in…'
+            : 'Log in'}
         </Button>
+        {pending && slowHint ? (
+          <p className="mt-2 text-center text-xs text-ink-muted animate-page-in">
+            First request may take a moment while the server starts up.
+          </p>
+        ) : null}
       </form>
     </AuthFormLayout>
   )

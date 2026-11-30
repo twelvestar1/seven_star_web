@@ -7,10 +7,11 @@ import {
   type ReactNode,
 } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CaretDownIcon } from '@phosphor-icons/react'
+import { CaretDownIcon, MoonIcon, SunIcon } from '@phosphor-icons/react'
 import { APP_CONFIG } from '../../config/app'
 import { useAuth } from '../../lib/auth'
 import { cn } from '../../lib/cn'
+import { useTheme } from '../../hooks/useTheme'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { roleHome, roleProfilePath } from '../../lib/roles'
 import { hasStoredAuthTokens } from '../../lib/sessionToken'
@@ -25,6 +26,36 @@ import {
   HamburgerButton,
   MobileDrawer,
 } from './MobileDrawer'
+
+function MobileThemeRow() {
+  const { resolvedTheme, toggle } = useTheme()
+  const isDark = resolvedTheme === 'dark'
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      className="flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium text-ink-muted hover:bg-paper hover:text-ink"
+    >
+      {isDark ? <SunIcon className="h-5 w-5" /> : <MoonIcon className="h-5 w-5" />}
+      {isDark ? 'Light mode' : 'Dark mode'}
+    </button>
+  )
+}
+
+function ThemeTogglePublic() {
+  const { resolvedTheme, toggle } = useTheme()
+  const isDark = resolvedTheme === 'dark'
+  return (
+    <button
+      type="button"
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      onClick={toggle}
+      className="hidden h-9 w-9 items-center justify-center rounded-lg text-ink-muted transition-colors hover:bg-paper hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 md:inline-flex"
+    >
+      {isDark ? <SunIcon className="h-5 w-5" /> : <MoonIcon className="h-5 w-5" />}
+    </button>
+  )
+}
 
 export function PublicShell({
   children,
@@ -138,6 +169,7 @@ export function PublicShell({
               ) : null}
             </nav>
 
+            <ThemeTogglePublic />
             <div className="hidden items-center gap-2 border-l border-line pl-3 md:flex">
               {user ? (
                 <>
@@ -323,6 +355,7 @@ export function PublicShell({
           <DrawerNavLink to="/terms" onNavigate={closeMenu}>
             Terms
           </DrawerNavLink>
+          <MobileThemeRow />
         </nav>
 
         {!user ? (

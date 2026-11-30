@@ -8,6 +8,7 @@ import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { toast } from '../../components/ui/Toast'
 import { useAuth } from '../../lib/auth'
+import { DashboardSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 
 type Plan = {
@@ -227,7 +228,7 @@ function BillingInner() {
       ) : null}
 
       {!status ? (
-        <p className="mt-8 text-ink-muted">Loading…</p>
+        <DashboardSkeleton />
       ) : (
         <div className="mt-8 max-w-2xl space-y-6">
           {!status.stripeConfigured ? (
