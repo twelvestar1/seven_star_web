@@ -201,7 +201,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             to={home}
             className="flex items-center gap-2.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
           >
-            <BrandLogo link={false} imgClassName="h-8 w-8"
+            <BrandLogo link={false} imgClassName="h-8 w-8" />
             <span className="sr-only">{APP_CONFIG.name} home</span>
           </Link>
         </div>
