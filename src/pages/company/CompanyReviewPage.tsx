@@ -71,6 +71,7 @@ export function CompanyReviewPage() {
         text: d.text,
         link: d.link ?? null,
         submittedAt: d.submittedAtLabel,
+        participationId: `part-${d.id}`,
         projectId: 'p1',
         projectTitle: d.projectTitle,
         studentUsername: d.studentUsername,

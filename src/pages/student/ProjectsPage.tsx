@@ -37,16 +37,6 @@ function parseLabels(labels: string[] | string): string[] {
   }
 }
 
-function formatPay(p: {
-  is_paid: boolean
-  compensation_amount: string | number | null
-  currency: string | null
-}) {
-  if (!p.is_paid) return 'Unpaid'
-  if (p.compensation_amount == null) return 'Paid'
-  return `Paid ${p.currency ?? ''} ${p.compensation_amount}`.trim()
-}
-
 export function ProjectsPage() {
   const [projects, setProjects] = useState<ApiProject[]>([])
   const [query, setQuery] = useState('')

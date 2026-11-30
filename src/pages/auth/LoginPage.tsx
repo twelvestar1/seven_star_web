@@ -38,7 +38,7 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [slowHint, setSlowHint] = useState(false)
-  const slowTimer = useRef<ReturnType<typeof setTimeout>>()
+  const slowTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   useEffect(() => { warmUpBackend() }, [])
 
