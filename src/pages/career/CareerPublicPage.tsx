@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { BookmarkSimpleIcon } from '@phosphor-icons/react'
 import { PublicShell } from '../../components/layout/PublicShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
+import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { PremiumBadge } from '../../components/ui/PremiumBadge'
@@ -44,6 +46,7 @@ export function CareerPublicPage() {
   const [watchlisted, setWatchlisted] = useState(false)
   const [canWatchlist, setCanWatchlist] = useState(false)
   const [watchlistBusy, setWatchlistBusy] = useState(false)
+  const { ask, dialog: confirmDialog } = useConfirmDialog()
 
   useEffect(() => {
     if (!slug) return
@@ -85,23 +88,42 @@ export function CareerPublicPage() {
     })()
   }, [data?.profile.studentId, user?.role])
 
+  async function removeFromWatchlist(studentId: string) {
+    setWatchlistBusy(true)
+    try {
+      await api(`/company/watchlist/${studentId}`, { method: 'DELETE' })
+      setWatchlisted(false)
+      toast.success('Removed from your watchlist.')
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError ? err.message : 'Could not update watchlist.',
+      )
+    } finally {
+      setWatchlistBusy(false)
+    }
+  }
+
   async function toggleWatchlist() {
     const studentId = data?.profile.studentId
     if (!studentId) return
+    if (watchlisted) {
+      ask({
+        title: 'Remove from watchlist?',
+        description: `Remove ${data.profile.displayName} from your company watchlist? Any private note you saved for this student will also be removed.`,
+        confirmLabel: 'Remove',
+        tone: 'danger',
+        onConfirm: () => removeFromWatchlist(studentId),
+      })
+      return
+    }
     setWatchlistBusy(true)
     try {
-      if (watchlisted) {
-        await api(`/company/watchlist/${studentId}`, { method: 'DELETE' })
-        setWatchlisted(false)
-        toast.success('Removed from your watchlist.')
-      } else {
-        await api('/company/watchlist', {
-          method: 'POST',
-          body: JSON.stringify({ studentId }),
-        })
-        setWatchlisted(true)
-        toast.success('Added to your watchlist.')
-      }
+      await api('/company/watchlist', {
+        method: 'POST',
+        body: JSON.stringify({ studentId }),
+      })
+      setWatchlisted(true)
+      toast.success('Added to your watchlist.')
     } catch (err) {
       toast.error(
         err instanceof ApiError ? err.message : 'Could not update watchlist.',
@@ -145,10 +167,21 @@ export function CareerPublicPage() {
                     <Button
                       type="button"
                       variant={watchlisted ? 'secondary' : 'primary'}
+                      className={
+                        watchlisted
+                          ? 'hover:border-danger/40 hover:text-danger'
+                          : undefined
+                      }
                       disabled={watchlistBusy}
                       onClick={() => void toggleWatchlist()}
                     >
-                      {watchlisted ? 'Saved in watchlist' : 'Add to watchlist'}
+                      <BookmarkSimpleIcon
+                        className="h-4 w-4 shrink-0"
+                        weight={watchlisted ? 'fill' : 'regular'}
+                      />
+                      {watchlisted
+                        ? 'Remove from watchlist'
+                        : 'Add to watchlist'}
                     </Button>
                   ) : null}
                   <Button variant="secondary" to="/career">
@@ -216,6 +249,7 @@ export function CareerPublicPage() {
           </>
         )}
       </div>
+      {confirmDialog}
     </PublicShell>
   )
 }

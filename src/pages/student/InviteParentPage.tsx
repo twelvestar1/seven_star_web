@@ -8,6 +8,8 @@ import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { SlideOver } from '../../components/ui/SlideOver'
+import { Textarea } from '../../components/ui/Textarea'
 import { toast } from '../../components/ui/Toast'
 import { ListSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
@@ -27,6 +29,7 @@ type Guardian = {
   username: string
   linkedAt: string
   status: 'linked'
+  unlinkRequestStatus?: 'pending' | null
 }
 
 export function InviteParentPage() {
@@ -39,6 +42,9 @@ export function InviteParentPage() {
   const [guardians, setGuardians] = useState<Guardian[]>([])
   const [loadingList, setLoadingList] = useState(true)
   const [actingId, setActingId] = useState<string | null>(null)
+  const [unlinkTarget, setUnlinkTarget] = useState<Guardian | null>(null)
+  const [unlinkReason, setUnlinkReason] = useState('')
+  const [unlinkSubmitting, setUnlinkSubmitting] = useState(false)
   const { ask, dialog: confirmDialog } = useConfirmDialog()
 
   const load = useCallback(async () => {
@@ -156,39 +162,56 @@ export function InviteParentPage() {
     })
   }
 
-  function unlinkGuardian(parentId: string, email: string) {
-    ask({
-      title: 'Remove linked guardian?',
-      description: (
-        <>
-          <strong>{email}</strong> will no longer be linked to your account and
-          cannot approve projects for you until invited again.
-        </>
-      ),
-      confirmLabel: 'Remove link',
-      tone: 'danger',
-      onConfirm: async () => {
-        setActingId(parentId)
-        setError(null)
-        setFlash(null)
-        try {
-          const res = await api<{ next: string }>(
-            `/me/parent-links/${parentId}`,
-            { method: 'DELETE' },
-          )
-          setFlash(res.next)
-          toast.warning(res.next)
-          setGuardians((prev) => prev.filter((g) => g.parentId !== parentId))
-        } catch (err) {
-          const message =
-            err instanceof ApiError ? err.message : 'Could not remove link.'
-          setError(message)
-          toast.error(message)
-        } finally {
-          setActingId(null)
-        }
-      },
-    })
+  function openUnlinkDrawer(guardian: Guardian) {
+    setUnlinkTarget(guardian)
+    setUnlinkReason('')
+  }
+
+  function closeUnlinkDrawer() {
+    if (unlinkSubmitting) return
+    setUnlinkTarget(null)
+    setUnlinkReason('')
+  }
+
+  async function submitUnlinkRequest(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    if (!unlinkTarget) return
+    const targetParentId = unlinkTarget.parentId
+    const trimmedReason = unlinkReason.trim()
+    setUnlinkSubmitting(true)
+    setError(null)
+    setFlash(null)
+    try {
+      const res = await api<{ next?: string }>(
+        `/me/parent-links/${targetParentId}/unlink-request`,
+        {
+          method: 'POST',
+          body: JSON.stringify(trimmedReason ? { reason: trimmedReason } : {}),
+        },
+      )
+      const message =
+        res.next ||
+        'Removal request submitted. An admin will review and complete it.'
+      toast.success(message)
+      setGuardians((prev) =>
+        prev.map((g) =>
+          g.parentId === targetParentId
+            ? { ...g, unlinkRequestStatus: 'pending' }
+            : g,
+        ),
+      )
+      setUnlinkTarget(null)
+      setUnlinkReason('')
+    } catch (err) {
+      const message =
+        err instanceof ApiError
+          ? err.message
+          : 'Could not submit removal request.'
+      setError(message)
+      toast.error(message)
+    } finally {
+      setUnlinkSubmitting(false)
+    }
   }
 
   return (
@@ -273,16 +296,21 @@ export function InviteParentPage() {
                     <p className="font-medium text-ink">{g.email}</p>
                     <p className="text-sm text-ink-muted">@{g.username}</p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Chip tone="success">Linked</Chip>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      loading={actingId === g.parentId}
-                      onClick={() => unlinkGuardian(g.parentId, g.email)}
-                    >
-                      Withdraw
-                    </Button>
+                    {g.unlinkRequestStatus === 'pending' ? (
+                      <Chip tone="waiting">
+                        Removal requested · pending admin review
+                      </Chip>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => openUnlinkDrawer(g)}
+                      >
+                        Request removal
+                      </Button>
+                    )}
                   </div>
                 </article>
               </li>
@@ -320,6 +348,59 @@ export function InviteParentPage() {
           </ul>
         ) : null}
       </section>
+      <SlideOver
+        open={Boolean(unlinkTarget)}
+        onClose={closeUnlinkDrawer}
+        title="Request guardian removal"
+        description={
+          unlinkTarget ? (
+            <>
+              Request to unlink <strong>{unlinkTarget.email}</strong> (@
+              {unlinkTarget.username}) from your account.
+            </>
+          ) : null
+        }
+        size="md"
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={unlinkSubmitting}
+              onClick={closeUnlinkDrawer}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="guardian-unlink-request-form"
+              loading={unlinkSubmitting}
+            >
+              Submit removal request
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="guardian-unlink-request-form"
+          className="space-y-4"
+          onSubmit={(e) => void submitUnlinkRequest(e)}
+        >
+          <p className="text-sm text-ink-muted">
+            For your safety, guardian removals are reviewed by an administrator.
+            Once you submit this request, our team will review it and complete
+            the unlink for you.
+          </p>
+          <Textarea
+            label="Reason (optional)"
+            name="reason"
+            value={unlinkReason}
+            onChange={(e) => setUnlinkReason(e.target.value)}
+            placeholder="Share why you’d like this guardian removed…"
+            helperText="Optional, but helpful for the admin reviewing your request."
+          />
+        </form>
+      </SlideOver>
       {confirmDialog}
     </AppShell>
   )

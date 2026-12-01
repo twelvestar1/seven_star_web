@@ -5,6 +5,7 @@ import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
+import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
@@ -97,6 +98,7 @@ export function CompanyTalentPage() {
   const [savingNoteId, setSavingNoteId] = useState<string | null>(null)
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({})
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
+  const { ask, dialog: confirmDialog } = useConfirmDialog()
 
   const requestIdRef = useRef(0)
   const hasLoadedOnceRef = useRef(false)
@@ -161,7 +163,7 @@ export function CompanyTalentPage() {
     return () => window.clearTimeout(t)
   }, [load])
 
-  async function toggleWatchlist(row: TalentRow) {
+  async function performToggleWatchlist(row: TalentRow) {
     const id = row.studentId
     if (pendingIds.has(id)) return
 
@@ -223,6 +225,23 @@ export function CompanyTalentPage() {
         return next
       })
     }
+  }
+
+  function toggleWatchlist(row: TalentRow) {
+    if (pendingIds.has(row.studentId)) return
+    if (row.isWatchlisted) {
+      ask({
+        title: 'Remove from watchlist?',
+        description: row.watchlistNote
+          ? `Remove ${row.displayName} from your watchlist? Your private note for this student will also be removed.`
+          : `Remove ${row.displayName} from your watchlist? Any private note for this student will also be removed.`,
+        confirmLabel: 'Remove',
+        tone: 'danger',
+        onConfirm: () => performToggleWatchlist(row),
+      })
+      return
+    }
+    void performToggleWatchlist(row)
   }
 
   async function saveNote(studentId: string) {
@@ -545,6 +564,7 @@ export function CompanyTalentPage() {
           )}
         </>
       )}
+      {confirmDialog}
     </AppShell>
   )
 }
