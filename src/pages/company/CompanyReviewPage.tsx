@@ -158,8 +158,8 @@ export function CompanyReviewPage() {
 
   function currencySymbol(cur: string | null | undefined) {
     if (cur === 'EUR') return '€'
-    if (cur === 'USD') return '$'
-    return '£'
+    if (cur === 'GBP') return '£'
+    return '$'
   }
 
   return (

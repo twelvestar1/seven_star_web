@@ -50,9 +50,9 @@ type BillingStatus = {
 }
 
 function formatPrice(amount: number, currency: string) {
-  return new Intl.NumberFormat('en-GB', {
+  return new Intl.NumberFormat('en-US', {
     style: 'currency',
-    currency,
+    currency: currency || 'USD',
     minimumFractionDigits: 2,
   }).format(amount / 100)
 }

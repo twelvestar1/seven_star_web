@@ -5,7 +5,7 @@ import {
   BuildingsIcon,
   CalendarDotsIcon,
   ClipboardTextIcon,
-  CurrencyGbpIcon,
+  CurrencyDollarIcon,
   TagIcon,
 } from '@phosphor-icons/react'
 import { AppShell } from '../../components/layout/AppShell'
@@ -170,7 +170,7 @@ export function ProjectDetailPage() {
               </span>
               <Chip tone={project.is_paid ? 'success' : 'neutral'}>
                 {project.is_paid
-                  ? `Paid ${project.currency ?? ''} ${project.compensation_amount ?? ''}`.trim()
+                  ? `Paid ${project.currency ?? 'USD'} ${project.compensation_amount ?? ''}`.trim()
                   : 'Unpaid'}
               </Chip>
             </div>
@@ -190,8 +190,8 @@ export function ProjectDetailPage() {
               ) : null}
               {project.is_paid && project.compensation_amount != null ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <CurrencyGbpIcon className="h-4 w-4 text-ink-subtle" aria-hidden />
-                  {project.currency ?? ''} {project.compensation_amount}
+                  <CurrencyDollarIcon className="h-4 w-4 text-ink-subtle" aria-hidden />
+                  {project.currency ?? 'USD'} {project.compensation_amount}
                 </span>
               ) : null}
             </div>

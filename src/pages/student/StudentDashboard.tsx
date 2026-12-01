@@ -123,8 +123,8 @@ function labelForStatus(status: string): string {
 
 function currencySymbol(cur: string | null) {
   if (cur === 'EUR') return '€'
-  if (cur === 'USD') return '$'
-  return '£'
+  if (cur === 'GBP') return '£'
+  return '$'
 }
 
 function paymentLabel(ps: string | null): string {
@@ -340,11 +340,11 @@ export function StudentDashboard() {
             <section className="grid gap-3 sm:grid-cols-3">
               <div className="rounded-xl border border-line bg-surface p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Received</p>
-                <p className="mt-1 text-2xl font-bold text-green-600">£{earnings.totalEarned.toFixed(2)}</p>
+                <p className="mt-1 text-2xl font-bold text-green-600">${earnings.totalEarned.toFixed(2)}</p>
               </div>
               <div className="rounded-xl border border-line bg-surface p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Pending</p>
-                <p className="mt-1 text-2xl font-bold text-amber-600">£{earnings.totalPending.toFixed(2)}</p>
+                <p className="mt-1 text-2xl font-bold text-amber-600">${earnings.totalPending.toFixed(2)}</p>
               </div>
               <div className="rounded-xl border border-line bg-surface p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">To confirm</p>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   CameraIcon,
-  CurrencyGbpIcon,
+  CurrencyDollarIcon,
   EnvelopeSimpleIcon,
   ShieldCheckIcon,
   UserCircleIcon,
@@ -269,7 +269,7 @@ export function AccountProfilePage() {
                     Total earned
                   </p>
                   <p className="mt-1 flex items-baseline gap-1 font-display text-2xl font-bold text-success">
-                    <CurrencyGbpIcon className="h-5 w-5" aria-hidden />
+                    <CurrencyDollarIcon className="h-5 w-5" aria-hidden />
                     {data.earnings.totalEarned.toFixed(2)}
                   </p>
                 </div>
@@ -278,7 +278,7 @@ export function AccountProfilePage() {
                     Pending
                   </p>
                   <p className="mt-1 flex items-baseline gap-1 font-display text-2xl font-bold text-warning">
-                    <CurrencyGbpIcon className="h-5 w-5" aria-hidden />
+                    <CurrencyDollarIcon className="h-5 w-5" aria-hidden />
                     {data.earnings.totalPending.toFixed(2)}
                   </p>
                 </div>

@@ -376,7 +376,7 @@ export function ParentApprovalsPage() {
                       <dt className="font-semibold text-ink">Compensation</dt>
                       <dd className="text-ink-muted">
                         {req.is_paid
-                          ? `Paid ${req.compensation_amount ?? ''} ${req.currency ?? ''} — company pays your child directly`
+                          ? `Paid ${req.compensation_amount ?? ''} ${req.currency ?? 'USD'} — company pays your child directly`
                           : 'Unpaid / experience'}
                       </dd>
                     </div>

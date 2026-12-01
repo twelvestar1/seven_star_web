@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRightIcon, BuildingsIcon, CalendarDotsIcon, CurrencyGbpIcon } from '@phosphor-icons/react'
+import { ArrowRightIcon, BuildingsIcon, CalendarDotsIcon, CurrencyDollarIcon } from '@phosphor-icons/react'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -184,8 +184,8 @@ export function ProjectsPage() {
                       ) : null}
                       {p.is_paid && p.compensation_amount != null ? (
                         <span className="inline-flex items-center gap-1">
-                          <CurrencyGbpIcon className="h-3.5 w-3.5" aria-hidden />
-                          {p.currency ?? ''} {p.compensation_amount}
+                          <CurrencyDollarIcon className="h-3.5 w-3.5" aria-hidden />
+                          {p.currency ?? 'USD'} {p.compensation_amount}
                         </span>
                       ) : null}
                     </div>
