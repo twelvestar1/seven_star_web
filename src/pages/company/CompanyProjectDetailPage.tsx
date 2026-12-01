@@ -14,12 +14,19 @@ import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
+import { DateField } from '../../components/ui/DateField'
 import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { Switch } from '../../components/ui/Switch'
 import { Textarea } from '../../components/ui/Textarea'
 import { toast } from '../../components/ui/Toast'
 import { DetailSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
+import {
+  DEFAULT_PROJECT_CURRENCY,
+  PROJECT_CURRENCIES,
+} from '../../lib/currency'
+import { isPastIsoDate, todayIsoDate } from '../../lib/dates'
 
 type ProjectDetail = {
   id: string
@@ -62,6 +69,17 @@ export function CompanyProjectDetailPage() {
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [editDeadline, setEditDeadline] = useState('')
+  const [editDeadlineError, setEditDeadlineError] = useState<string | null>(null)
+  const [editIsPaid, setEditIsPaid] = useState(false)
+
+  function startEditing() {
+    if (!project) return
+    setEditDeadline(deadlineToInput(project.deadline))
+    setEditDeadlineError(null)
+    setEditIsPaid(project.is_paid)
+    setEditing(true)
+  }
 
   const load = useCallback(async () => {
     if (!projectId) return
@@ -88,6 +106,12 @@ export function CompanyProjectDetailPage() {
   async function onSave(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!project) return
+    const deadlineValue = editDeadline.trim()
+    if (deadlineValue && isPastIsoDate(deadlineValue) && deadlineValue !== deadlineToInput(project.deadline)) {
+      setEditDeadlineError('Choose today or a future date.')
+      toast.error('Deadline cannot be in the past.')
+      return
+    }
     setSaving(true)
     const fd = new FormData(e.currentTarget)
     try {
@@ -96,12 +120,12 @@ export function CompanyProjectDetailPage() {
         field: String(fd.get('field') ?? '').trim(),
         description: String(fd.get('description') ?? '').trim(),
         deliverables: String(fd.get('deliverables') ?? '').trim(),
-        deadline: String(fd.get('deadline') ?? '').trim() || null,
-        isPaid: fd.get('isPaid') === 'on',
-        compensationAmount: fd.get('isPaid') === 'on'
+        deadline: deadlineValue || null,
+        isPaid: editIsPaid,
+        compensationAmount: editIsPaid
           ? Number(fd.get('compensationAmount') ?? 0) || null
           : null,
-        currency: String(fd.get('currency') ?? 'GBP'),
+        currency: DEFAULT_PROJECT_CURRENCY,
         labels: String(fd.get('labels') ?? '')
           .split(',')
           .map((s) => s.trim())
@@ -180,11 +204,23 @@ export function CompanyProjectDetailPage() {
                   rows={4}
                   required
                 />
-                <Input
+                <DateField
                   name="deadline"
                   label="Deadline"
-                  type="date"
-                  defaultValue={deadlineToInput(project.deadline)}
+                  tip="Students need a realistic window. Past dates are blocked."
+                  description={`Earliest allowed: ${todayIsoDate()}. Leave blank if flexible.`}
+                  value={editDeadline}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    setEditDeadline(v)
+                    setEditDeadlineError(
+                      v && isPastIsoDate(v)
+                        ? 'Choose today or a future date.'
+                        : null,
+                    )
+                  }}
+                  error={editDeadlineError ?? undefined}
+                  disallowPast
                 />
               </div>
             </div>
@@ -194,37 +230,40 @@ export function CompanyProjectDetailPage() {
                 Compensation
               </h3>
               <div className="mt-4 space-y-4">
-                <label className="flex items-center gap-3 text-sm font-medium text-ink">
-                  <input
-                    type="checkbox"
-                    name="isPaid"
-                    defaultChecked={project.is_paid}
-                    className="h-4 w-4 rounded border-line text-brand accent-brand"
-                  />
-                  This is a paid project
-                </label>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Input
-                    name="compensationAmount"
-                    label="Amount"
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    defaultValue={String(project.compensation_amount ?? '')}
-                  />
-                  <div className="space-y-1.5">
-                    <p className="text-sm font-semibold text-ink">Currency</p>
-                    <select
-                      name="currency"
-                      defaultValue={project.currency ?? 'GBP'}
-                      className="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-base text-ink"
-                    >
-                      <option value="GBP">GBP</option>
-                      <option value="USD">USD</option>
-                      <option value="EUR">EUR</option>
-                    </select>
+                <Switch
+                  name="isPaid"
+                  checked={editIsPaid}
+                  onChange={setEditIsPaid}
+                  label="Paid project"
+                  description="You pay the student directly. 12 Star only tracks status — compensation is outside the platform."
+                />
+                {editIsPaid ? (
+                  <div className="grid animate-[fadeSlide_0.3s_ease-out] gap-4 sm:grid-cols-2">
+                    <Input
+                      name="compensationAmount"
+                      label="Amount"
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      required={editIsPaid}
+                      defaultValue={String(project.compensation_amount ?? '')}
+                    />
+                    <div className="space-y-1.5">
+                      <p className="text-sm font-semibold text-ink">Currency</p>
+                      <select
+                        name="currency"
+                        defaultValue={DEFAULT_PROJECT_CURRENCY}
+                        className="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-base text-ink"
+                      >
+                        {PROJECT_CURRENCIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
-                </div>
+                ) : null}
               </div>
             </div>
 
@@ -254,7 +293,7 @@ export function CompanyProjectDetailPage() {
             </div>
 
             <div className="flex gap-3">
-              <Button type="submit" disabled={saving}>
+              <Button type="submit" disabled={saving || Boolean(editDeadlineError)}>
                 <FloppyDiskIcon className="h-4 w-4" aria-hidden />
                 {saving ? 'Saving...' : 'Save changes'}
               </Button>
@@ -315,7 +354,7 @@ export function CompanyProjectDetailPage() {
                 View submissions
                 {project.submissions_waiting ? ` (${project.submissions_waiting})` : ''}
               </Button>
-              <Button variant="secondary" onClick={() => setEditing(true)}>
+              <Button variant="secondary" onClick={startEditing}>
                 <PencilSimpleIcon className="h-4 w-4" aria-hidden />
                 Edit project
               </Button>

@@ -74,7 +74,9 @@ export function DateField({
   const selected = toDate(currentValue)
 
   const now = new Date()
-  const startMonth = minDate ?? new Date(now.getFullYear() - 100, 0)
+  const earliest =
+    minDate && selected && selected < minDate ? selected : minDate
+  const startMonth = earliest ?? new Date(now.getFullYear() - 100, 0)
   const endMonth = maxDate ?? new Date(now.getFullYear() + 10, 11)
 
   const updateValue = useCallback(

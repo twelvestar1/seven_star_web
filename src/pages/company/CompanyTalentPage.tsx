@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BookmarkSimpleIcon } from '@phosphor-icons/react'
 import { AppShell } from '../../components/layout/AppShell'
@@ -10,6 +10,8 @@ import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { PremiumBadge } from '../../components/ui/PremiumBadge'
 import { Select } from '../../components/ui/Select'
+import { Skeleton } from '../../components/ui/Skeleton'
+import { Spinner } from '../../components/ui/Spinner'
 import { toast } from '../../components/ui/Toast'
 import { ApiError, api } from '../../lib/api'
 import { cn } from '../../lib/cn'
@@ -45,6 +47,43 @@ const RATING_FILTERS = [
   { value: '9', label: '9+ average' },
 ]
 
+function TalentGridSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <ul
+      className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
+      aria-busy="true"
+      aria-label="Loading talent profiles"
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <li
+          key={i}
+          className="flex flex-col rounded-xl border border-line bg-surface p-5"
+        >
+          <div className="flex items-start gap-3">
+            <Skeleton variant="circle" className="h-12 w-12 shrink-0" />
+            <div className="min-w-0 flex-1 space-y-2 pt-0.5">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-3 w-1/2" />
+            </div>
+            <Skeleton className="h-9 w-9 shrink-0 rounded-md" />
+          </div>
+          <div className="mt-4 space-y-2">
+            <Skeleton className="h-3.5 w-full" />
+            <Skeleton className="h-3.5 w-5/6" />
+          </div>
+          <div className="mt-4 flex gap-2">
+            <Skeleton className="h-6 w-20 rounded-full" />
+            <Skeleton className="h-6 w-24 rounded-full" />
+          </div>
+          <div className="mt-5 pt-2">
+            <Skeleton className="h-4 w-32" />
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 export function CompanyTalentPage() {
   const [tab, setTab] = useState<'browse' | 'watchlist'>('browse')
   const [query, setQuery] = useState('')
@@ -52,13 +91,24 @@ export function CompanyTalentPage() {
   const [talents, setTalents] = useState<TalentRow[]>([])
   const [watchlistCount, setWatchlistCount] = useState(0)
   const [gate, setGate] = useState<GateState>({ kind: 'ok' })
-  const [loading, setLoading] = useState(true)
-  const [busyId, setBusyId] = useState<string | null>(null)
+  const [initialLoading, setInitialLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set())
+  const [savingNoteId, setSavingNoteId] = useState<string | null>(null)
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({})
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
 
+  const requestIdRef = useRef(0)
+  const hasLoadedOnceRef = useRef(false)
+
   const load = useCallback(async () => {
-    setLoading(true)
+    const reqId = ++requestIdRef.current
+    if (hasLoadedOnceRef.current) {
+      setRefreshing(true)
+    } else {
+      setInitialLoading(true)
+    }
+
     try {
       const params = new URLSearchParams()
       if (query.trim()) params.set('q', query.trim())
@@ -71,10 +121,16 @@ export function CompanyTalentPage() {
         ),
         api<{ watchlist: TalentRow[] }>('/company/watchlist'),
       ])
+
+      if (reqId !== requestIdRef.current) return
+
       setTalents(listRes.talents)
       setWatchlistCount(wlRes.watchlist.length)
       setGate({ kind: 'ok' })
+      hasLoadedOnceRef.current = true
     } catch (err) {
+      if (reqId !== requestIdRef.current) return
+
       if (err instanceof ApiError && err.code === 'COMPANY_NOT_VERIFIED') {
         setGate({ kind: 'unverified', message: err.message })
       } else if (
@@ -90,56 +146,106 @@ export function CompanyTalentPage() {
         })
       }
       setTalents([])
+      hasLoadedOnceRef.current = true
     } finally {
-      setLoading(false)
+      if (reqId === requestIdRef.current) {
+        setInitialLoading(false)
+        setRefreshing(false)
+      }
     }
   }, [query, minRating, tab])
 
   useEffect(() => {
-    const t = window.setTimeout(() => void load(), 220)
+    const delay = hasLoadedOnceRef.current ? 220 : 0
+    const t = window.setTimeout(() => void load(), delay)
     return () => window.clearTimeout(t)
   }, [load])
 
   async function toggleWatchlist(row: TalentRow) {
-    setBusyId(row.studentId)
+    const id = row.studentId
+    if (pendingIds.has(id)) return
+
+    const wasWatchlisted = row.isWatchlisted
+    const nextWatchlisted = !wasWatchlisted
+    const prevTalents = talents
+    const prevCount = watchlistCount
+
+    setPendingIds((prev) => {
+      const next = new Set(prev)
+      next.add(id)
+      return next
+    })
+
+    // Smooth in-place update without reloading the list or cards
+    setWatchlistCount((c) => Math.max(0, c + (nextWatchlisted ? 1 : -1)))
+    if (tab === 'watchlist' && !nextWatchlisted) {
+      setTalents((prev) => prev.filter((item) => item.studentId !== id))
+      if (editingNoteId === id) setEditingNoteId(null)
+    } else {
+      setTalents((prev) =>
+        prev.map((item) =>
+          item.studentId === id
+            ? {
+                ...item,
+                isWatchlisted: nextWatchlisted,
+                watchlistedAt: nextWatchlisted
+                  ? new Date().toISOString()
+                  : null,
+                watchlistNote: nextWatchlisted ? item.watchlistNote : null,
+              }
+            : item,
+        ),
+      )
+    }
+
     try {
-      if (row.isWatchlisted) {
-        await api(`/company/watchlist/${row.studentId}`, { method: 'DELETE' })
+      if (wasWatchlisted) {
+        await api(`/company/watchlist/${id}`, { method: 'DELETE' })
         toast.success(`Removed ${row.displayName} from your watchlist.`)
       } else {
         await api('/company/watchlist', {
           method: 'POST',
-          body: JSON.stringify({ studentId: row.studentId }),
+          body: JSON.stringify({ studentId: id }),
         })
         toast.success(`Added ${row.displayName} to your watchlist.`)
       }
-      await load()
     } catch (err) {
+      // Roll back only on failure
+      setTalents(prevTalents)
+      setWatchlistCount(prevCount)
       toast.error(
         err instanceof ApiError ? err.message : 'Could not update watchlist.',
       )
     } finally {
-      setBusyId(null)
+      setPendingIds((prev) => {
+        const next = new Set(prev)
+        next.delete(id)
+        return next
+      })
     }
   }
 
   async function saveNote(studentId: string) {
-    setBusyId(studentId)
+    setSavingNoteId(studentId)
+    const note = (noteDrafts[studentId] ?? '').trim() || null
     try {
-      const note = (noteDrafts[studentId] ?? '').trim()
       await api(`/company/watchlist/${studentId}`, {
         method: 'PATCH',
-        body: JSON.stringify({ note: note || null }),
+        body: JSON.stringify({ note }),
       })
-      toast.success('Note saved.')
+      setTalents((prev) =>
+        prev.map((item) =>
+          item.studentId === studentId ? { ...item, watchlistNote: note } : item,
+        ),
+      )
       setEditingNoteId(null)
-      await load()
+      toast.success('Note saved.')
     } catch (err) {
       toast.error(
         err instanceof ApiError ? err.message : 'Could not save note.',
       )
     } finally {
-      setBusyId(null)
+      setSavingNoteId(null)
     }
   }
 
@@ -173,38 +279,50 @@ export function CompanyTalentPage() {
         </Alert>
       ) : gate.kind === 'error' ? (
         <Alert variant="danger" title="Could not load talent" className="mt-6">
-          {gate.message}
+          <p>{gate.message}</p>
+          <div className="mt-3">
+            <Button type="button" variant="secondary" onClick={() => void load()}>
+              Try again
+            </Button>
+          </div>
         </Alert>
       ) : (
         <>
-          <div className="mt-6 flex flex-wrap items-center gap-2 border-b border-line pb-3">
-            <button
-              type="button"
-              onClick={() => setTab('browse')}
-              className={cn(
-                'inline-flex min-h-10 items-center rounded-md px-4 text-sm font-semibold transition-colors',
-                tab === 'browse'
-                  ? 'bg-accent-subtle text-brand'
-                  : 'text-ink-muted hover:bg-paper hover:text-ink',
-              )}
-            >
-              Browse talent
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab('watchlist')}
-              className={cn(
-                'inline-flex min-h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors',
-                tab === 'watchlist'
-                  ? 'bg-accent-subtle text-brand'
-                  : 'text-ink-muted hover:bg-paper hover:text-ink',
-              )}
-            >
-              Watchlist
-              <span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-bold text-brand">
-                {watchlistCount}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTab('browse')}
+                className={cn(
+                  'inline-flex min-h-10 items-center rounded-md px-4 text-sm font-semibold transition-colors',
+                  tab === 'browse'
+                    ? 'bg-accent-subtle text-brand'
+                    : 'text-ink-muted hover:bg-paper hover:text-ink',
+                )}
+              >
+                Browse talent
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('watchlist')}
+                className={cn(
+                  'inline-flex min-h-10 items-center gap-2 rounded-md px-4 text-sm font-semibold transition-colors',
+                  tab === 'watchlist'
+                    ? 'bg-accent-subtle text-brand'
+                    : 'text-ink-muted hover:bg-paper hover:text-ink',
+                )}
+              >
+                Watchlist
+                <span className="rounded-full bg-brand/15 px-2 py-0.5 text-xs font-bold text-brand">
+                  {watchlistCount}
+                </span>
+              </button>
+            </div>
+            {refreshing ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
+                <Spinner size="sm" /> Updating…
               </span>
-            </button>
+            ) : null}
           </div>
 
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -224,33 +342,55 @@ export function CompanyTalentPage() {
             />
           </div>
 
-          {loading ? (
-            <p className="mt-8 text-sm text-ink-muted">Loading talent…</p>
+          {initialLoading ? (
+            <TalentGridSkeleton />
           ) : talents.length === 0 ? (
-            <EmptyState
-              className="mt-8"
-              title={
-                tab === 'watchlist'
-                  ? 'Your watchlist is empty'
-                  : 'No matching public profiles'
-              }
-              description={
-                tab === 'watchlist'
-                  ? 'Save promising students from Browse talent to keep track of them here.'
-                  : 'Try broadening your search or lowering the minimum rating filter.'
-              }
-              action={
-                tab === 'watchlist' ? (
-                  <Button type="button" onClick={() => setTab('browse')}>
-                    Browse talent
-                  </Button>
-                ) : undefined
-              }
-            />
+            refreshing ? (
+              <TalentGridSkeleton count={3} />
+            ) : (
+              <EmptyState
+                className="mt-8"
+                title={
+                  tab === 'watchlist'
+                    ? 'Your watchlist is empty'
+                    : 'No matching public profiles'
+                }
+                description={
+                  tab === 'watchlist'
+                    ? 'Save promising students from Browse talent to keep track of them here.'
+                    : 'Try broadening your search or lowering the minimum rating filter.'
+                }
+                action={
+                  tab === 'watchlist' ? (
+                    <Button type="button" onClick={() => setTab('browse')}>
+                      Browse talent
+                    </Button>
+                  ) : query || minRating ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        setQuery('')
+                        setMinRating('')
+                      }}
+                    >
+                      Clear filters
+                    </Button>
+                  ) : undefined
+                }
+              />
+            )
           ) : (
-            <ul className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <ul
+              className={cn(
+                'mt-8 grid gap-4 transition-opacity duration-150 sm:grid-cols-2 xl:grid-cols-3',
+                refreshing && 'opacity-70',
+              )}
+            >
               {talents.map((t) => {
                 const isEditing = editingNoteId === t.studentId
+                const isToggling = pendingIds.has(t.studentId)
+                const isSavingNote = savingNoteId === t.studentId
                 return (
                   <li
                     key={t.studentId}
@@ -282,7 +422,8 @@ export function CompanyTalentPage() {
                       </div>
                       <button
                         type="button"
-                        disabled={busyId === t.studentId}
+                        disabled={isToggling}
+                        aria-busy={isToggling}
                         onClick={() => void toggleWatchlist(t)}
                         aria-label={
                           t.isWatchlisted
@@ -290,16 +431,20 @@ export function CompanyTalentPage() {
                             : `Add ${t.displayName} to watchlist`
                         }
                         className={cn(
-                          'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border transition-colors',
+                          'inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors disabled:cursor-wait',
                           t.isWatchlisted
                             ? 'border-brand/30 bg-accent-subtle text-brand'
                             : 'border-line bg-paper text-ink-muted hover:text-ink',
                         )}
                       >
-                        <BookmarkSimpleIcon
-                          className="h-4.5 w-4.5"
-                          weight={t.isWatchlisted ? 'fill' : 'regular'}
-                        />
+                        {isToggling ? (
+                          <Spinner size="sm" />
+                        ) : (
+                          <BookmarkSimpleIcon
+                            className="h-4.5 w-4.5"
+                            weight={t.isWatchlisted ? 'fill' : 'regular'}
+                          />
+                        )}
                       </button>
                     </div>
 
@@ -344,15 +489,16 @@ export function CompanyTalentPage() {
                               <Button
                                 type="button"
                                 className="min-h-8! px-3! text-xs!"
-                                disabled={busyId === t.studentId}
+                                disabled={isSavingNote}
                                 onClick={() => void saveNote(t.studentId)}
                               >
-                                Save
+                                {isSavingNote ? 'Saving…' : 'Save'}
                               </Button>
                               <Button
                                 type="button"
                                 variant="tertiary"
                                 className="min-h-8! px-2! text-xs!"
+                                disabled={isSavingNote}
                                 onClick={() => setEditingNoteId(null)}
                               >
                                 Cancel

@@ -10,6 +10,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { Switch } from '../../components/ui/Switch'
 import { Textarea } from '../../components/ui/Textarea'
 import { toast } from '../../components/ui/Toast'
 import { ListSkeleton } from '../../components/ui/PageSkeletons'
@@ -90,8 +91,6 @@ export function CompanyProjectsPage() {
   }, [load])
 
   const canPost = company?.verification_status === 'approved'
-  const multiCurrency = PROJECT_CURRENCIES.length > 1
-
   function resetForm() {
     setIsPaid(false)
     setDeadline('')
@@ -303,23 +302,12 @@ export function CompanyProjectsPage() {
             />
 
             <div className="rounded-lg border border-line bg-paper/70 p-4 transition-colors">
-              <label className="flex cursor-pointer items-start gap-3">
-                <input
-                  type="checkbox"
-                  className="mt-1 h-4 w-4 accent-[var(--ss-brand)]"
-                  checked={isPaid}
-                  onChange={(e) => setIsPaid(e.target.checked)}
-                />
-                <span>
-                  <span className="block text-sm font-semibold text-ink">
-                    Paid project
-                  </span>
-                  <span className="mt-0.5 block text-sm text-ink-muted">
-                    You pay the student directly. 12 Star only tracks status —
-                    compensation is outside the platform.
-                  </span>
-                </span>
-              </label>
+              <Switch
+                checked={isPaid}
+                onChange={setIsPaid}
+                label="Paid project"
+                description="You pay the student directly. 12 Star only tracks status — compensation is outside the platform."
+              />
 
               {isPaid ? (
                 <div className="mt-4 grid animate-[fadeSlide_0.3s_ease-out] gap-4 sm:grid-cols-[1fr_auto]">
@@ -341,36 +329,23 @@ export function CompanyProjectsPage() {
                   </FormField>
                   <FormField
                     label="Currency"
-                    tip={
-                      multiCurrency
-                        ? 'Choose the currency for this payout.'
-                        : 'USD is the only currency enabled for now.'
-                    }
+                    tip="USD is the only currency enabled for now."
                   >
-                    {multiCurrency ? (
-                      <select
-                        className="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-base text-ink"
-                        value={currency}
-                        onChange={(e) =>
-                          setCurrency(
-                            e.target.value as typeof DEFAULT_PROJECT_CURRENCY,
-                          )
-                        }
-                      >
-                        {PROJECT_CURRENCIES.map((c) => (
-                          <option key={c} value={c}>
-                            {c}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <div className="flex min-h-11 items-center rounded-md border border-line bg-surface px-3">
-                        <Chip tone="neutral">{DEFAULT_PROJECT_CURRENCY}</Chip>
-                        <span className="ml-2 text-sm text-ink-muted">
-                          Fixed for now
-                        </span>
-                      </div>
-                    )}
+                    <select
+                      className="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-base text-ink"
+                      value={currency}
+                      onChange={(e) =>
+                        setCurrency(
+                          e.target.value as typeof DEFAULT_PROJECT_CURRENCY,
+                        )
+                      }
+                    >
+                      {PROJECT_CURRENCIES.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
                   </FormField>
                 </div>
               ) : null}

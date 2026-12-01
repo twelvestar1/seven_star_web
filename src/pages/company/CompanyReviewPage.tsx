@@ -301,7 +301,7 @@ export function CompanyReviewPage() {
             <section className="mt-8 max-w-3xl rounded-lg border border-line bg-surface p-4 md:p-6 space-y-3">
               <h2 className="text-lg font-semibold text-ink">Payment</h2>
               <p className="text-sm text-ink-muted">
-                {currencySymbol(submission.currency)}{submission.compensationAmount} · {submission.currency ?? 'GBP'}
+                {currencySymbol(submission.currency)}{submission.compensationAmount} · {submission.currency ?? 'USD'}
               </p>
               {submission.paymentStatus === 'pending' ? (
                 <div>

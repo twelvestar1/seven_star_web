@@ -36,14 +36,16 @@ export function FormField({
         </span>
         {tip ? (
           <span className="group relative inline-flex">
-            <InfoIcon
-              className="h-4 w-4 text-ink-subtle transition-colors group-hover:text-brand"
-              weight="fill"
-              aria-hidden
-            />
+            <button
+              type="button"
+              aria-label={`More info about ${label}`}
+              className="inline-flex cursor-help items-center rounded-full text-ink-subtle transition-colors hover:text-brand focus-visible:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
+            >
+              <InfoIcon className="h-4 w-4" weight="fill" aria-hidden />
+            </button>
             <span
               role="tooltip"
-              className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 w-56 -translate-x-1/2 rounded-md border border-line bg-surface px-2.5 py-2 text-xs leading-snug text-ink opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+              className="pointer-events-none absolute bottom-full left-0 z-30 mb-2 w-60 max-w-[calc(100vw-3rem)] rounded-md border border-line bg-surface px-2.5 py-2 text-xs leading-snug text-ink opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
             >
               {tip}
             </span>
