@@ -20,6 +20,7 @@ import { ProfileSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api, apiUpload } from '../../lib/api'
 import { roleLabel, type UserRole } from '../../lib/roles'
 import { useAuth } from '../../lib/auth'
+import { PremiumBadge } from '../../components/ui/PremiumBadge'
 
 type Earnings = {
   totalEarned: number
@@ -196,6 +197,7 @@ export function AccountProfilePage() {
                     {data.user.status}
                   </Chip>
                   <Chip>{roleLabel(data.user.role as UserRole)}</Chip>
+                  {user?.isPremium ? <PremiumBadge size="sm" /> : null}
                   {role === 'company' && data.profile?.verification_status ? (
                     <Chip
                       tone={

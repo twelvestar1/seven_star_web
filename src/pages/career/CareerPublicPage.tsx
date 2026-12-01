@@ -8,7 +8,9 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { PremiumBadge } from '../../components/ui/PremiumBadge'
 import { ProfileSkeleton } from '../../components/ui/PageSkeletons'
+import { toast } from '../../components/ui/Toast'
 import { ApiError, api } from '../../lib/api'
+import { useAuth } from '../../lib/auth'
 
 type PublicProject = {
   title: string
@@ -24,6 +26,7 @@ type PublicProject = {
 
 type PublicProfile = {
   profile: {
+    studentId?: string
     displayName: string
     username: string
     headline: string | null
@@ -35,8 +38,12 @@ type PublicProfile = {
 
 export function CareerPublicPage() {
   const { slug } = useParams()
+  const { user } = useAuth()
   const [data, setData] = useState<PublicProfile | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [watchlisted, setWatchlisted] = useState(false)
+  const [canWatchlist, setCanWatchlist] = useState(false)
+  const [watchlistBusy, setWatchlistBusy] = useState(false)
 
   useEffect(() => {
     if (!slug) return
@@ -57,6 +64,52 @@ export function CareerPublicPage() {
       }
     })()
   }, [slug])
+
+  useEffect(() => {
+    const studentId = data?.profile.studentId
+    if (!studentId || user?.role !== 'company') {
+      setCanWatchlist(false)
+      setWatchlisted(false)
+      return
+    }
+    void (async () => {
+      try {
+        const res = await api<{ watchlist: { studentId: string }[] }>(
+          '/company/watchlist',
+        )
+        setCanWatchlist(true)
+        setWatchlisted(res.watchlist.some((w) => w.studentId === studentId))
+      } catch {
+        setCanWatchlist(false)
+      }
+    })()
+  }, [data?.profile.studentId, user?.role])
+
+  async function toggleWatchlist() {
+    const studentId = data?.profile.studentId
+    if (!studentId) return
+    setWatchlistBusy(true)
+    try {
+      if (watchlisted) {
+        await api(`/company/watchlist/${studentId}`, { method: 'DELETE' })
+        setWatchlisted(false)
+        toast.success('Removed from your watchlist.')
+      } else {
+        await api('/company/watchlist', {
+          method: 'POST',
+          body: JSON.stringify({ studentId }),
+        })
+        setWatchlisted(true)
+        toast.success('Added to your watchlist.')
+      }
+    } catch (err) {
+      toast.error(
+        err instanceof ApiError ? err.message : 'Could not update watchlist.',
+      )
+    } finally {
+      setWatchlistBusy(false)
+    }
+  }
 
   return (
     <PublicShell>
@@ -87,9 +140,21 @@ export function CareerPublicPage() {
                 `Public career profile · @${data.profile.username}`
               }
               actions={
-                <Button variant="secondary" to="/career">
-                  Search profiles
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  {canWatchlist ? (
+                    <Button
+                      type="button"
+                      variant={watchlisted ? 'secondary' : 'primary'}
+                      disabled={watchlistBusy}
+                      onClick={() => void toggleWatchlist()}
+                    >
+                      {watchlisted ? 'Saved in watchlist' : 'Add to watchlist'}
+                    </Button>
+                  ) : null}
+                  <Button variant="secondary" to="/career">
+                    Search profiles
+                  </Button>
+                </div>
               }
             />
             <p className="mt-2 flex items-center gap-1 text-sm text-ink-muted">

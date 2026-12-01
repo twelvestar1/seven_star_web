@@ -1,3 +1,4 @@
+import { CrownSimple } from '@phosphor-icons/react'
 import { cn } from '../../lib/cn'
 
 export function PremiumBadge({
@@ -7,26 +8,25 @@ export function PremiumBadge({
   size?: 'xs' | 'sm' | 'md'
   className?: string
 }) {
-  const sizeClass = {
-    xs: 'h-3.5 w-3.5',
-    sm: 'h-4 w-4',
-    md: 'h-5 w-5',
+  const styles = {
+    xs: 'gap-0.5 px-1.5 py-0.5 text-[10px] leading-none [&_svg]:h-2.5 [&_svg]:w-2.5',
+    sm: 'gap-1 px-2 py-0.5 text-xs leading-tight [&_svg]:h-3 [&_svg]:w-3',
+    md: 'gap-1 px-2.5 py-1 text-sm leading-tight [&_svg]:h-3.5 [&_svg]:w-3.5',
   }[size]
 
   return (
     <span
       title="Premium member"
-      className={cn('inline-flex shrink-0 text-amber-500', className)}
+      className={cn(
+        'inline-flex shrink-0 items-center rounded-full font-semibold tracking-wide',
+        'bg-gradient-to-r from-amber-500 to-yellow-400 text-white shadow-sm',
+        'dark:from-amber-400 dark:to-yellow-300 dark:text-gray-900',
+        styles,
+        className,
+      )}
     >
-      <svg
-        viewBox="0 0 20 20"
-        fill="currentColor"
-        className={sizeClass}
-        aria-label="Premium"
-        role="img"
-      >
-        <path d="M10 1l2.39 4.84L17.5 6.9l-3.75 3.66.89 5.17L10 13.4l-4.64 2.44.89-5.17L2.5 6.91l5.11-.74L10 1z" />
-      </svg>
+      <CrownSimple weight="fill" />
+      PRO
     </span>
   )
 }

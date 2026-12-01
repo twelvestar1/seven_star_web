@@ -25,6 +25,7 @@ import {
   SunIcon,
   UserCircleIcon,
   UserPlusIcon,
+  UsersThreeIcon,
   type Icon,
 } from '@phosphor-icons/react'
 import { useAuth } from '../../lib/auth'
@@ -60,6 +61,7 @@ const navByRole: Record<string, NavItem[]> = {
   company: [
     { to: '/dashboard', label: 'Home', icon: HouseIcon, end: true },
     { to: '/company/projects', label: 'Projects', icon: BriefcaseIcon },
+    { to: '/company/talent', label: 'Talent', icon: UsersThreeIcon },
     { to: '/billing', label: 'Billing', icon: CreditCardIcon },
   ],
   admin: [],

@@ -36,6 +36,7 @@ const CompanyProjectsPage = lazy(() => import('./pages/company/CompanyProjectsPa
 const CompanyProjectDetailPage = lazy(() => import('./pages/company/CompanyProjectDetailPage').then(m => ({ default: m.CompanyProjectDetailPage })))
 const CompanyProjectSubmissionsPage = lazy(() => import('./pages/company/CompanyProjectSubmissionsPage').then(m => ({ default: m.CompanyProjectSubmissionsPage })))
 const CompanyReviewPage = lazy(() => import('./pages/company/CompanyReviewPage').then(m => ({ default: m.CompanyReviewPage })))
+const CompanyTalentPage = lazy(() => import('./pages/company/CompanyTalentPage').then(m => ({ default: m.CompanyTalentPage })))
 const AccountProfilePage = lazy(() => import('./pages/account/AccountProfilePage').then(m => ({ default: m.AccountProfilePage })))
 
 function App() {
@@ -172,6 +173,14 @@ function App() {
               element={
                 <RequireAuth roles={['company']}>
                   <CompanyProjectsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/company/talent"
+              element={
+                <RequireAuth roles={['company']}>
+                  <CompanyTalentPage />
                 </RequireAuth>
               }
             />
