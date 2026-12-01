@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRightIcon, FileTextIcon, PlusIcon, XIcon } from '@phosphor-icons/react'
+import { ArrowRightIcon, FileTextIcon, PlusIcon } from '@phosphor-icons/react'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -10,6 +10,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { FormField } from '../../components/ui/FormField'
 import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
+import { SlideOver } from '../../components/ui/SlideOver'
 import { Switch } from '../../components/ui/Switch'
 import { Textarea } from '../../components/ui/Textarea'
 import { toast } from '../../components/ui/Toast'
@@ -91,12 +92,17 @@ export function CompanyProjectsPage() {
   }, [load])
 
   const canPost = company?.verification_status === 'approved'
-  function resetForm() {
+  const resetForm = useCallback(() => {
     setIsPaid(false)
     setDeadline('')
     setDeadlineError(null)
     setCurrency(DEFAULT_PROJECT_CURRENCY)
-  }
+  }, [])
+
+  const closeForm = useCallback(() => {
+    setShowForm(false)
+    resetForm()
+  }, [resetForm])
 
   async function onCreate(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -157,24 +163,11 @@ export function CompanyProjectsPage() {
         actions={
           <Button
             type="button"
-            variant={showForm ? 'secondary' : 'primary'}
             disabled={!canPost}
-            onClick={() => {
-              setShowForm((v) => !v)
-              if (showForm) resetForm()
-            }}
+            onClick={() => setShowForm(true)}
           >
-            {showForm ? (
-              <>
-                <XIcon className="h-5 w-5" weight="bold" />
-                Cancel
-              </>
-            ) : (
-              <>
-                <PlusIcon className="h-5 w-5" weight="bold" />
-                New project
-              </>
-            )}
+            <PlusIcon className="h-5 w-5" weight="bold" />
+            New project
           </Button>
         }
       />
@@ -192,25 +185,35 @@ export function CompanyProjectsPage() {
         </Alert>
       ) : null}
 
-      {showForm && canPost ? (
+      <SlideOver
+        open={showForm && canPost}
+        onClose={closeForm}
+        size="lg"
+        eyebrow="New brief"
+        title="Create a project"
+        description="Students browse published briefs. Be specific so the right people apply."
+        footer={
+          <>
+            <Button type="button" variant="secondary" onClick={closeForm}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="company-new-project-form"
+              loading={saving}
+              disabled={Boolean(deadlineError)}
+            >
+              Publish project
+            </Button>
+          </>
+        }
+      >
         <form
+          id="company-new-project-form"
           onSubmit={onCreate}
-          className="mt-8 max-w-2xl animate-[fadeSlide_0.4s_ease-out] space-y-6 overflow-hidden rounded-xl border border-line bg-surface p-5 shadow-[0_12px_40px_-24px_rgba(33,20,58,0.35)] md:p-7"
+          className="space-y-6"
         >
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand">
-              New brief
-            </p>
-            <h2 className="mt-1 font-display text-2xl font-semibold text-ink">
-              Create a project
-            </h2>
-            <p className="mt-1 text-sm text-ink-muted">
-              Students browse published briefs. Be specific so the right people
-              apply.
-            </p>
-          </div>
-
-          <section className="space-y-4 border-t border-line pt-5">
+          <section className="space-y-4">
             <h3 className="text-sm font-semibold text-ink">Basics</h3>
             <FormField
               label="Title"
@@ -351,28 +354,12 @@ export function CompanyProjectsPage() {
               ) : null}
             </div>
           </section>
-
-          <div className="flex flex-wrap gap-3 border-t border-line pt-5">
-            <Button type="submit" disabled={saving || Boolean(deadlineError)}>
-              {saving ? 'Publishing…' : 'Publish project'}
-            </Button>
-            <Button
-              type="button"
-              variant="tertiary"
-              onClick={() => {
-                setShowForm(false)
-                resetForm()
-              }}
-            >
-              Cancel
-            </Button>
-          </div>
         </form>
-      ) : null}
+      </SlideOver>
 
       {loading ? (
         <ListSkeleton count={4} />
-      ) : projects.length === 0 && !showForm ? (
+      ) : projects.length === 0 ? (
         <EmptyState
           className="mt-8"
           title="No projects yet"
@@ -390,8 +377,8 @@ export function CompanyProjectsPage() {
             ) : undefined
           }
         />
-      ) : projects.length > 0 ? (
-        <ul className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ${showForm ? 'mt-10' : 'mt-8'}`}>
+      ) : (
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {projects.map((p, i) => (
             <li
               key={p.id}
@@ -430,7 +417,7 @@ export function CompanyProjectsPage() {
             </li>
           ))}
         </ul>
-      ) : null}
+      )}
     </AppShell>
   )
 }
