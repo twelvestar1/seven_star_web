@@ -339,7 +339,7 @@ export function CompanyTalentPage() {
             </div>
             {refreshing ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-muted">
-                <Spinner size="sm" /> Updating…
+                <Spinner size={16} /> Updating…
               </span>
             ) : null}
           </div>
@@ -457,7 +457,7 @@ export function CompanyTalentPage() {
                         )}
                       >
                         {isToggling ? (
-                          <Spinner size="sm" />
+                          <Spinner size={16} />
                         ) : (
                           <BookmarkSimpleIcon
                             className="h-4.5 w-4.5"
