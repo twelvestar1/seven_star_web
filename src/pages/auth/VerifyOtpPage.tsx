@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -37,6 +37,18 @@ function VerifyOtpForm() {
   const [info, setInfo] = useState<string | null>(state.message ?? null)
   const [pending, setPending] = useState(false)
   const submittingRef = useRef(false)
+  const RESEND_COOLDOWN = 60
+  const [resendCountdown, setResendCountdown] = useState(RESEND_COOLDOWN)
+
+  const startCountdown = useCallback(() => {
+    setResendCountdown(RESEND_COOLDOWN)
+  }, [])
+
+  useEffect(() => {
+    if (resendCountdown <= 0) return
+    const timer = setTimeout(() => setResendCountdown((c) => c - 1), 1000)
+    return () => clearTimeout(timer)
+  }, [resendCountdown])
 
   const canSubmit = useMemo(
     () => challengeId.length > 0 && /^\d{4}$/.test(code),
@@ -86,6 +98,7 @@ function VerifyOtpForm() {
     setPending(true)
     try {
       const next = await resendOtp(challengeId)
+      startCountdown()
       setInfo(next.message)
       setCode('')
       navigate('.', {
@@ -157,11 +170,13 @@ function VerifyOtpForm() {
           </Button>
           <button
             type="button"
-            className="w-full text-sm font-semibold text-brand hover:underline"
-            disabled={pending}
+            className="w-full text-sm font-semibold text-brand hover:underline disabled:text-ink-muted disabled:no-underline"
+            disabled={pending || resendCountdown > 0}
             onClick={() => void onResend()}
           >
-            Resend code
+            {resendCountdown > 0
+              ? `Resend code in ${resendCountdown}s`
+              : 'Resend code'}
           </button>
         </form>
       )}
