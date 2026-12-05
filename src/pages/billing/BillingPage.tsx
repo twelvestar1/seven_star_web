@@ -35,6 +35,14 @@ type Transaction = {
   createdAt: string
 }
 
+type ChildAwaitingPayment = {
+  studentId: string
+  username: string
+  displayName: string
+  requestId: string
+  isUnder18: boolean
+}
+
 type BillingStatus = {
   stripeConfigured: boolean
   entitlements: {
@@ -46,7 +54,9 @@ type BillingStatus = {
     needsParent: boolean
     requestStatus: string | null
     canCheckout: boolean
+    hasLinkedParent: boolean
   } | null
+  childrenAwaitingPayment: ChildAwaitingPayment[] | null
 }
 
 function formatPrice(amount: number, currency: string) {
@@ -169,6 +179,43 @@ function BillingInner() {
     })
   }
 
+  function startCheckoutForChild(
+    planCode: string,
+    planName: string,
+    studentId: string,
+    childName: string,
+  ) {
+    ask({
+      title: `Subscribe to ${planName} for ${childName}?`,
+      description:
+        'You will be redirected to Stripe to complete payment on behalf of your child.',
+      confirmLabel: 'Continue to Stripe',
+      onConfirm: async () => {
+        setPending(true)
+        setFlash(null)
+        try {
+          const res = await api<{ url: string }>('/billing/checkout', {
+            method: 'POST',
+            body: JSON.stringify({ planCode, forStudentId: studentId }),
+          })
+          if (res.url) {
+            toast.info('Redirecting to Stripe…')
+            window.location.assign(res.url)
+          }
+        } catch (err) {
+          const message =
+            err instanceof ApiError
+              ? err.message
+              : 'Checkout could not start.'
+          setError(message)
+          toast.error(message)
+        } finally {
+          setPending(false)
+        }
+      },
+    })
+  }
+
   function openPortal() {
     ask({
       title: 'Open billing portal?',
@@ -203,11 +250,30 @@ function BillingInner() {
   )
   const audience = user?.role === 'company' ? 'company' : 'student'
   const availablePlans = plans.filter((p) => p.audience === audience)
+  const studentPlans = plans.filter((p) => p.audience === 'student')
 
-  const needsParentGate =
-    user?.role === 'student' &&
-    status?.premiumParentGate?.needsParent &&
-    status.premiumParentGate.requestStatus !== 'approved'
+  const gate = status?.premiumParentGate
+  const isUnder18Student = user?.role === 'student' && gate?.needsParent === true
+  const is18PlusStudent = user?.role === 'student' && gate != null && !gate.needsParent
+
+  const showRequestApproval = isUnder18Student
+    && (!gate?.requestStatus || gate.requestStatus === 'declined')
+    && !activeEntitlement
+  const showWaitingForParent = isUnder18Student
+    && gate?.requestStatus === 'pending'
+    && !activeEntitlement
+  const showApprovedAwaitingPayment = isUnder18Student
+    && gate?.requestStatus === 'approved'
+    && !activeEntitlement
+
+  const show18PlusPlanCards = is18PlusStudent && !activeEntitlement
+  const showAskParentOption = is18PlusStudent
+    && gate?.hasLinkedParent
+    && !activeEntitlement
+    && gate?.requestStatus !== 'pending'
+  const showPaymentRequestSent = is18PlusStudent
+    && gate?.requestStatus === 'pending'
+    && !activeEntitlement
 
   return (
     <>
@@ -266,25 +332,22 @@ function BillingInner() {
             </section>
           ) : null}
 
-          {/* Parent role info */}
-          {user?.role === 'parent' ? (
-            <Alert variant="info" title="Parent billing">
-              Approve premium requests in Approvals, then complete checkout on
-              behalf of your child when online billing is available.
-            </Alert>
-          ) : null}
-
-          {/* Under-18 parent gate */}
-          {needsParentGate && !activeEntitlement ? (
+          {/* Under-18: request approval */}
+          {showRequestApproval ? (
             <section className="rounded-lg border border-line bg-surface p-5">
               <h2 className="text-lg font-semibold text-ink">
                 Parent approval required
               </h2>
               <p className="mt-2 text-sm text-ink-muted">
-                Students under 18 need a parent or guardian to approve before
-                subscribing.
+                Students under 18 need a parent or guardian to approve and pay
+                for premium.
               </p>
-              <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+              {gate?.requestStatus === 'declined' ? (
+                <Alert variant="warning" title="Previous request declined" className="mt-3">
+                  Your parent declined the last request. You can try again.
+                </Alert>
+              ) : null}
+              <div className="mt-4">
                 <Button
                   type="button"
                   loading={pending}
@@ -292,17 +355,40 @@ function BillingInner() {
                 >
                   Request parent approval
                 </Button>
-                {status.premiumParentGate?.requestStatus === 'pending' ? (
-                  <Chip tone="waiting">Waiting for parent</Chip>
-                ) : null}
               </div>
             </section>
           ) : null}
 
-          {/* Available plans */}
-          {!activeEntitlement &&
-          !needsParentGate &&
-          user?.role !== 'parent' &&
+          {/* Under-18: waiting for parent */}
+          {showWaitingForParent ? (
+            <section className="rounded-lg border border-line bg-surface p-5">
+              <h2 className="text-lg font-semibold text-ink">
+                Waiting for parent
+              </h2>
+              <p className="mt-2 text-sm text-ink-muted">
+                Your parent or guardian has been asked to approve and pay for
+                premium. You will be notified when it is complete.
+              </p>
+              <Chip tone="waiting" className="mt-3">Pending parent review</Chip>
+            </section>
+          ) : null}
+
+          {/* Under-18: approved, awaiting parent payment */}
+          {showApprovedAwaitingPayment ? (
+            <section className="rounded-lg border border-line bg-surface p-5">
+              <h2 className="text-lg font-semibold text-ink">Approved</h2>
+              <p className="mt-2 text-sm text-ink-muted">
+                Your parent approved your premium request and will complete
+                the payment. You will get access once payment is confirmed.
+              </p>
+              <Chip tone="success" className="mt-3">
+                Approved — awaiting payment
+              </Chip>
+            </section>
+          ) : null}
+
+          {/* 18+ student or company: plan cards */}
+          {(show18PlusPlanCards || (user?.role === 'company' && !activeEntitlement)) &&
           availablePlans.length > 0 ? (
             <section>
               <h2 className="text-lg font-semibold text-ink">
@@ -356,11 +442,104 @@ function BillingInner() {
                   </article>
                 ))}
               </div>
+
+              {showAskParentOption ? (
+                <div className="mt-4 rounded-lg border border-line bg-surface p-4">
+                  <p className="text-sm text-ink-muted">
+                    Or ask your linked guardian to pay on your behalf.
+                  </p>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    loading={pending}
+                    onClick={requestParentApproval}
+                    className="mt-3"
+                  >
+                    Ask guardian to pay
+                  </Button>
+                </div>
+              ) : null}
+
+              {showPaymentRequestSent ? (
+                <Alert variant="info" title="Payment request sent" className="mt-4">
+                  Your guardian has been asked to pay. You can still subscribe
+                  yourself, or wait for them.
+                </Alert>
+              ) : null}
             </section>
           ) : null}
 
+          {/* Parent: pay for children */}
+          {user?.role === 'parent' && status ? (
+            status.childrenAwaitingPayment &&
+            status.childrenAwaitingPayment.length > 0 ? (
+              <section>
+                <h2 className="text-lg font-semibold text-ink">
+                  Pay for premium
+                </h2>
+                <ul className="mt-4 space-y-4">
+                  {status.childrenAwaitingPayment.map((child) => (
+                    <li key={child.studentId}>
+                      <article className="rounded-lg border border-line bg-surface p-5">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+                          For {child.displayName}
+                        </p>
+                        <p className="mt-1 text-sm text-ink-muted">
+                          @{child.username} ·{' '}
+                          {child.isUnder18
+                            ? 'You approved premium for this child.'
+                            : 'Your child asked you to pay for premium.'}
+                        </p>
+                        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                          {studentPlans.map((plan) => (
+                            <div
+                              key={plan.code}
+                              className="flex flex-col rounded-lg border border-line p-4"
+                            >
+                              <h3 className="text-base font-semibold text-ink">
+                                {plan.name}
+                              </h3>
+                              <p className="mt-1 text-2xl font-bold text-ink">
+                                {plan.priceAmount > 0
+                                  ? `${formatPrice(plan.priceAmount, plan.currency)}${intervalLabel(plan.interval)}`
+                                  : 'Free'}
+                              </p>
+                              <Button
+                                type="button"
+                                loading={pending}
+                                disabled={!status.stripeConfigured}
+                                onClick={() =>
+                                  startCheckoutForChild(
+                                    plan.code,
+                                    plan.name,
+                                    child.studentId,
+                                    child.displayName,
+                                  )
+                                }
+                                className="mt-3 w-full"
+                              >
+                                Pay for {child.displayName}
+                              </Button>
+                            </div>
+                          ))}
+                        </div>
+                      </article>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : (
+              <Alert variant="info" title="Parent billing">
+                No pending premium payment requests from your children.
+                When a child requests premium, you will see checkout options
+                here.
+              </Alert>
+            )
+          ) : null}
+
           {!activeEntitlement &&
-          !needsParentGate &&
+          !show18PlusPlanCards &&
+          !isUnder18Student &&
           user?.role !== 'parent' &&
           availablePlans.length === 0 &&
           status.stripeConfigured ? (

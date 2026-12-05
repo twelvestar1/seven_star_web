@@ -39,6 +39,7 @@ type PremiumRequest = {
   username: string
   displayName: string
   createdAt: string
+  isUnder18: boolean
 }
 
 export function ParentApprovalsPage() {
@@ -131,8 +132,17 @@ export function ParentApprovalsPage() {
       description:
         decision === 'approve' ? (
           <>
-            Allow <strong>{req.displayName}</strong> (@{req.username}) to
-            continue with Student Premium checkout.
+            {req.isUnder18 ? (
+              <>
+                Approve premium for <strong>{req.displayName}</strong> (@
+                {req.username}). Head to Billing to complete payment.
+              </>
+            ) : (
+              <>
+                <strong>{req.displayName}</strong> (@{req.username}) asked you
+                to pay for premium. Go to Billing to complete checkout.
+              </>
+            )}
           </>
         ) : (
           <>
@@ -264,21 +274,32 @@ export function ParentApprovalsPage() {
                         For {req.displayName}
                       </p>
                       <h3 className="mt-1 text-lg font-semibold text-ink">
-                        Approve Student Premium
+                        {req.isUnder18
+                          ? 'Approve Student Premium'
+                          : 'Pay for Student Premium'}
                       </h3>
                       <p className="mt-1 text-sm text-ink-muted">
-                        @{req.username} · unlocks paid career resources via Stripe
+                        @{req.username} ·{' '}
+                        {req.isUnder18
+                          ? 'unlocks paid career resources via Stripe'
+                          : 'asked you to pay for premium'}
                       </p>
                     </div>
                     <Chip tone="waiting">Pending</Chip>
                   </div>
                   <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                    <Button
-                      type="button"
-                      onClick={() => decidePremium(req, 'approve')}
-                    >
-                      Approve premium
-                    </Button>
+                    {req.isUnder18 ? (
+                      <Button
+                        type="button"
+                        onClick={() => decidePremium(req, 'approve')}
+                      >
+                        Approve premium
+                      </Button>
+                    ) : (
+                      <Button type="button" to="/billing">
+                        Go to Billing to pay
+                      </Button>
+                    )}
                     <Button
                       type="button"
                       variant="secondary"
