@@ -24,8 +24,7 @@ export function AboutPage() {
           </p>
           <p>
             We are building with privacy, parental oversight, and educational
-            value at the centre. Final brand and legal copy will be confirmed with
-            the client before launch.
+            value at the centre.
           </p>
         </div>
       </article>
@@ -39,13 +38,13 @@ export function PrivacyPage() {
       <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
         <PageHeader
           title="Privacy policy"
-          description="Placeholder client copy — legal review required before launch."
+          description="How we collect, use, and protect your personal data."
         />
         <div className="prose-like mt-8 space-y-4 text-base text-ink-muted">
           <p>
-            12 Star Learning explains here how personal data is collected, used, and
-            shared for students aged 14–21, parents, and companies. Final
-            wording will be supplied by the client.
+            12 Star Learning collects only the personal data needed to run the
+            platform for students aged 14–21, parents, and companies. We do not
+            sell your data to third parties.
           </p>
           <p>
             We record cookie and privacy consents with a timestamp and policy
@@ -53,8 +52,8 @@ export function PrivacyPage() {
             phone, age, or school.
           </p>
           <p>
-            For questions, contact the 12 Star Learning team using the address provided in
-            the published policy.
+            For questions, contact the 12 Star Learning team at the address
+            provided on this site.
           </p>
         </div>
       </article>
@@ -68,7 +67,7 @@ export function TermsPage() {
       <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
         <PageHeader
           title="Terms of use"
-          description="Placeholder client copy — legal review required before launch."
+          description="Rules for using the 12 Star Learning platform."
         />
         <div className="mt-8 space-y-4 text-base text-ink-muted">
           <p>

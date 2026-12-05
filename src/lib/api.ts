@@ -123,9 +123,14 @@ async function parseJson(res: Response): Promise<unknown> {
 
 function throwApiError(status: number, data: unknown, fallback: string): never {
   const body = data as ApiErrorBody | null
-  const message =
+  let message =
     body?.error?.message ??
     (typeof data === 'string' ? data : fallback)
+
+  if (status >= 500) {
+    message = 'Something went wrong. Please try again later.'
+  }
+
   throw new ApiError(
     status,
     message || 'Request failed',

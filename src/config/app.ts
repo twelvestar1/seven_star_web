@@ -13,7 +13,6 @@ export const APP_CONFIG = {
   logoMark: '/brand/logo-mark.png',
   /** Light tile mark — dark surfaces if needed */
   logoMarkLight: '/brand/logo-mark-light.png',
-  /** Support / contact placeholder */
   supportEmail: 'hello@12starlearning.com',
   /** Separate staff console (shares the same API) */
   adminAppUrl:

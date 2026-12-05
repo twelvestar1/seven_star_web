@@ -313,7 +313,7 @@ function RegisterForm() {
               name="dateOfBirth"
               required
               tip="Self-declared age. Under-18 students need a parent email."
-              description="Must be aged 14–21 for the MVP audience."
+              description="Students must be aged 14–21."
               disallowPast={false}
               max={todayIsoDate()}
               initialMonth={`${Number(todayIsoDate().slice(0, 4)) - 16}-01-01`}
