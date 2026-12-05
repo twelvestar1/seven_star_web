@@ -151,10 +151,19 @@ export async function api<T>(
   }
   withAuthHeaders(headers)
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  })
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+    })
+  } catch {
+    throw new ApiError(
+      0,
+      'Unable to reach the server. Please check your connection and try again.',
+      'NETWORK_ERROR',
+    )
+  }
 
   if (res.status === 204) {
     return undefined as T
@@ -193,12 +202,21 @@ export async function apiUpload<T>(
   const headers = new Headers(options.headers)
   withAuthHeaders(headers)
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    method: options.method ?? 'POST',
-    headers,
-    body: formData,
-  })
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      method: options.method ?? 'POST',
+      headers,
+      body: formData,
+    })
+  } catch {
+    throw new ApiError(
+      0,
+      'Unable to reach the server. Please check your connection and try again.',
+      'NETWORK_ERROR',
+    )
+  }
 
   const data = await parseJson(res)
 

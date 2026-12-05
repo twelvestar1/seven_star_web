@@ -9,6 +9,7 @@ import { Button } from '../../components/ui/Button'
 import { DateField } from '../../components/ui/DateField'
 import { Input } from '../../components/ui/Input'
 import { Textarea } from '../../components/ui/Textarea'
+import { toast } from '../../components/ui/Toast'
 import { todayIsoDate } from '../../lib/dates'
 import { ApiError } from '../../lib/api'
 import { GuestOnly, isOtpLoginResult, useAuth } from '../../lib/auth'
@@ -194,20 +195,24 @@ function RegisterForm() {
       }
     } catch (err) {
       if (err instanceof ApiError && err.hasFieldErrors) {
+        const isConflict = err.status === 409
         setFieldErrors(err.fields)
         const key = firstFieldKey(err.fields)
         if (key) focusField(key)
-        setFormError(
-          Object.keys(err.fields).length > 1
+        const message = isConflict
+          ? 'An account with that username or email already exists. Try logging in instead.'
+          : Object.keys(err.fields).length > 1
             ? 'Please fix the highlighted fields.'
-            : err.message,
-        )
+            : err.message
+        setFormError(message)
+        toast.error(message)
       } else {
         const message =
           err instanceof ApiError
             ? err.message
-            : 'Registration failed. Try a different username or email.'
+            : 'Registration failed. Please try again.'
         setFormError(message)
+        toast.error(message)
       }
     } finally {
       setPending(false)
@@ -266,16 +271,13 @@ function RegisterForm() {
         noValidate
         onSubmit={(e) => void onSubmit(e)}
       >
-        {formError ? (
-          <Alert variant="danger" title="Registration failed">
-            {formError}
-          </Alert>
-        ) : null}
         <Input
           label="Username"
           name="username"
           autoComplete="username"
           required
+          placeholder="e.g. jane_doe"
+          helperText="Your unique handle — letters, numbers and underscores."
           error={fieldErrors.username}
           onChange={() => clearField('username')}
         />
@@ -285,6 +287,7 @@ function RegisterForm() {
           type="email"
           autoComplete="email"
           required
+          placeholder="you@example.com"
           error={fieldErrors.email}
           onChange={() => clearField('email')}
         />
@@ -294,6 +297,7 @@ function RegisterForm() {
           type="password"
           autoComplete="new-password"
           required
+          placeholder="••••••••"
           helperText="At least 8 characters."
           error={fieldErrors.password}
           onChange={() => clearField('password')}
@@ -305,6 +309,8 @@ function RegisterForm() {
               label="Display name"
               name="displayName"
               required
+              placeholder="e.g. Jane Doe"
+              helperText="The name shown on your profile and projects."
               error={fieldErrors.displayName}
               onChange={() => clearField('displayName')}
             />
@@ -320,18 +326,32 @@ function RegisterForm() {
               error={fieldErrors.dateOfBirth}
               onChange={() => clearField('dateOfBirth')}
             />
-            <Input label="Current major / focus" name="major" />
-            <Textarea label="Key strengths" name="strengths" rows={3} />
+            <Input
+              label="Current major / focus (optional)"
+              name="major"
+              placeholder="e.g. Computer Science, Graphic Design"
+              helperText="What you're studying or most interested in."
+            />
             <Textarea
-              label="Last creative project"
+              label="Key strengths (optional)"
+              name="strengths"
+              rows={3}
+              placeholder="e.g. Problem-solving, Video editing, Public speaking"
+              helperText="List 2–5 skills you're proud of — these help match you with projects."
+            />
+            <Textarea
+              label="Last creative project (optional)"
               name="lastCreativeProject"
               rows={3}
+              placeholder="e.g. Built a portfolio website for my school club"
+              helperText="Anything you've made recently — school work, personal projects, volunteering."
             />
             <Input
-              label="Parent/guardian email (if under 18)"
+              label="Parent/guardian email (optional)"
               name="parentEmail"
               type="email"
-              helperText="Used for invite and project approval."
+              placeholder="parent@example.com"
+              helperText="Required if you're under 18. We'll send them an invite to approve your activity."
               error={fieldErrors.parentEmail}
               onChange={() => clearField('parentEmail')}
             />
@@ -372,20 +392,33 @@ function RegisterForm() {
               label="Company name"
               name="companyName"
               required
+              placeholder="e.g. Acme Studios"
               error={fieldErrors.companyName}
               onChange={() => clearField('companyName')}
             />
             <Input
-              label="Website"
+              label="Website (optional)"
               name="website"
               type="url"
+              placeholder="https://example.com"
               error={fieldErrors.website}
               onChange={() => clearField('website')}
             />
-            <Textarea label="About the company" name="details" rows={4} />
+            <Textarea
+              label="About the company (optional)"
+              name="details"
+              rows={4}
+              placeholder="What does your company do? What kind of projects will you post?"
+              helperText="Helps students understand who they'd be working with."
+            />
           </>
         ) : null}
 
+        {formError ? (
+          <Alert variant="danger" title="Registration failed">
+            {formError}
+          </Alert>
+        ) : null}
         <p className="text-sm text-ink-muted">
           By registering you agree to our{' '}
           <Link to="/terms" className="text-teal hover:underline">
