@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { AppShell } from '../../components/layout/AppShell'
 import { PublicShell } from '../../components/layout/PublicShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
 import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
+import { Input } from '../../components/ui/Input'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { toast } from '../../components/ui/Toast'
 import { useAuth } from '../../lib/auth'
@@ -88,6 +90,9 @@ function BillingInner() {
   const [error, setError] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const [invitePending, setInvitePending] = useState(false)
+  const [inviteSent, setInviteSent] = useState(false)
+  const [invitedEmail, setInvitedEmail] = useState<string | null>(null)
   const { ask, dialog: confirmDialog } = useConfirmDialog()
 
   const load = useCallback(async () => {
@@ -101,6 +106,23 @@ function BillingInner() {
       setPlans(plansData.plans)
       setTransactions(txData.transactions)
       setError(null)
+
+      if (
+        billingData.premiumParentGate?.needsParent &&
+        !billingData.premiumParentGate.hasLinkedParent
+      ) {
+        try {
+          const inv = await api<{
+            invites: { id: string; parentEmail: string; status: string }[]
+          }>('/me/invitations')
+          if (inv.invites?.length > 0) {
+            setInviteSent(true)
+            setInvitedEmail(inv.invites[0].parentEmail)
+          }
+        } catch {
+          // non-critical — just show the form
+        }
+      }
     } catch (err) {
       setError(
         err instanceof ApiError
@@ -113,6 +135,31 @@ function BillingInner() {
   useEffect(() => {
     void load()
   }, [load])
+
+  async function sendParentInvite(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const fd = new FormData(e.currentTarget)
+    const parentEmail = String(fd.get('parentEmail') ?? '').trim()
+    if (!parentEmail) return
+    setInvitePending(true)
+    setError(null)
+    try {
+      await api('/me/invitations', {
+        method: 'POST',
+        body: JSON.stringify({ parentEmail }),
+      })
+      setInviteSent(true)
+      setInvitedEmail(parentEmail)
+      toast.success(`Invite sent to ${parentEmail}`)
+    } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : 'Could not send invite.'
+      setError(message)
+      toast.error(message)
+    } finally {
+      setInvitePending(false)
+    }
+  }
 
   function requestParentApproval() {
     ask({
@@ -350,15 +397,46 @@ function BillingInner() {
                   Your parent declined the last request. You can try again.
                 </Alert>
               ) : null}
-              <div className="mt-4">
-                <Button
-                  type="button"
-                  loading={pending}
-                  onClick={requestParentApproval}
+
+              {gate?.hasLinkedParent ? (
+                <div className="mt-4">
+                  <Button
+                    type="button"
+                    loading={pending}
+                    onClick={requestParentApproval}
+                  >
+                    Request parent approval
+                  </Button>
+                </div>
+              ) : inviteSent ? (
+                <Alert variant="success" title="Invite sent" className="mt-4">
+                  We sent an invite to{' '}
+                  {invitedEmail ? <strong>{invitedEmail}</strong> : 'your parent'}.
+                  Once they accept and link to your account, come back here to
+                  request premium approval.
+                </Alert>
+              ) : (
+                <form
+                  className="mt-4 space-y-3"
+                  noValidate
+                  onSubmit={(e) => void sendParentInvite(e)}
                 >
-                  Request parent approval
-                </Button>
-              </div>
+                  <p className="text-sm font-medium text-ink">
+                    First, invite your parent or guardian:
+                  </p>
+                  <Input
+                    label="Parent / guardian email"
+                    name="parentEmail"
+                    type="email"
+                    required
+                    placeholder="parent@example.com"
+                    helperText="We'll send them a link to create an account and link to yours."
+                  />
+                  <Button type="submit" loading={invitePending}>
+                    {invitePending ? 'Sending…' : 'Send invite'}
+                  </Button>
+                </form>
+              )}
             </section>
           ) : null}
 

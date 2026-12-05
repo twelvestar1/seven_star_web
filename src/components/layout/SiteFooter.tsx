@@ -34,7 +34,10 @@ export function SiteFooter({
     let cancelled = false
     void (async () => {
       try {
-        const res = await api<{ links: SocialItem[] }>('/public/social-links')
+        const res = await api<{ links: SocialItem[] }>(
+          '/public/social-links',
+          { cacheTtl: 5 * 60_000 },
+        )
         if (!cancelled && res.links?.length) {
           setLinks(
             res.links.filter((l): l is SocialItem =>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BellIcon } from '@phosphor-icons/react'
-import { ApiError, api } from '../../lib/api'
+import { ApiError, api, clearApiCache } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { cn } from '../../lib/cn'
 
@@ -32,7 +32,7 @@ export function NotificationBell() {
       const res = await api<{
         unreadCount: number
         notifications: NotificationItem[]
-      }>('/me/notifications?limit=20')
+      }>('/me/notifications?limit=20', { cacheTtl: 30_000 })
       setItems(res.notifications)
       setUnreadCount(res.unreadCount)
     } catch (err) {
@@ -71,6 +71,7 @@ export function NotificationBell() {
   async function markRead(id: string) {
     try {
       await api(`/me/notifications/${id}/read`, { method: 'POST' })
+      clearApiCache('/me/notifications')
       setItems((prev) =>
         prev.map((n) =>
           n.id === id ? { ...n, readAt: n.readAt ?? new Date().toISOString() } : n,
@@ -85,6 +86,7 @@ export function NotificationBell() {
   async function markAll() {
     try {
       await api('/me/notifications/read-all', { method: 'POST', body: '{}' })
+      clearApiCache('/me/notifications')
       setItems((prev) =>
         prev.map((n) => ({
           ...n,
@@ -112,7 +114,10 @@ export function NotificationBell() {
         }
         onClick={() => {
           setOpen((v) => !v)
-          if (!open) void load()
+          if (!open) {
+            clearApiCache('/me/notifications')
+            void load()
+          }
         }}
       >
         <BellIcon className="h-5 w-5" weight="duotone" />

@@ -144,7 +144,50 @@ export function idempotencyKey(): string {
   return crypto.randomUUID()
 }
 
+// ── GET request deduplication + short TTL cache ──
+// Prevents the same GET endpoint from being fetched multiple times
+// when components mount/unmount during navigation.
+const getCache = new Map<string, { promise: Promise<unknown>; expiresAt: number }>()
+const DEFAULT_CACHE_MS = 5_000
+
+export function clearApiCache(pathPrefix?: string) {
+  if (!pathPrefix) {
+    getCache.clear()
+    return
+  }
+  for (const key of getCache.keys()) {
+    if (key.startsWith(pathPrefix)) getCache.delete(key)
+  }
+}
+
 export async function api<T>(
+  path: string,
+  options: RequestInit & { idempotencyKey?: string; cacheTtl?: number } = {},
+  didRefresh = false,
+): Promise<T> {
+  const { idempotencyKey: iKey, cacheTtl, ...fetchOptions } = options
+  const method = (fetchOptions.method ?? 'GET').toUpperCase()
+  const isGet = method === 'GET' && !fetchOptions.body
+
+  if (isGet) {
+    const cached = getCache.get(path)
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.promise as Promise<T>
+    }
+  }
+
+  const promise = apiUncached<T>(path, { ...fetchOptions, idempotencyKey: iKey }, didRefresh)
+
+  if (isGet) {
+    const ttl = cacheTtl ?? DEFAULT_CACHE_MS
+    getCache.set(path, { promise: promise as Promise<unknown>, expiresAt: Date.now() + ttl })
+    promise.catch(() => getCache.delete(path))
+  }
+
+  return promise
+}
+
+async function apiUncached<T>(
   path: string,
   options: RequestInit & { idempotencyKey?: string } = {},
   didRefresh = false,
