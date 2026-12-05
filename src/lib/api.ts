@@ -140,21 +140,29 @@ function throwApiError(status: number, data: unknown, fallback: string): never {
   )
 }
 
+export function idempotencyKey(): string {
+  return crypto.randomUUID()
+}
+
 export async function api<T>(
   path: string,
-  options: RequestInit = {},
+  options: RequestInit & { idempotencyKey?: string } = {},
   didRefresh = false,
 ): Promise<T> {
-  const headers = new Headers(options.headers)
-  if (options.body && !headers.has('Content-Type')) {
+  const { idempotencyKey: iKey, ...fetchOptions } = options
+  const headers = new Headers(fetchOptions.headers)
+  if (fetchOptions.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
+  }
+  if (iKey) {
+    headers.set('Idempotency-Key', iKey)
   }
   withAuthHeaders(headers)
 
   let res: Response
   try {
     res = await fetch(`${API_BASE}${path}`, {
-      ...options,
+      ...fetchOptions,
       headers,
     })
   } catch {

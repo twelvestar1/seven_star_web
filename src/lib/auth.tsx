@@ -12,7 +12,7 @@ import { PublicShell } from '../components/layout/PublicShell'
 import { LoadingBlock } from '../components/ui/Spinner'
 import { APP_CONFIG } from '../config/app'
 import { DUMMY_USERS } from '../data/dummy'
-import { ApiError, api } from './api'
+import { ApiError, api, idempotencyKey } from './api'
 import { USE_DUMMY_DATA } from './config'
 import { roleHome, type RegisterRole, type UserRole } from './roles'
 import {
@@ -277,6 +277,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const result = await api<UserEnvelope | OtpChallenge>('/auth/register', {
       method: 'POST',
       body: JSON.stringify(body),
+      idempotencyKey: idempotencyKey(),
     })
     if (isOtpChallenge(result)) return result
     const nextUser = unwrapUser(result)

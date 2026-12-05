@@ -8,7 +8,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { toast } from '../../components/ui/Toast'
 import { ListSkeleton } from '../../components/ui/PageSkeletons'
-import { ApiError, api } from '../../lib/api'
+import { ApiError, api, idempotencyKey } from '../../lib/api'
 
 type ProjectRequest = {
   id: string
@@ -108,6 +108,7 @@ export function ParentApprovalsPage() {
             {
               method: 'POST',
               body: JSON.stringify({ decision }),
+              idempotencyKey: idempotencyKey(),
             },
           )
           setFlash(res.next)
@@ -161,6 +162,7 @@ export function ParentApprovalsPage() {
             {
               method: 'POST',
               body: JSON.stringify({ decision }),
+              idempotencyKey: idempotencyKey(),
             },
           )
           setFlash(res.next)
@@ -208,6 +210,7 @@ export function ParentApprovalsPage() {
             {
               method: 'POST',
               body: JSON.stringify({ decision }),
+              idempotencyKey: idempotencyKey(),
             },
           )
           setFlash(res.next)

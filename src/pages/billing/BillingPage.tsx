@@ -9,7 +9,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { toast } from '../../components/ui/Toast'
 import { useAuth } from '../../lib/auth'
 import { DashboardSkeleton } from '../../components/ui/PageSkeletons'
-import { ApiError, api } from '../../lib/api'
+import { ApiError, api, idempotencyKey } from '../../lib/api'
 
 type Plan = {
   code: string
@@ -129,6 +129,7 @@ function BillingInner() {
             {
               method: 'POST',
               body: JSON.stringify({}),
+              idempotencyKey: idempotencyKey(),
             },
           )
           const message = res.next ?? 'Parent approval requested.'
@@ -160,6 +161,7 @@ function BillingInner() {
           const res = await api<{ url: string }>('/billing/checkout', {
             method: 'POST',
             body: JSON.stringify({ planCode }),
+            idempotencyKey: idempotencyKey(),
           })
           if (res.url) {
             toast.info('Redirecting to Stripe…')
@@ -197,6 +199,7 @@ function BillingInner() {
           const res = await api<{ url: string }>('/billing/checkout', {
             method: 'POST',
             body: JSON.stringify({ planCode, forStudentId: studentId }),
+            idempotencyKey: idempotencyKey(),
           })
           if (res.url) {
             toast.info('Redirecting to Stripe…')
