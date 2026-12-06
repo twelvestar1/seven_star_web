@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { SpotlightRail } from '../../components/landing/PartnerRail'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
@@ -147,97 +148,78 @@ function paymentTone(ps: string | null): 'waiting' | 'active' | 'success' | 'neu
 
 export function StudentDashboard() {
   const { user } = useAuth()
-  const [data, setData] = useState<Dashboard | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
   const [confirming, setConfirming] = useState<string | null>(null)
+  const qc = useQueryClient()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    if (USE_DUMMY_DATA) {
-      setData({
-        role: 'student',
-        displayName: 'Alex',
-        parent: {
-          linked: true,
-          pendingInvites: 0,
-          awaitingParentProjects: 0,
-        },
-        stats: {
-          activeProjects: DUMMY_PARTICIPATIONS.filter((p) =>
-            ['in_progress', 'submitted'].includes(p.status),
-          ).length,
-          awaitingParent: DUMMY_PARTICIPATIONS.filter(
-            (p) => p.status === 'awaiting_parent',
-          ).length,
-          needsAction: DUMMY_PARTICIPATIONS.length,
-          pendingInvites: 0,
-          linkedGuardians: 1,
-        },
-        spotlights: [
-          {
-            id: 's1',
-            title: 'Design thinking starter book',
-            description:
-              'A short, practical read for students exploring creative careers.',
-            imageUrl:
-              'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=640&q=80',
-            linkUrl: 'https://example.com/book',
-          },
-        ],
-        resources: [],
-        suggestedProjects: DUMMY_PROJECTS.slice(0, 3).map((p) => ({
-          id: p.id,
-          title: p.title,
-          field: p.field,
-          companyName: p.company,
-        })),
-        participations: DUMMY_PARTICIPATIONS.map((p) => ({
-          id: p.id,
-          status: p.status,
-          payment_status: null,
-          project_id: p.projectId,
-          title: p.title,
-          field: '',
-          is_paid: false,
-          compensation_amount: null,
-          currency: null,
-          company_name: p.company,
-          updated_at: '',
-        })),
-        career: null,
-      })
-      setLoading(false)
-      return
-    }
-    try {
-      const res = await api<Dashboard>('/me/dashboard')
-      setData(res)
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Could not load dashboard.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const DUMMY_DASHBOARD: Dashboard = {
+    role: 'student',
+    displayName: 'Alex',
+    parent: { linked: true, pendingInvites: 0, awaitingParentProjects: 0 },
+    stats: {
+      activeProjects: DUMMY_PARTICIPATIONS.filter((p) =>
+        ['in_progress', 'submitted'].includes(p.status),
+      ).length,
+      awaitingParent: DUMMY_PARTICIPATIONS.filter(
+        (p) => p.status === 'awaiting_parent',
+      ).length,
+      needsAction: DUMMY_PARTICIPATIONS.length,
+      pendingInvites: 0,
+      linkedGuardians: 1,
+    },
+    spotlights: [
+      {
+        id: 's1',
+        title: 'Design thinking starter book',
+        description:
+          'A short, practical read for students exploring creative careers.',
+        imageUrl:
+          'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=640&q=80',
+        linkUrl: 'https://example.com/book',
+      },
+    ],
+    resources: [],
+    suggestedProjects: DUMMY_PROJECTS.slice(0, 3).map((p) => ({
+      id: p.id,
+      title: p.title,
+      field: p.field,
+      companyName: p.company,
+    })),
+    participations: DUMMY_PARTICIPATIONS.map((p) => ({
+      id: p.id,
+      status: p.status,
+      payment_status: null,
+      project_id: p.projectId,
+      title: p.title,
+      field: '',
+      is_paid: false,
+      compensation_amount: null,
+      currency: null,
+      company_name: p.company,
+      updated_at: '',
+    })),
+    career: null,
+  }
+
+  const { data, isLoading: loading } = useQuery({
+    queryKey: ['student-dashboard'],
+    queryFn: () =>
+      USE_DUMMY_DATA
+        ? Promise.resolve(DUMMY_DASHBOARD)
+        : api<Dashboard>('/me/dashboard'),
+  })
 
   const confirmPayment = useCallback(async (participationId: string) => {
     setConfirming(participationId)
     try {
       await api(`/participations/${participationId}/confirm-payment`, { method: 'POST' })
-      await load()
+      void qc.invalidateQueries({ queryKey: ['student-dashboard'] })
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not confirm payment.')
     } finally {
       setConfirming(null)
     }
-  }, [load])
-
-  useEffect(() => {
-    void load()
-  }, [load])
+  }, [qc])
 
   const nextUp = data?.participations[0]
   const earnings = data?.earnings

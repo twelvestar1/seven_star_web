@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppShell } from '../../components/layout/AppShell'
 import { PublicShell } from '../../components/layout/PublicShell'
 import { Alert } from '../../components/ui/Alert'
@@ -84,57 +85,46 @@ function intervalLabel(interval: string) {
 
 function BillingInner() {
   const { user } = useAuth()
-  const [plans, setPlans] = useState<Plan[]>([])
-  const [transactions, setTransactions] = useState<Transaction[]>([])
-  const [status, setStatus] = useState<BillingStatus | null>(null)
+  const qc = useQueryClient()
   const [error, setError] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const [invitePending, setInvitePending] = useState(false)
-  const [inviteSent, setInviteSent] = useState(false)
-  const [invitedEmail, setInvitedEmail] = useState<string | null>(null)
   const { ask, dialog: confirmDialog } = useConfirmDialog()
 
-  const load = useCallback(async () => {
-    try {
-      const [billingData, plansData, txData] = await Promise.all([
-        api<BillingStatus>('/billing/status'),
-        api<{ plans: Plan[] }>('/plans'),
-        api<{ transactions: Transaction[] }>('/billing/transactions'),
-      ])
-      setStatus(billingData)
-      setPlans(plansData.plans)
-      setTransactions(txData.transactions)
-      setError(null)
+  const { data: status } = useQuery({
+    queryKey: ['billing-status'],
+    queryFn: () => api<BillingStatus>('/billing/status'),
+  })
 
-      if (
-        billingData.premiumParentGate?.needsParent &&
-        !billingData.premiumParentGate.hasLinkedParent
-      ) {
-        try {
-          const inv = await api<{
-            invites: { id: string; parentEmail: string; status: string }[]
-          }>('/me/invitations')
-          if (inv.invites?.length > 0) {
-            setInviteSent(true)
-            setInvitedEmail(inv.invites[0].parentEmail)
-          }
-        } catch {
-          // non-critical — just show the form
-        }
-      }
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : 'Could not load billing status.',
-      )
-    }
-  }, [])
+  const { data: plansData } = useQuery({
+    queryKey: ['plans'],
+    queryFn: () => api<{ plans: Plan[] }>('/plans'),
+    staleTime: 5 * 60_000,
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  const { data: txData } = useQuery({
+    queryKey: ['billing-transactions'],
+    queryFn: () => api<{ transactions: Transaction[] }>('/billing/transactions'),
+  })
+
+  const needsInviteCheck =
+    status?.premiumParentGate?.needsParent === true &&
+    !status.premiumParentGate.hasLinkedParent
+
+  const { data: invData } = useQuery({
+    queryKey: ['invitations'],
+    queryFn: () =>
+      api<{ invites: { id: string; parentEmail: string; status: string }[] }>(
+        '/me/invitations',
+      ),
+    enabled: needsInviteCheck,
+  })
+
+  const plans = plansData?.plans ?? []
+  const transactions = txData?.transactions ?? []
+  const inviteSent = (invData?.invites?.length ?? 0) > 0
+  const invitedEmail = invData?.invites?.[0]?.parentEmail ?? null
 
   async function sendParentInvite(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -148,9 +138,8 @@ function BillingInner() {
         method: 'POST',
         body: JSON.stringify({ parentEmail }),
       })
-      setInviteSent(true)
-      setInvitedEmail(parentEmail)
       toast.success(`Invite sent to ${parentEmail}`)
+      void qc.invalidateQueries({ queryKey: ['invitations'] })
     } catch (err) {
       const message =
         err instanceof ApiError ? err.message : 'Could not send invite.'
@@ -182,7 +171,7 @@ function BillingInner() {
           const message = res.next ?? 'Parent approval requested.'
           setFlash(message)
           toast.success(message)
-          await load()
+          void qc.invalidateQueries({ queryKey: ['billing-status'] })
         } catch (err) {
           const message =
             err instanceof ApiError ? err.message : 'Request failed'

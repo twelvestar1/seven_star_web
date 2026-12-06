@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BellIcon } from '@phosphor-icons/react'
-import { ApiError, api, clearApiCache } from '../../lib/api'
+import { api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { cn } from '../../lib/cn'
 
@@ -13,42 +14,29 @@ type NotificationItem = {
   createdAt: string
 }
 
+type NotificationsResponse = {
+  unreadCount: number
+  notifications: NotificationItem[]
+}
+
+const EMPTY: NotificationsResponse = { unreadCount: 0, notifications: [] }
+
 export function NotificationBell() {
   const [open, setOpen] = useState(false)
-  const [items, setItems] = useState<NotificationItem[]>([])
-  const [unreadCount, setUnreadCount] = useState(0)
-  const [loading, setLoading] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const menuId = useId()
+  const qc = useQueryClient()
 
-  const load = useCallback(async () => {
-    if (USE_DUMMY_DATA) {
-      setItems([])
-      setUnreadCount(0)
-      return
-    }
-    setLoading(true)
-    try {
-      const res = await api<{
-        unreadCount: number
-        notifications: NotificationItem[]
-      }>('/me/notifications?limit=20', { cacheTtl: 30_000 })
-      setItems(res.notifications)
-      setUnreadCount(res.unreadCount)
-    } catch (err) {
-      if (!(err instanceof ApiError)) {
-        // ignore
-      }
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const { data = EMPTY, isFetching } = useQuery({
+    queryKey: ['notifications'],
+    queryFn: () => api<NotificationsResponse>('/me/notifications?limit=20'),
+    enabled: !USE_DUMMY_DATA,
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  })
 
-  useEffect(() => {
-    void load()
-    const t = window.setInterval(() => void load(), 60_000)
-    return () => window.clearInterval(t)
-  }, [load])
+  const items = data.notifications
+  const unreadCount = data.unreadCount
 
   useEffect(() => {
     if (!open) return
@@ -71,13 +59,18 @@ export function NotificationBell() {
   async function markRead(id: string) {
     try {
       await api(`/me/notifications/${id}/read`, { method: 'POST' })
-      clearApiCache('/me/notifications')
-      setItems((prev) =>
-        prev.map((n) =>
-          n.id === id ? { ...n, readAt: n.readAt ?? new Date().toISOString() } : n,
-        ),
+      qc.setQueryData<NotificationsResponse>(['notifications'], (old) =>
+        old
+          ? {
+              unreadCount: Math.max(0, old.unreadCount - 1),
+              notifications: old.notifications.map((n) =>
+                n.id === id
+                  ? { ...n, readAt: n.readAt ?? new Date().toISOString() }
+                  : n,
+              ),
+            }
+          : old,
       )
-      setUnreadCount((c) => Math.max(0, c - 1))
     } catch {
       // ignore
     }
@@ -86,14 +79,17 @@ export function NotificationBell() {
   async function markAll() {
     try {
       await api('/me/notifications/read-all', { method: 'POST', body: '{}' })
-      clearApiCache('/me/notifications')
-      setItems((prev) =>
-        prev.map((n) => ({
-          ...n,
-          readAt: n.readAt ?? new Date().toISOString(),
-        })),
+      qc.setQueryData<NotificationsResponse>(['notifications'], (old) =>
+        old
+          ? {
+              unreadCount: 0,
+              notifications: old.notifications.map((n) => ({
+                ...n,
+                readAt: n.readAt ?? new Date().toISOString(),
+              })),
+            }
+          : old,
       )
-      setUnreadCount(0)
     } catch {
       // ignore
     }
@@ -115,8 +111,7 @@ export function NotificationBell() {
         onClick={() => {
           setOpen((v) => !v)
           if (!open) {
-            clearApiCache('/me/notifications')
-            void load()
+            void qc.invalidateQueries({ queryKey: ['notifications'] })
           }
         }}
       >
@@ -134,7 +129,6 @@ export function NotificationBell() {
           role="menu"
           className={cn(
             'z-50 overflow-hidden rounded-lg border border-line bg-surface shadow-[0_12px_32px_rgba(33,20,58,0.12)] animate-[fadeRise_200ms_ease-out]',
-            /* Mobile: fixed under header so the panel stays in viewport. Desktop: anchor to bell. */
             'fixed inset-x-4 top-[3.75rem] w-auto',
             'md:absolute md:inset-x-auto md:right-0 md:top-auto md:mt-2 md:w-[min(22rem,calc(100vw-2rem))]',
           )}
@@ -152,13 +146,13 @@ export function NotificationBell() {
             ) : null}
           </div>
           <ul className="max-h-80 overflow-y-auto">
-            {loading && items.length === 0 ? (
+            {isFetching && items.length === 0 ? (
               <li className="px-3 py-6 text-center text-sm text-ink-muted">
                 Loading…
               </li>
             ) : items.length === 0 ? (
               <li className="px-3 py-6 text-center text-sm text-ink-muted">
-                You’re all caught up.
+                You're all caught up.
               </li>
             ) : (
               items.map((n) => {

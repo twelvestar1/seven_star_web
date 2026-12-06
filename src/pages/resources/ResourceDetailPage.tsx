@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { AppShell } from '../../components/layout/AppShell'
 import { PublicShell } from '../../components/layout/PublicShell'
 import { Alert } from '../../components/ui/Alert'
@@ -39,27 +40,19 @@ function LibraryShell({ children }: { children: ReactNode }) {
 
 export function ResourceDetailPage() {
   const { id } = useParams()
-  const navigate = useNavigate()
   const { user } = useAuth()
-  const [resource, setResource] = useState<Resource | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [mutError, setMutError] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
-  useEffect(() => {
-    if (!id) return
-    void (async () => {
-      try {
-        const data = await api<{ resource: Resource }>(`/resources/${id}`)
-        setResource(data.resource)
-        setError(null)
-      } catch (err) {
-        setError(
-          err instanceof ApiError ? err.message : 'Resource not available.',
-        )
-      }
-    })()
-  }, [id, navigate])
+  const { data: resourceData, error: queryError } = useQuery({
+    queryKey: ['resource', id],
+    queryFn: () => api<{ resource: Resource }>(`/resources/${id!}`),
+    enabled: Boolean(id),
+  })
+
+  const resource = resourceData?.resource ?? null
+  const error = mutError ?? (queryError instanceof ApiError ? queryError.message : queryError ? 'Resource not available.' : null)
 
   async function requestInfo(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -81,7 +74,7 @@ export function ResourceDetailPage() {
         err instanceof ApiError
           ? err.message
           : 'Could not send information request.'
-      setError(message)
+      setMutError(message)
       toast.error(message)
     } finally {
       setPending(false)

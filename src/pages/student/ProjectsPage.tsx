@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { ArrowRightIcon, BuildingsIcon, CalendarDotsIcon, CurrencyDollarIcon } from '@phosphor-icons/react'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
@@ -38,55 +39,47 @@ function parseLabels(labels: string[] | string): string[] {
 }
 
 export function ProjectsPage() {
-  const [projects, setProjects] = useState<ApiProject[]>([])
   const [query, setQuery] = useState('')
   const [field, setField] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    if (USE_DUMMY_DATA) {
-      setProjects(
-        DUMMY_PROJECTS.map((p) => ({
-          id: p.id,
-          title: p.title,
-          field: p.field,
-          description: p.description,
-          company_name: p.company,
-          is_paid: p.isPaid,
-          compensation_amount: p.compensation ?? null,
-          currency: null,
-          deadline: null,
-          labels: p.labels,
-        })),
-      )
-      setLoading(false)
-      return
-    }
-    try {
+  const [debouncedQuery, setDebouncedQuery] = useState(query)
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQuery(query), 200)
+    return () => window.clearTimeout(t)
+  }, [query])
+
+  const { data, isLoading: loading, error: queryError } = useQuery({
+    queryKey: ['projects', debouncedQuery, field],
+    queryFn: async () => {
+      if (USE_DUMMY_DATA) {
+        return {
+          projects: DUMMY_PROJECTS.map((p) => ({
+            id: p.id,
+            title: p.title,
+            field: p.field,
+            description: p.description,
+            company_name: p.company,
+            is_paid: p.isPaid,
+            compensation_amount: p.compensation ?? null,
+            currency: null,
+            deadline: null,
+            labels: p.labels,
+          })),
+        }
+      }
       const params = new URLSearchParams()
-      if (query.trim()) params.set('q', query.trim())
+      if (debouncedQuery.trim()) params.set('q', debouncedQuery.trim())
       if (field) params.set('field', field)
       const qs = params.toString()
-      const res = await api<{ projects: ApiProject[] }>(
+      return api<{ projects: ApiProject[] }>(
         `/projects${qs ? `?${qs}` : ''}`,
       )
-      setProjects(res.projects)
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Could not load projects.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [query, field])
+    },
+    placeholderData: keepPreviousData,
+  })
 
-  useEffect(() => {
-    const t = window.setTimeout(() => void load(), 200)
-    return () => window.clearTimeout(t)
-  }, [load])
+  const projects = data?.projects ?? []
+  const error = queryError instanceof ApiError ? queryError.message : queryError ? 'Could not load projects.' : null
 
   const fields = useMemo(
     () => Array.from(new Set(projects.map((p) => p.field))).sort(),

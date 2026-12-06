@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { InstagramLogoIcon } from '@phosphor-icons/react/InstagramLogo'
 import { LinkedinLogoIcon } from '@phosphor-icons/react/LinkedinLogo'
 import { XLogoIcon } from '@phosphor-icons/react/XLogo'
@@ -25,34 +25,20 @@ const FALLBACK: SocialItem[] = SOCIAL_LINKS.map((item) => ({ ...item }))
 export function SiteFooter({
   variant = 'public',
 }: {
-  /** Logged-in app footer drops “Create account”. */
   variant?: 'public' | 'app'
 }) {
-  const [links, setLinks] = useState<SocialItem[]>(FALLBACK)
+  const { data } = useQuery({
+    queryKey: ['social-links'],
+    queryFn: () => api<{ links: SocialItem[] }>('/public/social-links'),
+    staleTime: 5 * 60_000,
+    gcTime: 10 * 60_000,
+  })
 
-  useEffect(() => {
-    let cancelled = false
-    void (async () => {
-      try {
-        const res = await api<{ links: SocialItem[] }>(
-          '/public/social-links',
-          { cacheTtl: 5 * 60_000 },
-        )
-        if (!cancelled && res.links?.length) {
-          setLinks(
-            res.links.filter((l): l is SocialItem =>
-              Boolean(l?.id && l?.href && SOCIAL_ICONS[l.id as SocialId]),
-            ) as SocialItem[],
-          )
-        }
-      } catch {
-        /* keep defaults */
-      }
-    })()
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  const links =
+    data?.links?.filter(
+      (l): l is SocialItem =>
+        Boolean(l?.id && l?.href && SOCIAL_ICONS[l.id as SocialId]),
+    ) ?? FALLBACK
 
   return (
     <footer className="border-t border-line bg-surface">

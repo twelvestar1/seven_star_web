@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -51,60 +52,54 @@ type Submission = {
 export function CompanyReviewPage() {
   const { submissionId } = useParams()
   const navigate = useNavigate()
-  const [submission, setSubmission] = useState<Submission | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const qc = useQueryClient()
   const [rating, setRating] = useState('8')
   const [praise1, setPraise1] = useState('')
   const [improvement, setImprovement] = useState('')
   const [praise2, setPraise2] = useState('')
   const [saving, setSaving] = useState(false)
   const [marking, setMarking] = useState(false)
+  const [formInitialized, setFormInitialized] = useState(false)
 
-  const load = useCallback(async () => {
-    if (!submissionId) return
-    setLoading(true)
-    if (USE_DUMMY_DATA) {
-      const d = getDummySubmission(submissionId)
-      setSubmission({
-        id: d.id,
-        text: d.text,
-        link: d.link ?? null,
-        submittedAt: d.submittedAtLabel,
-        participationId: `part-${d.id}`,
-        projectId: 'p1',
-        projectTitle: d.projectTitle,
-        studentUsername: d.studentUsername,
-        studentDisplayName: d.studentDisplayName,
-        review: null,
-      })
-      setLoading(false)
-      return
-    }
-    try {
-      const res = await api<{ submission: Submission }>(
+  const { data: queryData, error, isLoading: loading } = useQuery({
+    queryKey: ['company-review', submissionId],
+    queryFn: () => {
+      if (USE_DUMMY_DATA) {
+        const d = getDummySubmission(submissionId!)
+        return Promise.resolve<{ submission: Submission }>({
+          submission: {
+            id: d.id,
+            text: d.text,
+            link: d.link ?? null,
+            submittedAt: d.submittedAtLabel,
+            participationId: `part-${d.id}`,
+            projectId: 'p1',
+            projectTitle: d.projectTitle,
+            studentUsername: d.studentUsername,
+            studentDisplayName: d.studentDisplayName,
+            review: null,
+          },
+        })
+      }
+      return api<{ submission: Submission }>(
         `/company/submissions/${submissionId}`,
       )
-      setSubmission(res.submission)
-      if (res.submission.review) {
-        setRating(String(res.submission.review.rating))
-        setPraise1(res.submission.review.praise1)
-        setImprovement(res.submission.review.improvement)
-        setPraise2(res.submission.review.praise2)
-      }
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Could not load submission.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [submissionId])
+    },
+    enabled: Boolean(submissionId),
+  })
+
+  const submission = queryData?.submission ?? null
+  const errorMessage = error instanceof ApiError ? error.message : error ? 'Could not load submission.' : null
 
   useEffect(() => {
-    void load()
-  }, [load])
+    if (submission?.review && !formInitialized) {
+      setRating(String(submission.review.rating))
+      setPraise1(submission.review.praise1)
+      setImprovement(submission.review.improvement)
+      setPraise2(submission.review.praise2)
+      setFormInitialized(true)
+    }
+  }, [submission, formInitialized])
 
   const preview = useMemo(() => {
     const parts = [praise1, improvement, praise2]
@@ -132,7 +127,8 @@ export function CompanyReviewPage() {
         }),
       })
       toast.success('Review submitted. The student can approve the comment.')
-      await load()
+      setFormInitialized(false)
+      void qc.invalidateQueries({ queryKey: ['company-review', submissionId] })
     } catch (err) {
       toast.error(
         err instanceof ApiError ? err.message : 'Could not save review.',
@@ -148,7 +144,7 @@ export function CompanyReviewPage() {
     try {
       await api(`/company/participations/${submission.participationId}/mark-paid`, { method: 'POST' })
       toast.success('Payment marked as sent. The student will confirm receipt.')
-      await load()
+      void qc.invalidateQueries({ queryKey: ['company-review', submissionId] })
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not mark as paid.')
     } finally {
@@ -184,9 +180,9 @@ export function CompanyReviewPage() {
         }
       />
 
-      {error ? (
+      {errorMessage ? (
         <Alert variant="danger" title="Something went wrong" className="mt-6">
-          {error}
+          {errorMessage}
         </Alert>
       ) : null}
 

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookmarkSimpleIcon } from '@phosphor-icons/react'
 import { PublicShell } from '../../components/layout/PublicShell'
 import { Alert } from '../../components/ui/Alert'
@@ -41,58 +42,33 @@ type PublicProfile = {
 export function CareerPublicPage() {
   const { slug } = useParams()
   const { user } = useAuth()
-  const [data, setData] = useState<PublicProfile | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [watchlisted, setWatchlisted] = useState(false)
-  const [canWatchlist, setCanWatchlist] = useState(false)
+  const qc = useQueryClient()
   const [watchlistBusy, setWatchlistBusy] = useState(false)
   const { ask, dialog: confirmDialog } = useConfirmDialog()
 
-  useEffect(() => {
-    if (!slug) return
-    void (async () => {
-      try {
-        const res = await api<PublicProfile>(
-          `/career/${encodeURIComponent(slug)}`,
-        )
-        setData(res)
-        setError(null)
-      } catch (err) {
-        setData(null)
-        setError(
-          err instanceof ApiError
-            ? err.message
-            : 'This profile is not available.',
-        )
-      }
-    })()
-  }, [slug])
+  const { data, error: profileError } = useQuery({
+    queryKey: ['career-public', slug],
+    queryFn: () => api<PublicProfile>(`/career/${encodeURIComponent(slug!)}`),
+    enabled: Boolean(slug),
+  })
 
-  useEffect(() => {
-    const studentId = data?.profile.studentId
-    if (!studentId || user?.role !== 'company') {
-      setCanWatchlist(false)
-      setWatchlisted(false)
-      return
-    }
-    void (async () => {
-      try {
-        const res = await api<{ watchlist: { studentId: string }[] }>(
-          '/company/watchlist',
-        )
-        setCanWatchlist(true)
-        setWatchlisted(res.watchlist.some((w) => w.studentId === studentId))
-      } catch {
-        setCanWatchlist(false)
-      }
-    })()
-  }, [data?.profile.studentId, user?.role])
+  const error = profileError instanceof ApiError ? profileError.message : profileError ? 'This profile is not available.' : null
 
-  async function removeFromWatchlist(studentId: string) {
+  const studentId = data?.profile.studentId
+  const { data: wlData } = useQuery({
+    queryKey: ['company-watchlist-check', studentId],
+    queryFn: () => api<{ watchlist: { studentId: string }[] }>('/company/watchlist'),
+    enabled: Boolean(studentId && user?.role === 'company'),
+  })
+
+  const canWatchlist = Boolean(wlData)
+  const watchlisted = wlData?.watchlist.some((w) => w.studentId === studentId) ?? false
+
+  async function removeFromWatchlist(sid: string) {
     setWatchlistBusy(true)
     try {
-      await api(`/company/watchlist/${studentId}`, { method: 'DELETE' })
-      setWatchlisted(false)
+      await api(`/company/watchlist/${sid}`, { method: 'DELETE' })
+      void qc.invalidateQueries({ queryKey: ['company-watchlist-check', studentId] })
       toast.success('Removed from your watchlist.')
     } catch (err) {
       toast.error(
@@ -104,8 +80,7 @@ export function CareerPublicPage() {
   }
 
   async function toggleWatchlist() {
-    const studentId = data?.profile.studentId
-    if (!studentId) return
+    if (!studentId || !data) return
     if (watchlisted) {
       ask({
         title: 'Remove from watchlist?',
@@ -122,7 +97,7 @@ export function CareerPublicPage() {
         method: 'POST',
         body: JSON.stringify({ studentId }),
       })
-      setWatchlisted(true)
+      void qc.invalidateQueries({ queryKey: ['company-watchlist-check', studentId] })
       toast.success('Added to your watchlist.')
     } catch (err) {
       toast.error(

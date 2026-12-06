@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -33,56 +34,45 @@ export function SubmissionPage() {
     location.state as { participationId?: string } | null
   )?.participationId
 
-  const [participation, setParticipation] = useState<Participation | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [files, setFiles] = useState<UploadedFile[]>([])
   const [done, setDone] = useState(false)
 
-  const load = useCallback(async () => {
-    if (!projectId) return
-    setLoading(true)
-    if (USE_DUMMY_DATA) {
-      const d = getDummyProject(projectId)
-      setParticipation({
-        id: stateParticipationId ?? 'demo',
-        project_id: projectId,
-        status: 'in_progress',
-        title: d.title,
-        company_name: d.company,
-      })
-      setLoading(false)
-      return
-    }
-    try {
+  const { data: queryData, error: queryError, isLoading: loading } = useQuery({
+    queryKey: ['submission-participation', projectId],
+    queryFn: async () => {
+      if (USE_DUMMY_DATA) {
+        const d = getDummyProject(projectId!)
+        return {
+          participation: {
+            id: stateParticipationId ?? 'demo',
+            project_id: projectId!,
+            status: 'in_progress',
+            title: d.title,
+            company_name: d.company,
+          } as Participation,
+          notFound: false,
+        }
+      }
       const res = await api<{ participations: Participation[] }>(
         '/me/participations',
       )
       const part =
         res.participations.find((p) => p.project_id === projectId) ?? null
-      if (!part) {
-        setError('Start this project before submitting work.')
-        setParticipation(null)
-      } else {
-        setParticipation(part)
-        setError(null)
-      }
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : 'Could not load your participation.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [projectId, stateParticipationId])
+      return { participation: part, notFound: !part }
+    },
+    enabled: Boolean(projectId),
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  const participation = queryData?.participation ?? null
+  const error = queryData?.notFound
+    ? 'Start this project before submitting work.'
+    : queryError instanceof ApiError
+      ? queryError.message
+      : queryError
+        ? 'Could not load your participation.'
+        : null
 
   async function onFileChange(fileList: FileList | null) {
     if (!participation || !fileList?.length) return

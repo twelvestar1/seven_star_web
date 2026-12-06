@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import {
   CaretLeftIcon,
   CaretRightIcon,
@@ -418,13 +419,8 @@ function ResourceCard({ resource }: { resource: Resource }) {
 
 export function ResourcesDashboardPage() {
   const { user } = useAuth()
-  const [resources, setResources] = useState<Resource[]>([])
-  const [mentors, setMentors] = useState<Mentor[]>([])
-  const [fields, setFields] = useState<string[]>([])
-  const [premium, setPremium] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [mutError, setMutError] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
   const [accessFilter, setAccessFilter] = useState<'all' | 'free' | 'premium'>(
     'all',
   )
@@ -434,32 +430,23 @@ export function ResourcesDashboardPage() {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<string>('all')
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
+  const { data: dashData, isLoading: loading, error: queryError } = useQuery({
+    queryKey: ['resources-dashboard'],
+    queryFn: async () => {
       const [res, ment] = await Promise.all([
         api<{ resources: Resource[]; premium: boolean }>('/resources'),
         api<{ mentors: Mentor[]; fields: string[] }>('/mentors'),
       ])
-      setResources(res.resources)
-      setPremium(res.premium)
-      setMentors(ment.mentors)
-      setFields(ment.fields)
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : 'Could not load career resources.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+      return { resources: res.resources, premium: res.premium, mentors: ment.mentors, fields: ment.fields }
+    },
+    staleTime: 5 * 60_000,
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  const resources = dashData?.resources ?? []
+  const mentors = dashData?.mentors ?? []
+  const fields = dashData?.fields ?? []
+  const premium = dashData?.premium ?? false
+  const error = mutError ?? (queryError instanceof ApiError ? queryError.message : queryError ? 'Could not load career resources.' : null)
 
   async function mentorshipInterest() {
     setFlash(null)
@@ -475,7 +462,7 @@ export function ResourcesDashboardPage() {
         err instanceof ApiError
           ? err.message
           : 'Could not save mentorship interest.'
-      setError(message)
+      setMutError(message)
       toast.error(message)
     }
   }

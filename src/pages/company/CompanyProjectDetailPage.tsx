@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useParams } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeftIcon,
   CalendarDotsIcon,
@@ -64,14 +65,22 @@ function deadlineToInput(d: string | null): string {
 
 export function CompanyProjectDetailPage() {
   const { projectId } = useParams()
-  const [project, setProject] = useState<ProjectDetail | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const qc = useQueryClient()
   const [editing, setEditing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [editDeadline, setEditDeadline] = useState('')
   const [editDeadlineError, setEditDeadlineError] = useState<string | null>(null)
   const [editIsPaid, setEditIsPaid] = useState(false)
+
+  const { data: queryData, error, isLoading: loading } = useQuery({
+    queryKey: ['company-project', projectId],
+    queryFn: () =>
+      api<{ project: ProjectDetail }>(`/company/projects/${projectId}`),
+    enabled: Boolean(projectId),
+  })
+
+  const project = queryData?.project ?? null
+  const errorMessage = error instanceof ApiError ? error.message : error ? 'Could not load project.' : null
 
   function startEditing() {
     if (!project) return
@@ -80,28 +89,6 @@ export function CompanyProjectDetailPage() {
     setEditIsPaid(project.is_paid)
     setEditing(true)
   }
-
-  const load = useCallback(async () => {
-    if (!projectId) return
-    setLoading(true)
-    try {
-      const res = await api<{ project: ProjectDetail }>(
-        `/company/projects/${projectId}`,
-      )
-      setProject(res.project)
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Could not load project.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [projectId])
-
-  useEffect(() => {
-    void load()
-  }, [load])
 
   async function onSave(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -136,7 +123,8 @@ export function CompanyProjectDetailPage() {
         `/company/projects/${project.id}`,
         { method: 'PATCH', body: JSON.stringify(body) },
       )
-      setProject(res.project)
+      qc.setQueryData(['company-project', projectId], res)
+      void qc.invalidateQueries({ queryKey: ['company-projects-page'] })
       setEditing(false)
       toast.success('Project updated.')
     } catch (err) {
@@ -154,8 +142,8 @@ export function CompanyProjectDetailPage() {
     <AppShell>
       {loading || !project ? (
         <>
-          <PageHeader title="Project" description={error ?? ''} />
-          {!error && <DetailSkeleton />}
+          <PageHeader title="Project" description={errorMessage ?? ''} />
+          {!errorMessage && <DetailSkeleton />}
         </>
       ) : editing ? (
         <div className="animate-page-in">
@@ -361,9 +349,9 @@ export function CompanyProjectDetailPage() {
             </div>
           </div>
 
-          {error ? (
+          {errorMessage ? (
             <Alert variant="danger" title="Error" className="mt-6">
-              {error}
+              {errorMessage}
             </Alert>
           ) : null}
 

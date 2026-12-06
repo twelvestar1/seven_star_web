@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAuth } from './lib/auth'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
@@ -39,8 +40,20 @@ const CompanyReviewPage = lazy(() => import('./pages/company/CompanyReviewPage')
 const CompanyTalentPage = lazy(() => import('./pages/company/CompanyTalentPage').then(m => ({ default: m.CompanyTalentPage })))
 const AccountProfilePage = lazy(() => import('./pages/account/AccountProfilePage').then(m => ({ default: m.AccountProfilePage })))
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      gcTime: 5 * 60_000,
+      refetchOnWindowFocus: true,
+      retry: 1,
+    },
+  },
+})
+
 function App() {
   return (
+    <QueryClientProvider client={queryClient}>
     <BrowserRouter>
       <ErrorBoundary>
         <Suspense fallback={<LoadingBlock label="Loading…" className="mt-20" />}>
@@ -222,6 +235,7 @@ function App() {
         </Suspense>
       </ErrorBoundary>
     </BrowserRouter>
+    </QueryClientProvider>
   )
 }
 

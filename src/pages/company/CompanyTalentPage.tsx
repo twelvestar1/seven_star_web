@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookmarkSimpleIcon } from '@phosphor-icons/react'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
@@ -40,6 +41,8 @@ type GateState =
   | { kind: 'unverified'; message: string }
   | { kind: 'unsubscribed'; message: string }
   | { kind: 'error'; message: string }
+
+type TalentPayload = { talents: TalentRow[]; watchlistCount: number }
 
 const RATING_FILTERS = [
   { value: '', label: 'Any rating' },
@@ -86,34 +89,28 @@ function TalentGridSkeleton({ count = 6 }: { count?: number }) {
 }
 
 export function CompanyTalentPage() {
+  const qc = useQueryClient()
   const [tab, setTab] = useState<'browse' | 'watchlist'>('browse')
   const [query, setQuery] = useState('')
   const [minRating, setMinRating] = useState('')
-  const [talents, setTalents] = useState<TalentRow[]>([])
-  const [watchlistCount, setWatchlistCount] = useState(0)
-  const [gate, setGate] = useState<GateState>({ kind: 'ok' })
-  const [initialLoading, setInitialLoading] = useState(true)
-  const [refreshing, setRefreshing] = useState(false)
   const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set())
   const [savingNoteId, setSavingNoteId] = useState<string | null>(null)
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({})
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null)
   const { ask, dialog: confirmDialog } = useConfirmDialog()
 
-  const requestIdRef = useRef(0)
-  const hasLoadedOnceRef = useRef(false)
+  const [debouncedQuery, setDebouncedQuery] = useState(query)
+  useEffect(() => {
+    const t = window.setTimeout(() => setDebouncedQuery(query), 220)
+    return () => window.clearTimeout(t)
+  }, [query])
 
-  const load = useCallback(async () => {
-    const reqId = ++requestIdRef.current
-    if (hasLoadedOnceRef.current) {
-      setRefreshing(true)
-    } else {
-      setInitialLoading(true)
-    }
-
-    try {
+  const queryKey = ['company-talent', debouncedQuery, minRating, tab] as const
+  const { data, isLoading, isFetching, error: queryError, refetch } = useQuery({
+    queryKey,
+    queryFn: async (): Promise<TalentPayload> => {
       const params = new URLSearchParams()
-      if (query.trim()) params.set('q', query.trim())
+      if (debouncedQuery.trim()) params.set('q', debouncedQuery.trim())
       if (minRating) params.set('minRating', minRating)
       if (tab === 'watchlist') params.set('watchlisted', '1')
 
@@ -123,45 +120,30 @@ export function CompanyTalentPage() {
         ),
         api<{ watchlist: TalentRow[] }>('/company/watchlist'),
       ])
+      return { talents: listRes.talents, watchlistCount: wlRes.watchlist.length }
+    },
+    placeholderData: keepPreviousData,
+  })
 
-      if (reqId !== requestIdRef.current) return
+  const talents = data?.talents ?? []
+  const watchlistCount = data?.watchlistCount ?? 0
+  const refreshing = isFetching && !isLoading
 
-      setTalents(listRes.talents)
-      setWatchlistCount(wlRes.watchlist.length)
-      setGate({ kind: 'ok' })
-      hasLoadedOnceRef.current = true
-    } catch (err) {
-      if (reqId !== requestIdRef.current) return
-
-      if (err instanceof ApiError && err.code === 'COMPANY_NOT_VERIFIED') {
-        setGate({ kind: 'unverified', message: err.message })
-      } else if (
-        err instanceof ApiError &&
-        err.code === 'COMPANY_SUBSCRIPTION_REQUIRED'
-      ) {
-        setGate({ kind: 'unsubscribed', message: err.message })
-      } else {
-        setGate({
-          kind: 'error',
-          message:
-            err instanceof ApiError ? err.message : 'Could not load talent.',
-        })
-      }
-      setTalents([])
-      hasLoadedOnceRef.current = true
-    } finally {
-      if (reqId === requestIdRef.current) {
-        setInitialLoading(false)
-        setRefreshing(false)
-      }
-    }
-  }, [query, minRating, tab])
-
-  useEffect(() => {
-    const delay = hasLoadedOnceRef.current ? 220 : 0
-    const t = window.setTimeout(() => void load(), delay)
-    return () => window.clearTimeout(t)
-  }, [load])
+  const gate: GateState =
+    queryError instanceof ApiError && queryError.code === 'COMPANY_NOT_VERIFIED'
+      ? { kind: 'unverified', message: queryError.message }
+      : queryError instanceof ApiError &&
+          queryError.code === 'COMPANY_SUBSCRIPTION_REQUIRED'
+        ? { kind: 'unsubscribed', message: queryError.message }
+        : queryError
+          ? {
+              kind: 'error',
+              message:
+                queryError instanceof ApiError
+                  ? queryError.message
+                  : 'Could not load talent.',
+            }
+          : { kind: 'ok' }
 
   async function performToggleWatchlist(row: TalentRow) {
     const id = row.studentId
@@ -169,8 +151,7 @@ export function CompanyTalentPage() {
 
     const wasWatchlisted = row.isWatchlisted
     const nextWatchlisted = !wasWatchlisted
-    const prevTalents = talents
-    const prevCount = watchlistCount
+    const snapshot = data
 
     setPendingIds((prev) => {
       const next = new Set(prev)
@@ -178,27 +159,33 @@ export function CompanyTalentPage() {
       return next
     })
 
-    // Smooth in-place update without reloading the list or cards
-    setWatchlistCount((c) => Math.max(0, c + (nextWatchlisted ? 1 : -1)))
-    if (tab === 'watchlist' && !nextWatchlisted) {
-      setTalents((prev) => prev.filter((item) => item.studentId !== id))
-      if (editingNoteId === id) setEditingNoteId(null)
-    } else {
-      setTalents((prev) =>
-        prev.map((item) =>
-          item.studentId === id
-            ? {
-                ...item,
-                isWatchlisted: nextWatchlisted,
-                watchlistedAt: nextWatchlisted
-                  ? new Date().toISOString()
-                  : null,
-                watchlistNote: nextWatchlisted ? item.watchlistNote : null,
-              }
-            : item,
-        ),
-      )
+    if (tab === 'watchlist' && !nextWatchlisted && editingNoteId === id) {
+      setEditingNoteId(null)
     }
+
+    qc.setQueryData<TalentPayload>(queryKey, (old) => {
+      if (!old) return old
+      const newCount = Math.max(
+        0,
+        old.watchlistCount + (nextWatchlisted ? 1 : -1),
+      )
+      const newTalents =
+        tab === 'watchlist' && !nextWatchlisted
+          ? old.talents.filter((item) => item.studentId !== id)
+          : old.talents.map((item) =>
+              item.studentId === id
+                ? {
+                    ...item,
+                    isWatchlisted: nextWatchlisted,
+                    watchlistedAt: nextWatchlisted
+                      ? new Date().toISOString()
+                      : null,
+                    watchlistNote: nextWatchlisted ? item.watchlistNote : null,
+                  }
+                : item,
+            )
+      return { talents: newTalents, watchlistCount: newCount }
+    })
 
     try {
       if (wasWatchlisted) {
@@ -212,9 +199,7 @@ export function CompanyTalentPage() {
         toast.success(`Added ${row.displayName} to your watchlist.`)
       }
     } catch (err) {
-      // Roll back only on failure
-      setTalents(prevTalents)
-      setWatchlistCount(prevCount)
+      qc.setQueryData<TalentPayload>(queryKey, () => snapshot)
       toast.error(
         err instanceof ApiError ? err.message : 'Could not update watchlist.',
       )
@@ -252,11 +237,17 @@ export function CompanyTalentPage() {
         method: 'PATCH',
         body: JSON.stringify({ note }),
       })
-      setTalents((prev) =>
-        prev.map((item) =>
-          item.studentId === studentId ? { ...item, watchlistNote: note } : item,
-        ),
-      )
+      qc.setQueryData<TalentPayload>(queryKey, (old) => {
+        if (!old) return old
+        return {
+          ...old,
+          talents: old.talents.map((item) =>
+            item.studentId === studentId
+              ? { ...item, watchlistNote: note }
+              : item,
+          ),
+        }
+      })
       setEditingNoteId(null)
       toast.success('Note saved.')
     } catch (err) {
@@ -300,7 +291,7 @@ export function CompanyTalentPage() {
         <Alert variant="danger" title="Could not load talent" className="mt-6">
           <p>{gate.message}</p>
           <div className="mt-3">
-            <Button type="button" variant="secondary" onClick={() => void load()}>
+            <Button type="button" variant="secondary" onClick={() => void refetch()}>
               Try again
             </Button>
           </div>
@@ -361,7 +352,7 @@ export function CompanyTalentPage() {
             />
           </div>
 
-          {initialLoading ? (
+          {isLoading ? (
             <TalentGridSkeleton />
           ) : talents.length === 0 ? (
             refreshing ? (

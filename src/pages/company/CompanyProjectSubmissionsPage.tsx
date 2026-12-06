@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -27,31 +27,18 @@ type SubmissionRow = {
 
 export function CompanyProjectSubmissionsPage() {
   const { projectId } = useParams()
-  const [rows, setRows] = useState<SubmissionRow[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
 
-  const load = useCallback(async () => {
-    if (!projectId) return
-    setLoading(true)
-    try {
-      const res = await api<{ submissions: SubmissionRow[] }>(
+  const { data, error, isLoading: loading } = useQuery({
+    queryKey: ['company-submissions', projectId],
+    queryFn: () =>
+      api<{ submissions: SubmissionRow[] }>(
         `/company/projects/${projectId}/submissions`,
-      )
-      setRows(res.submissions)
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Could not load submissions.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [projectId])
+      ),
+    enabled: Boolean(projectId),
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  const rows = data?.submissions ?? []
+  const errorMessage = error instanceof ApiError ? error.message : error ? 'Could not load submissions.' : null
 
   return (
     <AppShell>
@@ -65,9 +52,9 @@ export function CompanyProjectSubmissionsPage() {
         }
       />
 
-      {error ? (
+      {errorMessage ? (
         <Alert variant="danger" title="Something went wrong" className="mt-6">
-          {error}
+          {errorMessage}
         </Alert>
       ) : null}
 

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -39,47 +40,46 @@ function ageFromDob(dob: string): number | null {
   return age
 }
 
+type DashboardData = {
+  children: Array<{
+    id: string
+    username: string
+    displayName: string
+    activeProjects?: number
+    pendingApprovals?: number
+    pictureUrl?: string | null
+  }>
+  invites: PendingInvite[]
+  projectPending: number
+  pendingApprovals: number
+}
+
 export function ParentDashboard() {
   const { user } = useAuth()
-  const [children, setChildren] = useState<
-    Array<{
-      id: string
-      username: string
-      displayName: string
-      activeProjects?: number
-      pendingApprovals?: number
-      pictureUrl?: string | null
-    }>
-  >([])
-  const [invites, setInvites] = useState<PendingInvite[]>([])
-  const [projectPending, setProjectPending] = useState(0)
-  const [pendingApprovals, setPendingApprovals] = useState(0)
-  const [error, setError] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [mutationError, setMutationError] = useState<string | null>(null)
   const { ask, dialog: confirmDialog } = useConfirmDialog()
   const spotlights = useSpotlights()
+  const qc = useQueryClient()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    if (USE_DUMMY_DATA) {
-      setChildren(
-        DUMMY_PARENT_CHILDREN.map((c) => ({
-          id: c.id,
-          username: c.username,
-          displayName: c.displayName,
-          activeProjects: c.activeProjects,
-          pendingApprovals: c.pendingApprovals,
-          pictureUrl: null,
-        })),
-      )
-      setInvites([])
-      setProjectPending(DUMMY_PARENT_REQUESTS.length)
-      setPendingApprovals(DUMMY_PARENT_REQUESTS.length)
-      setLoading(false)
-      return
-    }
-    try {
+  const { data: dashData, isLoading: loading, error: queryError } = useQuery({
+    queryKey: ['parent-dashboard'],
+    queryFn: async (): Promise<DashboardData> => {
+      if (USE_DUMMY_DATA) {
+        return {
+          children: DUMMY_PARENT_CHILDREN.map((c) => ({
+            id: c.id,
+            username: c.username,
+            displayName: c.displayName,
+            activeProjects: c.activeProjects,
+            pendingApprovals: c.pendingApprovals,
+            pictureUrl: null,
+          })),
+          invites: [],
+          projectPending: DUMMY_PARENT_REQUESTS.length,
+          pendingApprovals: DUMMY_PARENT_REQUESTS.length,
+        }
+      }
       const [dash, pendingInvites, requests] = await Promise.all([
         api<{
           stats: { pendingApprovals: number; projectApprovals: number }
@@ -94,33 +94,25 @@ export function ParentDashboard() {
         api<{ invites: PendingInvite[] }>('/parents/pending-invites'),
         api<{ requests: unknown[] }>('/parents/requests'),
       ])
-      setChildren(
-        dash.children.map((c) => ({
-          id: c.id,
-          username: c.username,
-          displayName: c.displayName,
-          activeProjects: c.activeProjects,
-          pictureUrl: c.pictureUrl,
-        })),
-      )
-      setInvites(pendingInvites.invites)
-      setProjectPending(requests.requests.length)
-      setPendingApprovals(dash.stats.pendingApprovals)
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : 'Could not load your parent dashboard.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+      return {
+        children: dash.children,
+        invites: pendingInvites.invites,
+        projectPending: requests.requests.length,
+        pendingApprovals: dash.stats.pendingApprovals,
+      }
+    },
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  const children = dashData?.children ?? []
+  const invites = dashData?.invites ?? []
+  const pendingApprovals = dashData?.pendingApprovals ?? 0
+  const projectPending = dashData?.projectPending ?? 0
+  const errorMsg = mutationError
+    ?? (queryError instanceof ApiError
+      ? queryError.message
+      : queryError
+        ? 'Could not load your parent dashboard.'
+        : null)
 
   function decideInvite(inv: PendingInvite, decision: 'accept' | 'decline') {
     ask({
@@ -145,6 +137,7 @@ export function ParentDashboard() {
       tone: decision === 'decline' ? 'danger' : 'primary',
       onConfirm: async () => {
         setFlash(null)
+        setMutationError(null)
         try {
           const res = await api<{ next: string }>(
             `/parents/pending-invites/${inv.id}/decision`,
@@ -155,14 +148,13 @@ export function ParentDashboard() {
           )
           setFlash(res.next)
           toast.success(res.next)
-          setInvites((prev) => prev.filter((i) => i.id !== inv.id))
-          if (decision === 'accept') await load()
+          void qc.invalidateQueries({ queryKey: ['parent-dashboard'] })
         } catch (err) {
           const message =
             err instanceof ApiError
               ? err.message
               : 'Could not update invite.'
-          setError(message)
+          setMutationError(message)
           toast.error(message)
         }
       },
@@ -184,9 +176,9 @@ export function ParentDashboard() {
         }
       />
 
-      {error ? (
+      {errorMsg ? (
         <Alert variant="danger" title="Something went wrong" className="mt-6">
-          {error}
+          {errorMsg}
         </Alert>
       ) : null}
       {flash ? (

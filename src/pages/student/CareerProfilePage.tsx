@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -54,31 +55,34 @@ type CareerResponse = {
 }
 
 export function CareerProfilePage() {
-  const [data, setData] = useState<CareerResponse | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [mutationError, setMutationError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [headline, setHeadline] = useState('')
   const [slug, setSlug] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const { ask, dialog: confirmDialog } = useConfirmDialog()
+  const qc = useQueryClient()
+  const initialized = useRef(false)
 
-  const load = useCallback(async () => {
-    try {
-      const res = await api<CareerResponse>('/me/career')
-      setData(res)
-      setHeadline(res.profile.headline ?? '')
-      setSlug(res.profile.publicSlug)
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Could not load career profile.',
-      )
-    }
-  }, [])
+  const { data, isLoading: loading, error: queryError } = useQuery({
+    queryKey: ['career-profile'],
+    queryFn: () => api<CareerResponse>('/me/career'),
+  })
 
   useEffect(() => {
-    void load()
-  }, [load])
+    if (data && !initialized.current) {
+      initialized.current = true
+      setHeadline(data.profile.headline ?? '')
+      setSlug(data.profile.publicSlug)
+    }
+  }, [data])
+
+  const errorMsg = mutationError
+    ?? (queryError instanceof ApiError
+      ? queryError.message
+      : queryError
+        ? 'Could not load career profile.'
+        : null)
 
   async function saveSettings(opts?: { isPublic?: boolean }) {
     setSaving(true)
@@ -92,7 +96,7 @@ export function CareerProfilePage() {
           ...(opts?.isPublic !== undefined ? { isPublic: opts.isPublic } : {}),
         }),
       })
-      setData((prev) =>
+      qc.setQueryData<CareerResponse>(['career-profile'], (prev) =>
         prev ? { ...prev, profile: { ...prev.profile, ...res.profile } } : prev,
       )
       if (res.profile.awaitingParent) {
@@ -115,7 +119,7 @@ export function CareerProfilePage() {
     } catch (err) {
       const message =
         err instanceof ApiError ? err.message : 'Could not save settings.'
-      setError(message)
+      setMutationError(message)
       toast.error(message)
     } finally {
       setSaving(false)
@@ -147,13 +151,13 @@ export function CareerProfilePage() {
           )
           setMessage(res.next)
           toast.success(res.next)
-          await load()
+          void qc.invalidateQueries({ queryKey: ['career-profile'] })
         } catch (err) {
           const message =
             err instanceof ApiError
               ? err.message
               : 'Could not update review.'
-          setError(message)
+          setMutationError(message)
           toast.error(message)
         }
       },
@@ -190,7 +194,7 @@ export function CareerProfilePage() {
               ? `"${title}" will show on your public page.`
               : `"${title}" removed from your public page.`,
           )
-          setData((prev) =>
+          qc.setQueryData<CareerResponse>(['career-profile'], (prev) =>
             prev
               ? {
                   ...prev,
@@ -207,7 +211,7 @@ export function CareerProfilePage() {
             err instanceof ApiError
               ? err.message
               : 'Could not update project visibility.'
-          setError(message)
+          setMutationError(message)
           toast.error(message)
         }
       },
@@ -242,9 +246,9 @@ export function CareerProfilePage() {
         }
       />
 
-      {error ? (
+      {errorMsg ? (
         <Alert variant="danger" title="Something went wrong" className="mt-6">
-          {error}
+          {errorMsg}
         </Alert>
       ) : null}
       {message ? (
@@ -253,9 +257,9 @@ export function CareerProfilePage() {
         </Alert>
       ) : null}
 
-      {!data ? (
+      {loading ? (
         <ProfileSkeleton />
-      ) : (
+      ) : data ? (
         <>
           <section className="mt-8 max-w-2xl animate-page-in space-y-4 rounded-lg border border-line bg-surface p-4 md:p-6">
             <div className="flex flex-wrap items-center gap-2">
@@ -440,7 +444,7 @@ export function CareerProfilePage() {
             )}
           </section>
         </>
-      )}
+      ) : null}
       {confirmDialog}
     </AppShell>
   )

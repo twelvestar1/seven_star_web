@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRightIcon, FileTextIcon, PlusIcon } from '@phosphor-icons/react'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
@@ -39,58 +40,44 @@ type CompanyInfo = {
 }
 
 export function CompanyProjectsPage() {
-  const [projects, setProjects] = useState<ProjectRow[]>([])
-  const [company, setCompany] = useState<CompanyInfo | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const qc = useQueryClient()
   const [showForm, setShowForm] = useState(false)
   const [saving, setSaving] = useState(false)
   const [isPaid, setIsPaid] = useState(false)
   const [deadline, setDeadline] = useState('')
   const [deadlineError, setDeadlineError] = useState<string | null>(null)
   const [currency, setCurrency] = useState(DEFAULT_PROJECT_CURRENCY)
+  const [mutationError, setMutationError] = useState<string | null>(null)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    if (USE_DUMMY_DATA) {
-      setCompany({
-        company_name: 'Demo Company',
-        verification_status: 'approved',
-      })
-      setProjects(
-        DUMMY_COMPANY_PROJECTS.map((p) => ({
-          id: p.id,
-          title: p.title,
-          field: '',
-          status: p.status,
-          is_paid: false,
-          submissions_waiting: p.submissionsWaiting,
-        })),
-      )
-      setLoading(false)
-      return
-    }
-    try {
-      const [c, p] = await Promise.all([
+  const { data: pageData, error, isLoading: loading } = useQuery({
+    queryKey: ['company-projects-page'],
+    queryFn: () => {
+      if (USE_DUMMY_DATA) {
+        return Promise.resolve({
+          company: {
+            company_name: 'Demo Company',
+            verification_status: 'approved',
+          } as CompanyInfo | null,
+          projects: DUMMY_COMPANY_PROJECTS.map((p) => ({
+            id: p.id,
+            title: p.title,
+            field: '',
+            status: p.status,
+            is_paid: false,
+            submissions_waiting: p.submissionsWaiting,
+          })) as ProjectRow[],
+        })
+      }
+      return Promise.all([
         api<{ company: CompanyInfo | null }>('/me/company'),
         api<{ projects: ProjectRow[] }>('/company/projects'),
-      ])
-      setCompany(c.company)
-      setProjects(p.projects)
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Could not load projects.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+      ]).then(([c, p]) => ({ company: c.company, projects: p.projects }))
+    },
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
-
+  const company = pageData?.company ?? null
+  const projects = pageData?.projects ?? []
+  const errorMessage = mutationError ?? (error instanceof ApiError ? error.message : error ? 'Could not load projects.' : null)
   const canPost = company?.verification_status === 'approved'
   const resetForm = useCallback(() => {
     setIsPaid(false)
@@ -144,12 +131,12 @@ export function CompanyProjectsPage() {
       form.reset()
       resetForm()
       setShowForm(false)
-      await load()
+      void qc.invalidateQueries({ queryKey: ['company-projects-page'] })
     } catch (err) {
       const message =
         err instanceof ApiError ? err.message : 'Could not create project.'
       toast.error(message)
-      setError(message)
+      setMutationError(message)
     } finally {
       setSaving(false)
     }
@@ -172,9 +159,9 @@ export function CompanyProjectsPage() {
         }
       />
 
-      {error ? (
+      {errorMessage ? (
         <Alert variant="danger" title="Something went wrong" className="mt-6">
-          {error}
+          {errorMessage}
         </Alert>
       ) : null}
 

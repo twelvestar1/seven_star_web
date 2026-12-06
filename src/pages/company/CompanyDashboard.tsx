@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Avatar } from '../../components/ui/Avatar'
@@ -48,65 +48,49 @@ type Dashboard = {
 }
 
 export function CompanyDashboard() {
-  const [data, setData] = useState<Dashboard | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
   const spotlights = useSpotlights()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    if (USE_DUMMY_DATA) {
-      const inbox = DUMMY_SUBMISSIONS.filter((s) => !s.reviewed).map((s) => ({
-        submissionId: s.id,
-        projectId: 'p1',
-        projectTitle: s.projectTitle,
-        submittedAt: s.submittedAtLabel,
-        studentUsername: s.studentUsername,
-        studentDisplayName: s.studentDisplayName,
-        pictureUrl: null as string | null,
-      }))
-      setData({
-        role: 'company',
-        company: {
-          company_name: 'Demo Company',
-          verification_status: 'approved',
-          logoUrl: null,
-        },
-        stats: {
-          projects: DUMMY_COMPANY_PROJECTS.length,
-          published: DUMMY_COMPANY_PROJECTS.filter((p) => p.status === 'published')
-            .length,
-          submissionsWaiting: inbox.length,
-        },
-        projects: DUMMY_COMPANY_PROJECTS.map((p) => ({
-          id: p.id,
-          title: p.title,
-          field: '',
-          status: p.status,
-          submissions_waiting: p.submissionsWaiting ?? 0,
-        })),
-        inbox,
-      })
-      setLoading(false)
-      return
-    }
-    try {
-      const res = await api<Dashboard>('/me/dashboard')
-      setData(res)
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Could not load dashboard.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const { data, error, isLoading: loading } = useQuery({
+    queryKey: ['company-dashboard'],
+    queryFn: () => {
+      if (USE_DUMMY_DATA) {
+        const inbox = DUMMY_SUBMISSIONS.filter((s) => !s.reviewed).map((s) => ({
+          submissionId: s.id,
+          projectId: 'p1',
+          projectTitle: s.projectTitle,
+          submittedAt: s.submittedAtLabel,
+          studentUsername: s.studentUsername,
+          studentDisplayName: s.studentDisplayName,
+          pictureUrl: null as string | null,
+        }))
+        return Promise.resolve<Dashboard>({
+          role: 'company',
+          company: {
+            company_name: 'Demo Company',
+            verification_status: 'approved',
+            logoUrl: null,
+          },
+          stats: {
+            projects: DUMMY_COMPANY_PROJECTS.length,
+            published: DUMMY_COMPANY_PROJECTS.filter((p) => p.status === 'published')
+              .length,
+            submissionsWaiting: inbox.length,
+          },
+          projects: DUMMY_COMPANY_PROJECTS.map((p) => ({
+            id: p.id,
+            title: p.title,
+            field: '',
+            status: p.status,
+            submissions_waiting: p.submissionsWaiting ?? 0,
+          })),
+          inbox,
+        })
+      }
+      return api<Dashboard>('/me/dashboard')
+    },
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
-
+  const errorMessage = error instanceof ApiError ? error.message : error ? 'Could not load dashboard.' : null
   const approved = data?.company.verification_status === 'approved'
 
   return (
@@ -121,9 +105,9 @@ export function CompanyDashboard() {
         }
       />
 
-      {error ? (
+      {errorMessage ? (
         <Alert variant="danger" title="Could not load" className="mt-6">
-          {error}
+          {errorMessage}
         </Alert>
       ) : null}
 

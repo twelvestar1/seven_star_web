@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeftIcon,
   BuildingsIcon,
@@ -52,73 +53,63 @@ function parseLabels(labels: string[] | string): string[] {
   }
 }
 
+type ProjectDetailData = { project: Project; participation: Participation | null }
+
 export function ProjectDetailPage() {
   const { projectId } = useParams()
   const navigate = useNavigate()
-  const [project, setProject] = useState<Project | null>(null)
-  const [participation, setParticipation] = useState<Participation | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
+  const qc = useQueryClient()
   const [starting, setStarting] = useState(false)
 
-  const load = useCallback(async () => {
-    if (!projectId) return
-    setLoading(true)
-    if (USE_DUMMY_DATA) {
-      const d = getDummyProject(projectId)
-      setProject({
-        id: d.id,
-        title: d.title,
-        field: d.field,
-        description: d.description,
-        deliverables: d.deliverables,
-        company_name: d.company,
-        is_paid: d.isPaid,
-        compensation_amount: d.compensation ?? null,
-        currency: null,
-        deadline: null,
-        labels: d.labels,
-        status: 'published',
-      })
-      setLoading(false)
-      return
-    }
-    try {
+  const { data, error, isLoading: loading } = useQuery({
+    queryKey: ['project-detail', projectId],
+    queryFn: async (): Promise<ProjectDetailData> => {
+      if (USE_DUMMY_DATA) {
+        const d = getDummyProject(projectId!)
+        return {
+          project: {
+            id: d.id,
+            title: d.title,
+            field: d.field,
+            description: d.description,
+            deliverables: d.deliverables,
+            company_name: d.company,
+            is_paid: d.isPaid,
+            compensation_amount: d.compensation ?? null,
+            currency: null,
+            deadline: null,
+            labels: d.labels,
+            status: 'published',
+          },
+          participation: null,
+        }
+      }
       const [proj, parts] = await Promise.all([
         api<{ project: Project }>(`/projects/${projectId}`),
         api<{ participations: Participation[] }>('/me/participations').catch(
           () => ({ participations: [] as Participation[] }),
         ),
       ])
-      setProject(proj.project)
-      setParticipation(
-        parts.participations.find((p) => p.project_id === projectId) ?? null,
-      )
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Could not load project.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [projectId])
+      return {
+        project: proj.project,
+        participation: parts.participations.find((p) => p.project_id === projectId) ?? null,
+      }
+    },
+    enabled: Boolean(projectId),
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  const project = data?.project ?? null
+  const participation = data?.participation ?? null
+  const errorMessage = error instanceof ApiError ? error.message : error ? 'Could not load project.' : null
 
   async function startProject() {
     if (!projectId) return
     setStarting(true)
     try {
       if (USE_DUMMY_DATA) {
-        setParticipation({
-          id: 'demo',
-          project_id: projectId,
-          status: 'awaiting_parent',
-          parent_approval_status: 'pending',
-        })
+        qc.setQueryData<ProjectDetailData>(['project-detail', projectId], (prev) =>
+          prev ? { ...prev, participation: { id: 'demo', project_id: projectId, status: 'awaiting_parent', parent_approval_status: 'pending' } } : prev,
+        )
         toast.info('Request sent (demo).')
         return
       }
@@ -126,7 +117,9 @@ export function ProjectDetailPage() {
         `/projects/${projectId}/start`,
         { method: 'POST' },
       )
-      setParticipation(res.participation)
+      qc.setQueryData<ProjectDetailData>(['project-detail', projectId], (prev) =>
+        prev ? { ...prev, participation: res.participation } : prev,
+      )
       if (res.participation.status === 'awaiting_parent') {
         toast.info('Waiting for parent approval.')
       } else {
@@ -153,8 +146,8 @@ export function ProjectDetailPage() {
     <AppShell>
       {loading || !project ? (
         <>
-          <PageHeader title="Project" description={error ?? ''} />
-          {!error && <DetailSkeleton />}
+          <PageHeader title="Project" description={errorMessage ?? ''} />
+          {!errorMessage && <DetailSkeleton />}
         </>
       ) : (
         <div className="animate-page-in">
@@ -227,9 +220,9 @@ export function ProjectDetailPage() {
             </div>
           </div>
 
-          {error ? (
+          {errorMessage ? (
             <Alert variant="danger" title="Error" className="mt-6">
-              {error}
+              {errorMessage}
             </Alert>
           ) : null}
 

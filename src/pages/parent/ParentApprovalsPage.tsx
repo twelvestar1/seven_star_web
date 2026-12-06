@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -43,42 +44,32 @@ type PremiumRequest = {
 }
 
 export function ParentApprovalsPage() {
-  const [projectRequests, setProjectRequests] = useState<ProjectRequest[]>([])
-  const [visibilityRequests, setVisibilityRequests] = useState<
-    VisibilityRequest[]
-  >([])
-  const [premiumRequests, setPremiumRequests] = useState<PremiumRequest[]>([])
   const [error, setError] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
   const { ask, dialog: confirmDialog } = useConfirmDialog()
+  const qc = useQueryClient()
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    try {
-      const [projects, visibility, premium] = await Promise.all([
-        api<{ requests: ProjectRequest[] }>('/parents/requests'),
-        api<{ requests: VisibilityRequest[] }>('/parents/public-visibility'),
-        api<{ requests: PremiumRequest[] }>('/parents/premium-requests'),
-      ])
-      setProjectRequests(projects.requests)
-      setVisibilityRequests(visibility.requests)
-      setPremiumRequests(premium.requests)
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : 'Could not load approval requests.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+  const { data: projectsData, isLoading: loadingProjects } = useQuery({
+    queryKey: ['parent-project-requests'],
+    queryFn: () => api<{ requests: ProjectRequest[] }>('/parents/requests'),
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  const { data: visibilityData, isLoading: loadingVisibility } = useQuery({
+    queryKey: ['parent-visibility-requests'],
+    queryFn: () =>
+      api<{ requests: VisibilityRequest[] }>('/parents/public-visibility'),
+  })
+
+  const { data: premiumData, isLoading: loadingPremium } = useQuery({
+    queryKey: ['parent-premium-requests'],
+    queryFn: () =>
+      api<{ requests: PremiumRequest[] }>('/parents/premium-requests'),
+  })
+
+  const projectRequests = projectsData?.requests ?? []
+  const visibilityRequests = visibilityData?.requests ?? []
+  const premiumRequests = premiumData?.requests ?? []
+  const loading = loadingProjects || loadingVisibility || loadingPremium
 
   function decideProject(req: ProjectRequest, decision: 'approve' | 'decline') {
     ask({
@@ -113,7 +104,7 @@ export function ParentApprovalsPage() {
           )
           setFlash(res.next)
           toast.success(res.next)
-          setProjectRequests((prev) => prev.filter((r) => r.id !== req.id))
+          void qc.invalidateQueries({ queryKey: ['parent-project-requests'] })
         } catch (err) {
           const message =
             err instanceof ApiError ? err.message : 'Could not save decision.'
@@ -167,7 +158,7 @@ export function ParentApprovalsPage() {
           )
           setFlash(res.next)
           toast.success(res.next)
-          setPremiumRequests((prev) => prev.filter((r) => r.id !== req.id))
+          void qc.invalidateQueries({ queryKey: ['parent-premium-requests'] })
         } catch (err) {
           const message =
             err instanceof ApiError ? err.message : 'Could not save decision.'
@@ -215,9 +206,7 @@ export function ParentApprovalsPage() {
           )
           setFlash(res.next)
           toast.success(res.next)
-          setVisibilityRequests((prev) =>
-            prev.filter((r) => r.studentId !== req.studentId),
-          )
+          void qc.invalidateQueries({ queryKey: ['parent-visibility-requests'] })
         } catch (err) {
           const message =
             err instanceof ApiError ? err.message : 'Could not save decision.'

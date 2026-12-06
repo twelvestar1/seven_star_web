@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -38,39 +39,23 @@ export function InviteParentPage() {
   const [flash, setFlash] = useState<string | null>(null)
   const [inviteUrl, setInviteUrl] = useState<string | null>(null)
   const [parentExists, setParentExists] = useState(false)
-  const [invites, setInvites] = useState<PendingInvite[]>([])
-  const [guardians, setGuardians] = useState<Guardian[]>([])
-  const [loadingList, setLoadingList] = useState(true)
   const [actingId, setActingId] = useState<string | null>(null)
   const [unlinkTarget, setUnlinkTarget] = useState<Guardian | null>(null)
   const [unlinkReason, setUnlinkReason] = useState('')
   const [unlinkSubmitting, setUnlinkSubmitting] = useState(false)
   const { ask, dialog: confirmDialog } = useConfirmDialog()
+  const qc = useQueryClient()
 
-  const load = useCallback(async () => {
-    setLoadingList(true)
-    try {
-      const data = await api<{
-        invites: PendingInvite[]
-        guardians: Guardian[]
-      }>('/me/invitations')
-      setInvites(data.invites)
-      setGuardians(data.guardians)
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : 'Could not load parent invites.',
-      )
-    } finally {
-      setLoadingList(false)
-    }
-  }, [])
+  const { data, isLoading: loadingList } = useQuery({
+    queryKey: ['invitations'],
+    queryFn: () =>
+      api<{ invites: PendingInvite[]; guardians: Guardian[] }>(
+        '/me/invitations',
+      ),
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  const invites = data?.invites ?? []
+  const guardians = data?.guardians ?? []
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -111,7 +96,7 @@ export function InviteParentPage() {
               : `Invite emailed to ${parentEmail}.`,
           })
           form.reset()
-          await load()
+          void qc.invalidateQueries({ queryKey: ['invitations'] })
         } catch (err) {
           const message =
             err instanceof ApiError
@@ -147,7 +132,7 @@ export function InviteParentPage() {
           })
           setFlash(res.next)
           toast.success(res.next)
-          setInvites((prev) => prev.filter((i) => i.id !== id))
+          void qc.invalidateQueries({ queryKey: ['invitations'] })
         } catch (err) {
           const message =
             err instanceof ApiError
@@ -193,13 +178,7 @@ export function InviteParentPage() {
         res.next ||
         'Removal request submitted. An admin will review and complete it.'
       toast.success(message)
-      setGuardians((prev) =>
-        prev.map((g) =>
-          g.parentId === targetParentId
-            ? { ...g, unlinkRequestStatus: 'pending' }
-            : g,
-        ),
-      )
+      void qc.invalidateQueries({ queryKey: ['invitations'] })
       setUnlinkTarget(null)
       setUnlinkReason('')
     } catch (err) {

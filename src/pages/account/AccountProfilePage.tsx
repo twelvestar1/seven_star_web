@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CameraIcon,
   CurrencyDollarIcon,
@@ -45,27 +46,23 @@ type ProfilePayload = {
 
 export function AccountProfilePage() {
   const { user } = useAuth()
-  const [data, setData] = useState<ProfilePayload | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [mutationError, setMutationError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  const qc = useQueryClient()
 
-  const load = useCallback(async () => {
-    try {
-      const res = await api<ProfilePayload>('/me/profile')
-      setData(res)
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : 'Could not load profile.',
-      )
-    }
-  }, [])
+  const { data, isLoading: loading, error: queryError } = useQuery({
+    queryKey: ['account-profile'],
+    queryFn: () => api<ProfilePayload>('/me/profile'),
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  const errorMsg = mutationError
+    ?? (queryError instanceof ApiError
+      ? queryError.message
+      : queryError
+        ? 'Could not load profile.'
+        : null)
 
   async function onSave(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -97,12 +94,13 @@ export function AccountProfilePage() {
         method: 'PATCH',
         body: JSON.stringify(body),
       })
-      setData(res)
+      qc.setQueryData(['account-profile'], res)
+      setMutationError(null)
       toast.success('Profile saved.')
     } catch (err) {
       const message =
         err instanceof ApiError ? err.message : 'Could not save profile.'
-      setError(message)
+      setMutationError(message)
       toast.error(message)
     } finally {
       setSaving(false)
@@ -119,7 +117,7 @@ export function AccountProfilePage() {
         '/me/profile/picture',
         fd,
       )
-      setData((prev) =>
+      qc.setQueryData<ProfilePayload>(['account-profile'], (prev) =>
         prev ? { ...prev, pictureUrl: res.pictureUrl } : prev,
       )
       toast.success(
@@ -154,15 +152,15 @@ export function AccountProfilePage() {
         description="Manage your account details and preferences."
       />
 
-      {error ? (
+      {errorMsg ? (
         <Alert variant="danger" title="Something went wrong" className="mt-6">
-          {error}
+          {errorMsg}
         </Alert>
       ) : null}
 
-      {!data ? (
+      {loading ? (
         <ProfileSkeleton />
-      ) : (
+      ) : data ? (
         <div className="mt-6 animate-page-in space-y-6">
           {/* Identity card */}
           <div className="rounded-xl border border-line bg-surface p-6 md:p-8">
@@ -388,7 +386,7 @@ export function AccountProfilePage() {
             your avatar to upload.
           </p>
         </div>
-      )}
+      ) : null}
     </AppShell>
   )
 }

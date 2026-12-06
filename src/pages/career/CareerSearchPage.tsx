@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { PublicShell } from '../../components/layout/PublicShell'
 import { Button } from '../../components/ui/Button'
 import { EmptyState } from '../../components/ui/EmptyState'
@@ -19,34 +20,26 @@ type SearchResult = {
 
 export function CareerSearchPage() {
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<SearchResult[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
 
+  const [debouncedQuery, setDebouncedQuery] = useState(query)
   useEffect(() => {
-    const handle = window.setTimeout(() => {
-      void (async () => {
-        setLoading(true)
-        try {
-          const q = query.trim()
-          const data = await api<{ results: SearchResult[] }>(
-            `/career/search${q ? `?q=${encodeURIComponent(q)}` : ''}`,
-          )
-          setResults(data.results)
-          setError(null)
-        } catch (err) {
-          setError(
-            err instanceof ApiError
-              ? err.message
-              : 'Could not search career profiles.',
-          )
-        } finally {
-          setLoading(false)
-        }
-      })()
-    }, 250)
-    return () => window.clearTimeout(handle)
+    const t = window.setTimeout(() => setDebouncedQuery(query), 250)
+    return () => window.clearTimeout(t)
   }, [query])
+
+  const { data, isLoading: loading, error: queryError } = useQuery({
+    queryKey: ['career-search', debouncedQuery],
+    queryFn: () => {
+      const q = debouncedQuery.trim()
+      return api<{ results: SearchResult[] }>(
+        `/career/search${q ? `?q=${encodeURIComponent(q)}` : ''}`,
+      )
+    },
+    placeholderData: keepPreviousData,
+  })
+
+  const results = data?.results ?? []
+  const error = queryError instanceof ApiError ? queryError.message : queryError ? 'Could not search career profiles.' : null
 
   return (
     <PublicShell>

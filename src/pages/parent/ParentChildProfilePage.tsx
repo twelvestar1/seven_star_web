@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Avatar } from '../../components/ui/Avatar'
@@ -57,37 +57,23 @@ function labelStatus(status: string) {
 
 export function ParentChildProfilePage() {
   const { id } = useParams()
-  const [child, setChild] = useState<ChildProfile | null>(null)
-  const [activity, setActivity] = useState<ActivityRow[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
 
-  const load = useCallback(async () => {
-    if (!id) return
-    setLoading(true)
-    try {
-      const res = await api<{ child: ChildProfile; activity: ActivityRow[] }>(
+  const { data, isLoading: loading, error: queryError } = useQuery({
+    queryKey: [‘parent-child’, id],
+    queryFn: () =>
+      api<{ child: ChildProfile; activity: ActivityRow[] }>(
         `/parents/children/${id}`,
-      )
-      setChild(res.child)
-      setActivity(res.activity)
-      setError(null)
-    } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : 'Could not load this student’s profile.',
-      )
-      setChild(null)
-    } finally {
-      setLoading(false)
-    }
-  }, [id])
+      ),
+    enabled: Boolean(id),
+  })
 
-  useEffect(() => {
-    void load()
-  }, [load])
-
+  const child = data?.child ?? null
+  const activity = data?.activity ?? []
+  const errorMsg = queryError instanceof ApiError
+    ? queryError.message
+    : queryError
+      ? ‘Could not load this student’s profile.’
+      : null
   const age = child ? ageFromDob(child.dateOfBirth) : null
 
   return (
@@ -106,9 +92,9 @@ export function ParentChildProfilePage() {
         }
       />
 
-      {error ? (
+      {errorMsg ? (
         <Alert variant="danger" title="Could not load" className="mt-6">
-          {error}
+          {errorMsg}
         </Alert>
       ) : null}
 
