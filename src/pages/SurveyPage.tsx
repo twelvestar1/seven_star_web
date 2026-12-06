@@ -233,10 +233,10 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
               Strengths survey
             </p>
             <h1 className="font-display text-3xl font-semibold text-ink md:text-4xl">
-              Find projects that fit what you’re good at
+              Find projects that fit what you're good at
             </h1>
             <p className="max-w-md text-base text-ink-muted">
-              About two minutes. No account needed. We’ll match you with
+              About two minutes. No account needed. We'll match you with
               educational projects that play to your strengths — then you can
               register to start one.
             </p>
@@ -297,7 +297,7 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
         {!loading && phase === 'class' ? (
           <div className={cn(stepAnim, 'space-y-6')}>
             <h2 className={h2}>
-              What’s your current class or year?
+              What's your current class or year?
             </h2>
             <p className="text-ink-muted">Choose one, then tap Next.</p>
             <ChoiceCards

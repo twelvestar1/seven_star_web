@@ -259,7 +259,7 @@ function BillingInner() {
     ask({
       title: 'Open billing portal?',
       description:
-        'You can update payment details or cancel your subscription in Stripe’s customer portal.',
+        "You can update payment details or cancel your subscription in Stripe's customer portal.",
       confirmLabel: 'Open portal',
       onConfirm: async () => {
         setPending(true)

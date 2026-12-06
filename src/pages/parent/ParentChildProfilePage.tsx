@@ -59,7 +59,7 @@ export function ParentChildProfilePage() {
   const { id } = useParams()
 
   const { data, isLoading: loading, error: queryError } = useQuery({
-    queryKey: [‘parent-child’, id],
+    queryKey: ['parent-child', id],
     queryFn: () =>
       api<{ child: ChildProfile; activity: ActivityRow[] }>(
         `/parents/children/${id}`,
@@ -72,7 +72,7 @@ export function ParentChildProfilePage() {
   const errorMsg = queryError instanceof ApiError
     ? queryError.message
     : queryError
-      ? ‘Could not load this student’s profile.’
+      ? "Could not load this student's profile."
       : null
   const age = child ? ageFromDob(child.dateOfBirth) : null
 

@@ -97,7 +97,7 @@ export function ResourcesRegisterPage() {
               name="phone"
               type="tel"
               autoComplete="tel"
-              helperText="Optional — we keep minors’ data minimal."
+              helperText="Optional — we keep minors' data minimal."
             />
             <Input
               label="Age"

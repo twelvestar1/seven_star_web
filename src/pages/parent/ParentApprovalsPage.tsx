@@ -75,8 +75,8 @@ export function ParentApprovalsPage() {
     ask({
       title:
         decision === 'approve'
-          ? `Approve “${req.title}”?`
-          : `Decline “${req.title}”?`,
+          ? `Approve "${req.title}"?`
+          : `Decline "${req.title}"?`,
       description:
         decision === 'approve' ? (
           <>
@@ -176,8 +176,8 @@ export function ParentApprovalsPage() {
     ask({
       title:
         decision === 'approve'
-          ? `Make ${req.displayName}’s profile public?`
-          : `Keep ${req.displayName}’s profile private?`,
+          ? `Make ${req.displayName}'s profile public?`
+          : `Keep ${req.displayName}'s profile private?`,
       description:
         decision === 'approve' ? (
           <>

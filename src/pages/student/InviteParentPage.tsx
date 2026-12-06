@@ -224,7 +224,7 @@ export function InviteParentPage() {
           <Alert variant="success" title="Invite sent">
             {parentExists ? (
               <p>
-                That parent already has an account. They’ll see the request on
+                That parent already has an account. They'll see the request on
                 their dashboard (and in email) to accept or decline.
               </p>
             ) : (
@@ -240,7 +240,7 @@ export function InviteParentPage() {
           type="email"
           required
           autoComplete="email"
-          helperText="If they already have a parent account, they’ll accept from their dashboard. New parents register with this same email."
+          helperText="If they already have a parent account, they'll accept from their dashboard. New parents register with this same email."
         />
         <Button type="submit" loading={pending}>
           {pending ? 'Sending…' : 'Send invite'}
@@ -375,7 +375,7 @@ export function InviteParentPage() {
             name="reason"
             value={unlinkReason}
             onChange={(e) => setUnlinkReason(e.target.value)}
-            placeholder="Share why you’d like this guardian removed…"
+            placeholder="Share why you'd like this guardian removed…"
             helperText="Optional, but helpful for the admin reviewing your request."
           />
         </form>

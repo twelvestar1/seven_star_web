@@ -110,7 +110,7 @@ export function StudentCoachingPage() {
         <Input
           name="availability"
           label="Availability (optional)"
-          helperText="Rough times you’re free — the team will confirm by email."
+          helperText="Rough times you're free — the team will confirm by email."
         />
         <Input
           name="preferredContact"

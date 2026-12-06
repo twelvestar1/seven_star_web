@@ -162,7 +162,7 @@ function MentorGallery({
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                 Meet accredited mentors by field. Browse quietly, then request
-                coaching when you’re ready for a conversation.
+                coaching when you're ready for a conversation.
               </p>
             </div>
             <p className="rounded-md border border-line bg-paper/80 px-3 py-1.5 text-xs font-semibold text-ink-muted">

@@ -247,7 +247,7 @@ export function StudentDashboard() {
             {user?.isPremium ? <PremiumBadge size="md" /> : null}
           </span>
         }
-        description="Discover projects, useful picks, and what’s next for your career story."
+        description="Discover projects, useful picks, and what's next for your career story."
         actions={
           hasProjects ? (
             <Button to="/student/projects" variant="secondary">

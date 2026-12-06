@@ -118,7 +118,7 @@ export function ParentJoinPage() {
       <div className="mx-auto max-w-lg px-4 py-12">
         <PageHeader
           title="Parent invite"
-          description="Join 12 Star Learning to review and approve your child’s projects."
+          description="Join 12 Star Learning to review and approve your child's projects."
         />
         {error ? (
           <Alert variant="danger" title="Invite unavailable" className="mt-6">
@@ -183,8 +183,8 @@ export function ParentJoinPage() {
             ) : emailMatches ? (
               <>
                 <p className="text-sm text-ink-muted">
-                  You’re logged in with this email. Accept to link accounts, or
-                  decline if this wasn’t for you.
+                  You're logged in with this email. Accept to link accounts, or
+                  decline if this wasn't for you.
                 </p>
                 <div className="flex flex-col gap-3 sm:flex-row">
                   <Button
@@ -206,7 +206,7 @@ export function ParentJoinPage() {
               </>
             ) : user?.role === 'parent' ? (
               <Alert variant="warning" title="Different email">
-                You’re logged in as {user.email}, but this invite was sent to{' '}
+                You're logged in as {user.email}, but this invite was sent to{' '}
                 {info.parentEmail}. Log out and sign in with the invited email,
                 or ask the student to invite {user.email}.
               </Alert>

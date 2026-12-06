@@ -185,8 +185,8 @@ export function SurveySuggestionsPage() {
                 Projects that fit your strengths
               </h1>
               <p className="mt-2 text-sm leading-relaxed text-ink-muted sm:text-base">
-                Ranked from your survey answers. Start one when you’re ready —
-                create a free student account if you haven’t already.
+                Ranked from your survey answers. Start one when you're ready —
+                create a free student account if you haven't already.
               </p>
               {showList ? (
                 <p className="mt-4 text-xs font-medium text-ink-subtle">
