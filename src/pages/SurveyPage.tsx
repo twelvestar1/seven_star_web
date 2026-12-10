@@ -4,6 +4,7 @@ import { PublicShell } from '../components/layout/PublicShell'
 import { Alert } from '../components/ui/Alert'
 import { Button } from '../components/ui/Button'
 import { ChoiceCards } from '../components/ui/ChoiceCards'
+import { Input } from '../components/ui/Input'
 import { LoadingBlock } from '../components/ui/Spinner'
 import { DUMMY_SURVEY_QUESTIONS } from '../data/dummy'
 import {
@@ -24,9 +25,17 @@ type Question = {
   text: string
   options: string[]
   version: number
+  allowMultiple?: boolean
 }
 
+type AnswerValue = string | string[]
+
 type Phase = 'intro' | 'region' | 'class' | 'questions'
+
+function hasAnswer(value: AnswerValue | undefined): boolean {
+  if (Array.isArray(value)) return value.length > 0
+  return Boolean(value)
+}
 
 export function SurveyPage() {
   return (
@@ -42,10 +51,11 @@ export function SurveyPage() {
 export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate()
   const [questions, setQuestions] = useState<Question[]>([])
-  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [answers, setAnswers] = useState<Record<string, AnswerValue>>({})
   const [phase, setPhase] = useState<Phase>(embedded ? 'region' : 'intro')
   const [step, setStep] = useState(0)
   const [region, setRegion] = useState<SurveyRegion | ''>('')
+  const [otherCountry, setOtherCountry] = useState('')
   const [schoolClass, setSchoolClass] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -95,13 +105,14 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
 
   const current = questions[step]
 
-  function selectAnswer(questionId: string, value: string) {
+  function selectAnswer(questionId: string, value: AnswerValue) {
     setAnswers((prev) => ({ ...prev, [questionId]: value }))
     setError(null)
   }
 
-  async function submitAll(finalAnswers: Record<string, string>) {
+  async function submitAll(finalAnswers: Record<string, AnswerValue>) {
     if (!region || !schoolClass) return
+    if (region === 'OTHER' && !otherCountry.trim()) return
     const version = questions[0]?.version ?? current?.version ?? 1
     setSubmitting(true)
     setError(null)
@@ -111,13 +122,17 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
         navigate('/survey/suggestions?session=dummy')
         return
       }
-      const payload: Record<string, string> = {
+      const payload: Record<string, AnswerValue> = {
         region,
         schoolClass,
       }
+      if (region === 'OTHER') {
+        payload.otherCountry = otherCountry.trim()
+      }
       for (const q of questions) {
-        payload[q.id] = finalAnswers[q.id] ?? answers[q.id] ?? ''
-        payload[`q${q.position}`] = payload[q.id]
+        const answer = finalAnswers[q.id] ?? answers[q.id] ?? (q.allowMultiple ? [] : '')
+        payload[q.id] = answer
+        payload[`q${q.position}`] = answer
       }
       const res = await api<{ sessionId: string }>('/survey/responses', {
         method: 'POST',
@@ -125,6 +140,7 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
           answers: payload,
           region,
           schoolClass,
+          otherCountry: region === 'OTHER' ? otherCountry.trim() : undefined,
           questionVersion: version,
         }),
       })
@@ -141,8 +157,12 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
 
   async function nextQuestion() {
     if (!current) return
-    if (!answers[current.id]) {
-      setError('Choose one answer to continue.')
+    if (!hasAnswer(answers[current.id])) {
+      setError(
+        current.allowMultiple
+          ? 'Select at least one option to continue.'
+          : 'Choose one answer to continue.',
+      )
       return
     }
     setError(null)
@@ -156,6 +176,10 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
   function nextFromRegion() {
     if (!region) {
       setError('Choose where you study to continue.')
+      return
+    }
+    if (region === 'OTHER' && otherCountry.trim().length < 2) {
+      setError('Enter the country where you study.')
       return
     }
     setError(null)
@@ -268,6 +292,7 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
                 if (!isSurveyRegion(value)) return
                 setRegion(value)
                 setSchoolClass('')
+                if (value !== 'OTHER') setOtherCountry('')
                 setError(null)
               }}
               options={SURVEY_REGIONS.map((r) => ({
@@ -275,6 +300,20 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
                 label: r.label,
               }))}
             />
+            {region === 'OTHER' ? (
+              <Input
+                label="Country"
+                name="otherCountry"
+                value={otherCountry}
+                onChange={(e) => {
+                  setOtherCountry(e.target.value)
+                  setError(null)
+                }}
+                placeholder="e.g. Kenya, India, Brazil"
+                required
+                autoComplete="country-name"
+              />
+            ) : null}
             <div className="flex items-center justify-between gap-3 pt-2">
               <Button
                 type="button"
@@ -285,7 +324,10 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
               </Button>
               <Button
                 type="button"
-                disabled={!region}
+                disabled={
+                  !region ||
+                  (region === 'OTHER' && otherCountry.trim().length < 2)
+                }
                 onClick={() => nextFromRegion()}
               >
                 Next
@@ -299,7 +341,11 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
             <h2 className={h2}>
               What's your current class or year?
             </h2>
-            <p className="text-ink-muted">Choose one, then tap Next.</p>
+            <p className="text-ink-muted">
+              {region === 'OTHER'
+                ? 'Pick the closest US grade equivalent, then tap Next.'
+                : 'Choose one, then tap Next.'}
+            </p>
             <ChoiceCards
               name="schoolClass"
               columns={2}
@@ -342,13 +388,35 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
             <h2 className={h2}>
               {current.text}
             </h2>
-            <p className="text-ink-muted">Choose one, then tap Next.</p>
-            <ChoiceCards
-              name={`q-${current.id}`}
-              value={answers[current.id] ?? ''}
-              onChange={(value) => selectAnswer(current.id, value)}
-              options={current.options.map((o) => ({ value: o, label: o }))}
-            />
+            <p className="text-ink-muted">
+              {current.allowMultiple
+                ? 'Select all that apply, then tap Next.'
+                : 'Choose one, then tap Next.'}
+            </p>
+            {current.allowMultiple ? (
+              <ChoiceCards
+                name={`q-${current.id}`}
+                multiple
+                value={
+                  Array.isArray(answers[current.id])
+                    ? (answers[current.id] as string[])
+                    : []
+                }
+                onChange={(value) => selectAnswer(current.id, value)}
+                options={current.options.map((o) => ({ value: o, label: o }))}
+              />
+            ) : (
+              <ChoiceCards
+                name={`q-${current.id}`}
+                value={
+                  typeof answers[current.id] === 'string'
+                    ? (answers[current.id] as string)
+                    : ''
+                }
+                onChange={(value) => selectAnswer(current.id, value)}
+                options={current.options.map((o) => ({ value: o, label: o }))}
+              />
+            )}
             <div className="flex items-center justify-between gap-3 pt-2">
               <Button
                 type="button"
@@ -368,7 +436,7 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
               <Button
                 type="button"
                 loading={submitting}
-                disabled={submitting || !answers[current.id]}
+                disabled={submitting || !hasAnswer(answers[current.id])}
                 onClick={() => void nextQuestion()}
               >
                 {step < questions.length - 1 ? 'Next' : 'See matches'}

@@ -58,6 +58,7 @@ export type DummySurveyQuestion = {
   text: string
   options: string[]
   version: number
+  allowMultiple?: boolean
 }
 
 export const DUMMY_USERS: Record<
@@ -212,6 +213,7 @@ export const DUMMY_SURVEY_QUESTIONS: DummySurveyQuestion[] = [
     position: 1,
     version: 1,
     text: 'What are you naturally good at?',
+    allowMultiple: true,
     options: [
       'Understanding how things work',
       'Explaining ideas to people',
@@ -231,6 +233,7 @@ export const DUMMY_SURVEY_QUESTIONS: DummySurveyQuestion[] = [
     position: 3,
     version: 1,
     text: 'What do you want from a project?',
+    allowMultiple: true,
     options: ['Portfolio piece', 'Skill practice', 'Paid experience', 'Mentorship'],
   },
 ]

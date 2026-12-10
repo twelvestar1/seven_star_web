@@ -1,9 +1,10 @@
 /**
  * School year / class options for the career survey.
- * Aligned to Nigeria, United States, Canada, and United Kingdom (England).
+ * Aligned to Nigeria, United States, Canada, United Kingdom (England),
+ * plus Other (typed country → US grade equivalents).
  */
 
-export type SurveyRegion = 'NG' | 'US' | 'CA' | 'GB-ENG'
+export type SurveyRegion = 'NG' | 'US' | 'CA' | 'GB-ENG' | 'OTHER'
 
 export type SchoolClassOption = {
   value: string
@@ -20,6 +21,7 @@ export const SURVEY_REGIONS: {
   { value: 'US', label: 'United States' },
   { value: 'CA', label: 'Canada' },
   { value: 'GB-ENG', label: 'United Kingdom (England)' },
+  { value: 'OTHER', label: 'Other' },
 ]
 
 export const SCHOOL_CLASSES_BY_REGION: Record<
@@ -27,9 +29,6 @@ export const SCHOOL_CLASSES_BY_REGION: Record<
   SchoolClassOption[]
 > = {
   NG: [
-    { value: 'JSS1', label: 'JSS 1', typicalAge: '12–13' },
-    { value: 'JSS2', label: 'JSS 2', typicalAge: '13–14' },
-    { value: 'JSS3', label: 'JSS 3', typicalAge: '14–15' },
     { value: 'SS1', label: 'SS 1', typicalAge: '14–16' },
     { value: 'SS2', label: 'SS 2', typicalAge: '16–17' },
     { value: 'SS3', label: 'SS 3', typicalAge: '17–18' },
@@ -70,6 +69,23 @@ export const SCHOOL_CLASSES_BY_REGION: Record<
     {
       value: 'YEAR_13',
       label: 'Year 13 (Upper Sixth)',
+      typicalAge: '17–18',
+    },
+  ],
+  OTHER: [
+    {
+      value: 'GRADE_10',
+      label: 'Grade 10 (equivalent)',
+      typicalAge: '14–16',
+    },
+    {
+      value: 'GRADE_11',
+      label: 'Grade 11 (equivalent)',
+      typicalAge: '16–17',
+    },
+    {
+      value: 'GRADE_12',
+      label: 'Grade 12 (equivalent)',
       typicalAge: '17–18',
     },
   ],

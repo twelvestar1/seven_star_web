@@ -6,37 +6,61 @@ export type ChoiceOption = {
   hint?: string
 }
 
+type SingleProps = {
+  multiple?: false
+  value: string
+  onChange: (value: string) => void
+}
+
+type MultiProps = {
+  multiple: true
+  value: string[]
+  onChange: (value: string[]) => void
+}
+
 export function ChoiceCards({
   name,
   options,
   value,
   onChange,
   columns = 1,
+  multiple = false,
 }: {
   name: string
   options: ChoiceOption[]
-  value: string
-  onChange: (value: string) => void
   columns?: 1 | 2
-}) {
+} & (SingleProps | MultiProps)) {
+  const selectedSet = new Set(
+    multiple ? (value as string[]) : value ? [value as string] : [],
+  )
+
+  function toggle(optValue: string) {
+    if (!multiple) {
+      ;(onChange as (value: string) => void)(optValue)
+      return
+    }
+    const current = value as string[]
+    const next = selectedSet.has(optValue)
+      ? current.filter((v) => v !== optValue)
+      : [...current, optValue]
+    ;(onChange as (value: string[]) => void)(next)
+  }
+
   return (
     <div
-      role="radiogroup"
+      role={multiple ? 'group' : 'radiogroup'}
       aria-label={name}
-      className={cn(
-        'grid gap-3',
-        columns === 2 && 'sm:grid-cols-2',
-      )}
+      className={cn('grid gap-3', columns === 2 && 'sm:grid-cols-2')}
     >
       {options.map((opt) => {
-        const selected = value === opt.value
+        const selected = selectedSet.has(opt.value)
         return (
           <button
             key={opt.value}
             type="button"
-            role="radio"
+            role={multiple ? 'checkbox' : 'radio'}
             aria-checked={selected}
-            onClick={() => onChange(opt.value)}
+            onClick={() => toggle(opt.value)}
             className={cn(
               'group flex w-full items-center gap-3.5 rounded-xl border bg-surface px-4 py-3.5 text-left',
               'transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out',
@@ -50,16 +74,39 @@ export function ChoiceCards({
             <span
               aria-hidden="true"
               className={cn(
-                'relative grid size-[1.125rem] shrink-0 place-items-center rounded-full border-[1.5px] transition-colors duration-200',
-                selected ? 'border-brand' : 'border-ink/25 group-hover:border-ink/40',
+                'relative grid size-[1.125rem] shrink-0 place-items-center border-[1.5px] transition-colors duration-200',
+                multiple ? 'rounded-[0.3rem]' : 'rounded-full',
+                selected
+                  ? 'border-brand bg-brand'
+                  : 'border-ink/25 group-hover:border-ink/40',
               )}
             >
-              <span
-                className={cn(
-                  'size-2 rounded-full bg-brand transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]',
-                  selected ? 'scale-100' : 'scale-0',
-                )}
-              />
+              {multiple ? (
+                <svg
+                  viewBox="0 0 12 12"
+                  className={cn(
+                    'size-2.5 text-white transition-opacity duration-150',
+                    selected ? 'opacity-100' : 'opacity-0',
+                  )}
+                  aria-hidden
+                >
+                  <path
+                    d="M2.5 6.2 4.8 8.5 9.5 3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ) : (
+                <span
+                  className={cn(
+                    'size-2 rounded-full bg-brand transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)]',
+                    selected ? 'scale-100' : 'scale-0',
+                  )}
+                />
+              )}
             </span>
             <span className="min-w-0">
               <span className="block text-base font-semibold text-ink">

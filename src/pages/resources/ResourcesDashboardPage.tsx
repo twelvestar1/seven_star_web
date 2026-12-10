@@ -683,7 +683,7 @@ export function ResourcesDashboardPage() {
                   </h2>
                   <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
                     Request one-on-one coaching, or leave a lighter mentorship
-                    interest. 12 Star follows up by email outside the app.
+                    interest. 12 Star follows up by email outside the app. Mentorship services include Interview prep, LinkedIn Refresh, and Resume review.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-3">
