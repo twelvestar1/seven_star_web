@@ -19,6 +19,7 @@ import { DetailSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { getDummyProject } from '../../data/dummy'
+import { projectTargetGradeShortLabel } from '../../data/schoolLevels'
 
 type Project = {
   id: string
@@ -31,6 +32,7 @@ type Project = {
   compensation_amount: string | number | null
   currency: string | null
   deadline: string | null
+  target_grade?: string | null
   labels: string[] | string
   status: string
 }
@@ -166,6 +168,13 @@ export function ProjectDetailPage() {
                   ? `Paid ${project.currency ?? 'USD'} ${project.compensation_amount ?? ''}`.trim()
                   : 'Unpaid'}
               </Chip>
+              {project.target_grade ? (
+                <Chip tone="neutral">
+                  Best for{' '}
+                  {projectTargetGradeShortLabel(project.target_grade) ??
+                    project.target_grade}
+                </Chip>
+              ) : null}
             </div>
             <h1 className="mt-4 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
               {project.title}

@@ -28,6 +28,10 @@ import {
   PROJECT_CURRENCIES,
 } from '../../lib/currency'
 import { isPastIsoDate, todayIsoDate } from '../../lib/dates'
+import {
+  PROJECT_TARGET_GRADES,
+  projectTargetGradeLabel,
+} from '../../data/schoolLevels'
 
 type ProjectDetail = {
   id: string
@@ -39,6 +43,7 @@ type ProjectDetail = {
   is_paid: boolean
   compensation_amount: string | number | null
   currency: string | null
+  target_grade: string | null
   status: string
   created_at: string
   labels: string[] | string
@@ -71,6 +76,7 @@ export function CompanyProjectDetailPage() {
   const [editDeadline, setEditDeadline] = useState('')
   const [editDeadlineError, setEditDeadlineError] = useState<string | null>(null)
   const [editIsPaid, setEditIsPaid] = useState(false)
+  const [editTargetGrade, setEditTargetGrade] = useState('')
 
   const { data: queryData, error, isLoading: loading } = useQuery({
     queryKey: ['company-project', projectId],
@@ -87,6 +93,7 @@ export function CompanyProjectDetailPage() {
     setEditDeadline(deadlineToInput(project.deadline))
     setEditDeadlineError(null)
     setEditIsPaid(project.is_paid)
+    setEditTargetGrade(project.target_grade ?? '')
     setEditing(true)
   }
 
@@ -117,6 +124,7 @@ export function CompanyProjectDetailPage() {
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean),
+        targetGrade: editTargetGrade || null,
         status: String(fd.get('status') ?? project.status),
       }
       const res = await api<{ project: ProjectDetail }>(
@@ -178,6 +186,26 @@ export function CompanyProjectDetailPage() {
                   defaultValue={project.field}
                   required
                 />
+                <div className="space-y-1.5">
+                  <p className="text-sm font-semibold text-ink">
+                    Target class / year
+                  </p>
+                  <p className="text-xs text-ink-muted">
+                    Optional. Helps match this brief after the career survey.
+                  </p>
+                  <select
+                    className="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-base text-ink"
+                    value={editTargetGrade}
+                    onChange={(e) => setEditTargetGrade(e.target.value)}
+                  >
+                    <option value="">Any level</option>
+                    {PROJECT_TARGET_GRADES.map((g) => (
+                      <option key={g.value} value={g.value}>
+                        {g.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <Textarea
                   name="description"
                   label="Description"
@@ -315,6 +343,12 @@ export function CompanyProjectDetailPage() {
                   ? `Paid ${project.currency ?? 'USD'} ${project.compensation_amount ?? ''}`.trim()
                   : 'Unpaid'}
               </Chip>
+              {project.target_grade ? (
+                <Chip tone="neutral">
+                  {projectTargetGradeLabel(project.target_grade) ??
+                    project.target_grade}
+                </Chip>
+              ) : null}
             </div>
             <h1 className="mt-4 font-display text-2xl font-semibold tracking-tight text-ink sm:text-3xl">
               {project.title}

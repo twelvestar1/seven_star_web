@@ -23,6 +23,7 @@ import {
   PROJECT_CURRENCIES,
 } from '../../lib/currency'
 import { isPastIsoDate, todayIsoDate } from '../../lib/dates'
+import { PROJECT_TARGET_GRADES } from '../../data/schoolLevels'
 import { DUMMY_COMPANY_PROJECTS } from '../../data/dummy'
 
 type ProjectRow = {
@@ -47,6 +48,7 @@ export function CompanyProjectsPage() {
   const [deadline, setDeadline] = useState('')
   const [deadlineError, setDeadlineError] = useState<string | null>(null)
   const [currency, setCurrency] = useState(DEFAULT_PROJECT_CURRENCY)
+  const [targetGrade, setTargetGrade] = useState('')
   const [mutationError, setMutationError] = useState<string | null>(null)
 
   const { data: pageData, error, isLoading: loading } = useQuery({
@@ -84,6 +86,7 @@ export function CompanyProjectsPage() {
     setDeadline('')
     setDeadlineError(null)
     setCurrency(DEFAULT_PROJECT_CURRENCY)
+    setTargetGrade('')
   }, [])
 
   const closeForm = useCallback(() => {
@@ -124,6 +127,7 @@ export function CompanyProjectsPage() {
             isPaid && compensationRaw ? Number(compensationRaw) : undefined,
           currency: DEFAULT_PROJECT_CURRENCY,
           labels,
+          targetGrade: targetGrade || null,
           publish: true,
         }),
       })
@@ -228,6 +232,24 @@ export function CompanyProjectsPage() {
                 required
                 placeholder="e.g. Design"
               />
+            </FormField>
+            <FormField
+              label="Target class / year"
+              tip="Optional. Helps match this brief to students after the career survey."
+              description="US-equivalent bands across Nigeria, UK, and US/Canada."
+            >
+              <select
+                className="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-base text-ink"
+                value={targetGrade}
+                onChange={(e) => setTargetGrade(e.target.value)}
+              >
+                <option value="">Any level</option>
+                {PROJECT_TARGET_GRADES.map((g) => (
+                  <option key={g.value} value={g.value}>
+                    {g.label}
+                  </option>
+                ))}
+              </select>
             </FormField>
           </section>
 

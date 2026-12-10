@@ -358,7 +358,7 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
               options={classOptions.map((c) => ({
                 value: c.value,
                 label: c.label,
-                hint: `Typically ages ${c.typicalAge}`,
+                hint: c.typicalAge,
               }))}
             />
             <div className="flex items-center justify-between gap-3 pt-2">
