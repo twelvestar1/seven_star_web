@@ -21,8 +21,8 @@ export const SURVEY_REGIONS: {
   value: SurveyRegion
   label: string
 }[] = [
-  { value: 'NG', label: 'Nigeria' },
   { value: 'US', label: 'United States' },
+  { value: 'NG', label: 'Nigeria' },
   { value: 'CA', label: 'Canada' },
   { value: 'GB-ENG', label: 'United Kingdom (England)' },
   { value: 'OTHER', label: 'Other' },
@@ -114,17 +114,17 @@ export const PROJECT_TARGET_GRADES: {
 }[] = [
   {
     value: 'GRADE_10',
-    label: 'SS1, Year 11 or Grade 10 (equivalent)',
+    label: 'Grade 10, SS1 or Year 11 (equivalent)',
     typicalAge: 'Typically age 14–16',
   },
   {
     value: 'GRADE_11',
-    label: 'SS2, Year 12 or Grade 11 (equivalent)',
+    label: 'Grade 11, SS2 or Year 12 (equivalent)',
     typicalAge: AGE_MID,
   },
   {
     value: 'GRADE_12',
-    label: 'SS3, Year 13 or Grade 12 and above (equivalent)',
+    label: 'Grade 12, SS3 or Year 13 and above (equivalent)',
     typicalAge: AGE_TOP,
   },
 ]
@@ -171,9 +171,9 @@ export function projectTargetGradeShortLabel(
 ): string | null {
   if (!value) return null
   const map: Record<UsGradeBand, string> = {
-    GRADE_10: 'Grade 10 / SS1 / Year 11',
-    GRADE_11: 'Grade 11 / SS2 / Year 12',
-    GRADE_12: 'Grade 12+ / SS3+ / Year 13+',
+    GRADE_10: 'Grade 10 / Year 11 / SS1',
+    GRADE_11: 'Grade 11 / Year 12 / SS2',
+    GRADE_12: 'Grade 12+ / Year 13+ / SS3+',
   }
   return map[value as UsGradeBand] ?? value
 }
