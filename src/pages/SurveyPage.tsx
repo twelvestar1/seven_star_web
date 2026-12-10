@@ -30,6 +30,8 @@ type Question = {
 
 type AnswerValue = string | string[]
 
+const OTHER_VALUE = '__other__'
+
 type Phase = 'intro' | 'region' | 'class' | 'questions'
 
 function hasAnswer(value: AnswerValue | undefined): boolean {
@@ -57,6 +59,7 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
   const [region, setRegion] = useState<SurveyRegion | ''>('')
   const [otherCountry, setOtherCountry] = useState('')
   const [schoolClass, setSchoolClass] = useState('')
+  const [otherText, setOtherText] = useState<Record<string, string>>({})
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
@@ -129,8 +132,9 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
       if (region === 'OTHER') {
         payload.otherCountry = otherCountry.trim()
       }
+      const resolved = resolveOther({ ...answers, ...finalAnswers })
       for (const q of questions) {
-        const answer = finalAnswers[q.id] ?? answers[q.id] ?? (q.allowMultiple ? [] : '')
+        const answer = resolved[q.id] ?? (q.allowMultiple ? [] : '')
         payload[q.id] = answer
         payload[`q${q.position}`] = answer
       }
@@ -155,6 +159,24 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
     }
   }
 
+  function resolveOther(
+    raw: Record<string, AnswerValue>,
+  ): Record<string, AnswerValue> {
+    const resolved: Record<string, AnswerValue> = {}
+    for (const [k, v] of Object.entries(raw)) {
+      if (Array.isArray(v)) {
+        resolved[k] = v.map((item) =>
+          item === OTHER_VALUE ? (otherText[k] ?? '').trim() : item,
+        ).filter(Boolean)
+      } else if (v === OTHER_VALUE) {
+        resolved[k] = (otherText[k] ?? '').trim()
+      } else {
+        resolved[k] = v
+      }
+    }
+    return resolved
+  }
+
   async function nextQuestion() {
     if (!current) return
     if (!hasAnswer(answers[current.id])) {
@@ -163,6 +185,14 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
           ? 'Select at least one option to continue.'
           : 'Choose one answer to continue.',
       )
+      return
+    }
+    const val = answers[current.id]
+    const hasOther = Array.isArray(val)
+      ? val.includes(OTHER_VALUE)
+      : val === OTHER_VALUE
+    if (hasOther && !(otherText[current.id] ?? '').trim()) {
+      setError('Please type your answer for "Other".')
       return
     }
     setError(null)
@@ -393,30 +423,58 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
                 ? 'Select all that apply, then tap Next.'
                 : 'Choose one, then tap Next.'}
             </p>
-            {current.allowMultiple ? (
-              <ChoiceCards
-                name={`q-${current.id}`}
-                multiple
-                value={
-                  Array.isArray(answers[current.id])
-                    ? (answers[current.id] as string[])
-                    : []
-                }
-                onChange={(value) => selectAnswer(current.id, value)}
-                options={current.options.map((o) => ({ value: o, label: o }))}
-              />
-            ) : (
-              <ChoiceCards
-                name={`q-${current.id}`}
-                value={
-                  typeof answers[current.id] === 'string'
-                    ? (answers[current.id] as string)
-                    : ''
-                }
-                onChange={(value) => selectAnswer(current.id, value)}
-                options={current.options.map((o) => ({ value: o, label: o }))}
-              />
-            )}
+            {(() => {
+              const opts = [
+                ...current.options.map((o) => ({ value: o, label: o })),
+                { value: OTHER_VALUE, label: 'Other' },
+              ]
+              const isOtherSelected = Array.isArray(answers[current.id])
+                ? (answers[current.id] as string[]).includes(OTHER_VALUE)
+                : answers[current.id] === OTHER_VALUE
+              return (
+                <>
+                  {current.allowMultiple ? (
+                    <ChoiceCards
+                      name={`q-${current.id}`}
+                      multiple
+                      value={
+                        Array.isArray(answers[current.id])
+                          ? (answers[current.id] as string[])
+                          : []
+                      }
+                      onChange={(value) => selectAnswer(current.id, value)}
+                      options={opts}
+                    />
+                  ) : (
+                    <ChoiceCards
+                      name={`q-${current.id}`}
+                      value={
+                        typeof answers[current.id] === 'string'
+                          ? (answers[current.id] as string)
+                          : ''
+                      }
+                      onChange={(value) => selectAnswer(current.id, value)}
+                      options={opts}
+                    />
+                  )}
+                  {isOtherSelected ? (
+                    <input
+                      type="text"
+                      placeholder="Please specify…"
+                      className="w-full rounded-lg border border-line bg-paper px-4 py-3 text-sm text-ink outline-none transition-colors focus:border-brand"
+                      value={otherText[current.id] ?? ''}
+                      onChange={(e) =>
+                        setOtherText((prev) => ({
+                          ...prev,
+                          [current.id]: e.target.value,
+                        }))
+                      }
+                      autoFocus
+                    />
+                  ) : null}
+                </>
+              )
+            })()}
             <div className="flex items-center justify-between gap-3 pt-2">
               <Button
                 type="button"
