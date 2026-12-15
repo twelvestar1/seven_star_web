@@ -7,6 +7,7 @@ import {
   ShieldCheckIcon,
   UserCircleIcon,
   WalletIcon,
+  WarningCircleIcon,
 } from '@phosphor-icons/react'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
@@ -42,6 +43,22 @@ type ProfilePayload = {
   profile: Record<string, unknown> | null
   pictureUrl: string | null
   earnings?: Earnings
+}
+
+type Blocker = { code: string; message: string; href?: string }
+
+type DeletionStatus = {
+  eligible: boolean
+  role: string
+  isUnder18: boolean
+  blockers: Blocker[]
+  pending: {
+    requestId: string
+    status: 'pending_parent' | 'scheduled'
+    dueAt: string
+    requestedBy: 'self' | 'parent'
+  } | null
+  staffAccount?: boolean
 }
 
 export function AccountProfilePage() {
@@ -191,8 +208,8 @@ export function AccountProfilePage() {
                 </h2>
                 <p className="mt-1 text-sm text-ink-muted">@{data.user.username}</p>
                 <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
-                  <Chip tone={data.user.status === 'active' ? 'success' : 'waiting'}>
-                    {data.user.status}
+                  <Chip tone={data.user.status === 'active' ? 'success' : data.user.status === 'pending_deletion' ? 'danger' : 'waiting'}>
+                    {data.user.status === 'pending_deletion' ? 'pending deletion' : data.user.status}
                   </Chip>
                   <Chip>{roleLabel(data.user.role as UserRole)}</Chip>
                   {user?.isPremium ? <PremiumBadge size="sm" /> : null}
@@ -385,8 +402,188 @@ export function AccountProfilePage() {
             {photoLabel}: JPEG, PNG or WebP, max 5 MB. Click the camera icon on
             your avatar to upload.
           </p>
+
+          {/* Danger zone */}
+          <DangerZone />
         </div>
       ) : null}
     </AppShell>
+  )
+}
+
+function DangerZone() {
+  const qc = useQueryClient()
+  const [password, setPassword] = useState('')
+  const [reason, setReason] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
+  const [showForm, setShowForm] = useState(false)
+
+  const { data: deletion, isLoading } = useQuery({
+    queryKey: ['deletion-status'],
+    queryFn: () => api<DeletionStatus>('/me/deletion'),
+  })
+
+  if (isLoading || !deletion) return null
+
+  if (deletion.staffAccount) return null
+
+  async function onRequestDeletion(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setSubmitting(true)
+    try {
+      await api('/me/deletion', {
+        method: 'POST',
+        body: JSON.stringify({ password, reason: reason || undefined }),
+      })
+      setPassword('')
+      setReason('')
+      setShowForm(false)
+      qc.invalidateQueries({ queryKey: ['deletion-status'] })
+      toast.success(
+        deletion!.isUnder18
+          ? 'Deletion request sent. Your parent needs to confirm.'
+          : 'Account scheduled for deletion.',
+      )
+    } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : 'Could not request deletion.'
+      toast.error(message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function onCancel() {
+    setCancelling(true)
+    try {
+      await api('/me/deletion/cancel', { method: 'POST' })
+      qc.invalidateQueries({ queryKey: ['deletion-status'] })
+      qc.invalidateQueries({ queryKey: ['account-profile'] })
+      toast.success('Deletion cancelled. Your account is active again.')
+    } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : 'Could not cancel.'
+      toast.error(message)
+    } finally {
+      setCancelling(false)
+    }
+  }
+
+  if (deletion.pending) {
+    const dueDate = deletion.pending.dueAt
+      ? new Date(deletion.pending.dueAt).toLocaleDateString('en-US', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+        })
+      : null
+    return (
+      <div className="rounded-xl border border-danger/30 bg-danger/5 p-6 md:p-8">
+        <div className="flex items-start gap-3">
+          <WarningCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-danger" />
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-semibold text-danger">
+              {deletion.pending.status === 'pending_parent'
+                ? 'Deletion awaiting parent confirmation'
+                : 'Account scheduled for deletion'}
+            </h3>
+            <p className="mt-1 text-sm text-ink-muted">
+              {deletion.pending.status === 'pending_parent'
+                ? 'Your deletion request has been sent to your parent for confirmation.'
+                : `Your account and data will be permanently deleted on ${dueDate}.`}
+            </p>
+            <div className="mt-4">
+              <Button
+                variant="secondary"
+                loading={cancelling}
+                onClick={onCancel}
+              >
+                Cancel deletion
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="rounded-xl border border-danger/30 bg-surface p-6 md:p-8">
+      <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-danger">
+        <WarningCircleIcon className="h-4 w-4" aria-hidden />
+        Danger zone
+      </h3>
+
+      {deletion.blockers.length > 0 ? (
+        <div className="mt-4">
+          <p className="text-sm text-ink-muted">
+            You have open work that must be resolved before you can delete your
+            account:
+          </p>
+          <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-ink-muted">
+            {deletion.blockers.map((b, i) => (
+              <li key={i}>{b.message}</li>
+            ))}
+          </ul>
+        </div>
+      ) : !showForm ? (
+        <div className="mt-4">
+          <p className="text-sm text-ink-muted">
+            Permanently delete your account and all associated data. This action
+            cannot be undone after the cooling-off period.
+          </p>
+          {deletion.isUnder18 ? (
+            <p className="mt-2 text-sm text-ink-muted">
+              Because you are under 18, your parent or guardian will need to
+              confirm before the deletion proceeds.
+            </p>
+          ) : null}
+          <div className="mt-4">
+            <Button variant="danger" onClick={() => setShowForm(true)}>
+              Delete my account
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={onRequestDeletion} className="mt-4 space-y-4">
+          <p className="text-sm text-ink-muted">
+            Enter your password to confirm. Your account will enter a 30-day
+            cooling-off period before permanent deletion.
+          </p>
+          <Input
+            label="Current password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoFocus
+          />
+          <Textarea
+            label="Reason for leaving (optional)"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            rows={2}
+            maxLength={500}
+          />
+          <div className="flex gap-3">
+            <Button variant="danger" type="submit" loading={submitting}>
+              Confirm deletion
+            </Button>
+            <Button
+              variant="secondary"
+              type="button"
+              onClick={() => {
+                setShowForm(false)
+                setPassword('')
+                setReason('')
+              }}
+            >
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
+    </div>
   )
 }
