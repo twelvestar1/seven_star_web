@@ -166,10 +166,10 @@ export function LandingPage() {
               >
                 <div className="mb-5 flex items-baseline justify-between gap-3 border-b border-line pb-4">
                   <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand">
-                    Strengths survey
+                    Two minutes strength survey
                   </p>
                   <p className="text-xs text-ink-muted">
-                    About two minutes. No account needed.
+                    No account needed.
                   </p>
                 </div>
                 <SurveyFlow embedded />

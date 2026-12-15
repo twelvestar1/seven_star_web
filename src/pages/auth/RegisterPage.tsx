@@ -340,11 +340,11 @@ function RegisterForm() {
               helperText="List 2–5 skills you're proud of — these help match you with projects."
             />
             <Textarea
-              label="Last creative project (optional)"
+              label="Most celebrated skill or project (optional)"
               name="lastCreativeProject"
               rows={3}
               placeholder="e.g. Built a portfolio website for my school club"
-              helperText="Anything you've made recently — school work, personal projects, volunteering."
+              helperText="A skill or project you're proud of — school work, personal projects, volunteering."
             />
             <Input
               label="Parent/guardian email (optional)"

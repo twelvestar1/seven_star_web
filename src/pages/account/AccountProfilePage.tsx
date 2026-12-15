@@ -348,7 +348,7 @@ export function AccountProfilePage() {
                   />
                   <Textarea
                     name="lastCreativeProject"
-                    label="Last creative project"
+                    label="Most celebrated skill or project"
                     defaultValue={String(
                       data.profile?.last_creative_project ?? '',
                     )}

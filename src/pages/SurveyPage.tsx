@@ -49,12 +49,12 @@ export function SurveyPage() {
   )
 }
 
-/** Survey steps. embedded skips the intro screen and uses compact type (landing hero). */
+/** Survey steps. Landing (embedded) shows the Start survey intro first; compact type in the hero card. */
 export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate()
   const [questions, setQuestions] = useState<Question[]>([])
   const [answers, setAnswers] = useState<Record<string, AnswerValue>>({})
-  const [phase, setPhase] = useState<Phase>(embedded ? 'region' : 'intro')
+  const [phase, setPhase] = useState<Phase>('intro')
   const [step, setStep] = useState(0)
   const [region, setRegion] = useState<SurveyRegion | ''>('')
   const [otherCountry, setOtherCountry] = useState('')
@@ -283,16 +283,22 @@ export function SurveyFlow({ embedded = false }: { embedded?: boolean }) {
 
         {!loading && phase === 'intro' ? (
           <div className={cn(stepAnim, 'space-y-6')}>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">
-              Strengths survey
-            </p>
-            <h1 className="font-display text-3xl font-semibold text-ink md:text-4xl">
-              Find projects that fit what you're good at
-            </h1>
-            <p className="max-w-md text-base text-ink-muted">
-              About two minutes. No account needed. We'll match you with
-              educational projects that play to your strengths — then you can
-              register to start one.
+            {!embedded ? (
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">
+                Two minutes strength survey
+              </p>
+            ) : null}
+            {embedded ? (
+              <h2 className={h2}>What are you naturally good at?</h2>
+            ) : (
+              <h1 className="font-display text-3xl font-semibold text-ink md:text-4xl">
+                What are you naturally good at?
+              </h1>
+            )}
+            <p className={cn('text-ink-muted', !embedded && 'max-w-md text-base')}>
+              {embedded
+                ? "We'll match you with educational projects that play to your strengths — then you can register to start one."
+                : "No account needed. We'll match you with educational projects that play to your strengths — then you can register to start one."}
             </p>
             <Button
               type="button"

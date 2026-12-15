@@ -239,7 +239,7 @@ export function ParentChildProfilePage() {
               </div>
               <div className="sm:col-span-2">
                 <dt className="text-xs font-semibold uppercase tracking-wide text-ink-subtle">
-                  Last creative project
+                  Most celebrated skill or project
                 </dt>
                 <dd className="mt-1 whitespace-pre-wrap text-ink">
                   {child.lastCreativeProject ?? '—'}
