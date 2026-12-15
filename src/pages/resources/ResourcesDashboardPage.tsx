@@ -44,13 +44,13 @@ type Resource = {
   locked: boolean
 }
 
-type Mentor = {
+type CareerGuide = {
   id: string
-  name: string
+  title: string
   photoKey: string | null
   photoUrl?: string | null
   field: string
-  bio: string
+  description: string
   linkUrl?: string | null
 }
 
@@ -74,16 +74,16 @@ function categoryTone(category: string) {
   return 'text-brand'
 }
 
-function MentorGallery({
-  mentors,
+function CareerGuideSection({
+  careerGuides,
   fields,
 }: {
-  mentors: Mentor[]
+  careerGuides: CareerGuide[]
   fields: string[]
 }) {
   const activeFields = useMemo(
-    () => fields.filter((f) => mentors.some((m) => m.field === f)),
-    [fields, mentors],
+    () => fields.filter((f) => careerGuides.some((g) => g.field === f)),
+    [fields, careerGuides],
   )
   const [fieldFilter, setFieldFilter] = useState<string>('all')
   const [expandedId, setExpandedId] = useState<string | null>(null)
@@ -119,11 +119,11 @@ function MentorGallery({
   }
 
   const visible = useMemo(() => {
-    if (fieldFilter === 'all') return mentors
-    return mentors.filter((m) => m.field === fieldFilter)
-  }, [mentors, fieldFilter])
+    if (fieldFilter === 'all') return careerGuides
+    return careerGuides.filter((g) => g.field === fieldFilter)
+  }, [careerGuides, fieldFilter])
 
-  if (mentors.length === 0) {
+  if (careerGuides.length === 0) {
     return (
       <section className="mt-14">
         <div className="flex items-end justify-between gap-3">
@@ -140,7 +140,7 @@ function MentorGallery({
         <EmptyState
           className="mt-4"
           title="Career Guide coming soon"
-          description="Staff add guide items from the admin area."
+          description="We're adding pathways and day-in-the-life stories. Check back shortly."
         />
       </section>
     )
@@ -168,7 +168,7 @@ function MentorGallery({
               </p>
             </div>
             <p className="rounded-md border border-line bg-paper/80 px-3 py-1.5 text-xs font-semibold text-ink-muted">
-              {mentors.length} guide{mentors.length === 1 ? '' : 's'}
+              {careerGuides.length} guide{careerGuides.length === 1 ? '' : 's'}
               {activeFields.length > 0
                 ? ` · ${activeFields.length} field${activeFields.length === 1 ? '' : 's'}`
                 : ''}
@@ -230,7 +230,7 @@ function MentorGallery({
                   All fields
                 </button>
                 {activeFields.map((field) => {
-                  const count = mentors.filter((m) => m.field === field).length
+                  const count = careerGuides.filter((g) => g.field === field).length
                   return (
                     <button
                       key={field}
@@ -255,10 +255,10 @@ function MentorGallery({
           ) : null}
 
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {visible.map((m, index) => {
-              const expanded = expandedId === m.id
-              const longBio = (m.bio ?? '').length > 140
-              const href = m.linkUrl?.trim() || null
+            {visible.map((guide, index) => {
+              const expanded = expandedId === guide.id
+              const longDescription = (guide.description ?? '').length > 140
+              const href = guide.linkUrl?.trim() || null
               const cardClass =
                 'group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface/90 transition duration-200 hover:-translate-y-0.5 hover:border-teal/35 hover:shadow-[0_14px_36px_rgba(33,20,58,0.07)] animate-[fadeRise_450ms_ease-out]'
               const body = (
@@ -268,9 +268,9 @@ function MentorGallery({
                       aria-hidden="true"
                       className="absolute inset-0 bg-linear-to-br from-teal-subtle via-paper to-accent-subtle"
                     />
-                    {m.photoUrl ? (
+                    {guide.photoUrl ? (
                       <img
-                        src={m.photoUrl}
+                        src={guide.photoUrl}
                         alt=""
                         className="absolute inset-0 h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-[1.03]"
                       />
@@ -280,10 +280,10 @@ function MentorGallery({
 
                   <div className="flex flex-1 flex-col px-4 pb-4 pt-3">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-teal">
-                      {m.field}
+                      {guide.field}
                     </p>
                     <h3 className="mt-1 font-display text-lg font-semibold leading-snug text-ink">
-                      {m.name}
+                      {guide.title}
                     </h3>
                     <p
                       className={cn(
@@ -291,14 +291,14 @@ function MentorGallery({
                         !expanded && 'line-clamp-3',
                       )}
                     >
-                      {m.bio}
+                      {guide.description}
                     </p>
-                    {!href && longBio ? (
+                    {!href && longDescription ? (
                       <button
                         type="button"
                         className="mt-2 self-start text-sm font-semibold text-brand hover:underline"
                         onClick={() =>
-                          setExpandedId((id) => (id === m.id ? null : m.id))
+                          setExpandedId((id) => (id === guide.id ? null : guide.id))
                         }
                       >
                         {expanded ? 'Show less' : 'Read more'}
@@ -309,7 +309,7 @@ function MentorGallery({
               )
               return (
                 <li
-                  key={m.id}
+                  key={guide.id}
                   style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
                 >
                   {href ? (
@@ -438,17 +438,22 @@ export function ResourcesDashboardPage() {
   const { data: dashData, isLoading: loading, error: queryError } = useQuery({
     queryKey: ['resources-dashboard'],
     queryFn: async () => {
-      const [res, ment] = await Promise.all([
+      const [res, guides] = await Promise.all([
         api<{ resources: Resource[]; premium: boolean }>('/resources'),
-        api<{ mentors: Mentor[]; fields: string[] }>('/mentors'),
+        api<{ careerGuides: CareerGuide[]; fields: string[] }>('/career-guides'),
       ])
-      return { resources: res.resources, premium: res.premium, mentors: ment.mentors, fields: ment.fields }
+      return {
+        resources: res.resources,
+        premium: res.premium,
+        careerGuides: guides.careerGuides,
+        fields: guides.fields,
+      }
     },
     staleTime: 5 * 60_000,
   })
 
   const resources = dashData?.resources ?? []
-  const mentors = dashData?.mentors ?? []
+  const careerGuides = dashData?.careerGuides ?? []
   const fields = dashData?.fields ?? []
   const premium = dashData?.premium ?? false
   const error = mutError ?? (queryError instanceof ApiError ? queryError.message : queryError ? 'Could not load career resources.' : null)
@@ -706,7 +711,7 @@ export function ResourcesDashboardPage() {
               </div>
             </section>
 
-            <MentorGallery mentors={mentors} fields={fields} />
+            <CareerGuideSection careerGuides={careerGuides} fields={fields} />
           </>
         )}
       </div>
