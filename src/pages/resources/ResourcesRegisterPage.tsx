@@ -67,7 +67,7 @@ export function ResourcesRegisterPage() {
       <div className="mx-auto max-w-lg px-4 py-8 sm:px-6 sm:py-12">
         <PageHeader
           title="Free career resources"
-          description="Register once to watch free videos, explore mentors, and ask about paid content. Mentorship is lead capture only — no in-app booking or payment."
+          description="Register once to watch free videos, explore the Career Guide, and ask about paid content. Mentorship is lead capture only — no in-app booking or payment."
         />
 
         {checking ? (

@@ -51,6 +51,7 @@ type Mentor = {
   photoUrl?: string | null
   field: string
   bio: string
+  linkUrl?: string | null
 }
 
 function LibraryShell({ children }: { children: ReactNode }) {
@@ -128,17 +129,18 @@ function MentorGallery({
         <div className="flex items-end justify-between gap-3">
           <div>
             <h2 className="font-display text-xl font-semibold text-ink">
-              Mentor gallery
+              Career Guide
             </h2>
             <p className="mt-1 text-sm text-ink-muted">
-              Accredited mentors across professional fields.
+              Discover and explore Alternative Career Pathways and A Day in the
+              Life of a Professional.
             </p>
           </div>
         </div>
         <EmptyState
           className="mt-4"
-          title="Mentor gallery coming soon"
-          description="Staff add mentor profiles from the admin area."
+          title="Career Guide coming soon"
+          description="Staff add guide items from the admin area."
         />
       </section>
     )
@@ -158,15 +160,15 @@ function MentorGallery({
                 <UsersThreeIcon className="h-5 w-5" weight="duotone" />
               </div>
               <h2 className="mt-3 font-display text-xl font-semibold text-ink md:text-2xl">
-                Mentor gallery
+                Career Guide
               </h2>
               <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-                Meet accredited mentors by field. Browse quietly, then request
-                coaching when you're ready for a conversation.
+                Discover and explore Alternative Career Pathways and A Day in
+                the Life of a Professional.
               </p>
             </div>
             <p className="rounded-md border border-line bg-paper/80 px-3 py-1.5 text-xs font-semibold text-ink-muted">
-              {mentors.length} mentor{mentors.length === 1 ? '' : 's'}
+              {mentors.length} guide{mentors.length === 1 ? '' : 's'}
               {activeFields.length > 0
                 ? ` · ${activeFields.length} field${activeFields.length === 1 ? '' : 's'}`
                 : ''}
@@ -211,7 +213,7 @@ function MentorGallery({
                 ref={fieldScrollRef}
                 className="scrollbar-none flex gap-2 overflow-x-auto scroll-smooth px-1"
                 role="tablist"
-                aria-label="Filter mentors by field"
+                aria-label="Filter Career Guide by field"
               >
                 <button
                   type="button"
@@ -256,12 +258,11 @@ function MentorGallery({
             {visible.map((m, index) => {
               const expanded = expandedId === m.id
               const longBio = (m.bio ?? '').length > 140
-              return (
-                <li
-                  key={m.id}
-                  className="group flex flex-col overflow-hidden rounded-xl border border-line bg-surface/90 transition duration-200 hover:-translate-y-0.5 hover:border-teal/35 hover:shadow-[0_14px_36px_rgba(33,20,58,0.07)] animate-[fadeRise_450ms_ease-out]"
-                  style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
-                >
+              const href = m.linkUrl?.trim() || null
+              const cardClass =
+                'group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface/90 transition duration-200 hover:-translate-y-0.5 hover:border-teal/35 hover:shadow-[0_14px_36px_rgba(33,20,58,0.07)] animate-[fadeRise_450ms_ease-out]'
+              const body = (
+                <>
                   <div className="relative h-28 overflow-hidden bg-paper">
                     <div
                       aria-hidden="true"
@@ -275,24 +276,9 @@ function MentorGallery({
                       />
                     ) : null}
                     <div className="absolute inset-x-0 bottom-0 h-16 bg-linear-to-t from-surface to-transparent" />
-                    <div className="absolute bottom-3 left-4">
-                      <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-full border-2 border-surface bg-paper shadow-sm">
-                        {m.photoUrl ? (
-                          <img
-                            src={m.photoUrl}
-                            alt=""
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <span className="font-display text-lg font-semibold text-teal">
-                            {m.name.slice(0, 1).toUpperCase()}
-                          </span>
-                        )}
-                      </div>
-                    </div>
                   </div>
 
-                  <div className="flex flex-1 flex-col px-4 pb-4 pt-2">
+                  <div className="flex flex-1 flex-col px-4 pb-4 pt-3">
                     <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-teal">
                       {m.field}
                     </p>
@@ -307,7 +293,7 @@ function MentorGallery({
                     >
                       {m.bio}
                     </p>
-                    {longBio ? (
+                    {!href && longBio ? (
                       <button
                         type="button"
                         className="mt-2 self-start text-sm font-semibold text-brand hover:underline"
@@ -319,6 +305,25 @@ function MentorGallery({
                       </button>
                     ) : null}
                   </div>
+                </>
+              )
+              return (
+                <li
+                  key={m.id}
+                  style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+                >
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={cardClass}
+                    >
+                      {body}
+                    </a>
+                  ) : (
+                    <div className={cardClass}>{body}</div>
+                  )}
                 </li>
               )
             })}
@@ -326,7 +331,7 @@ function MentorGallery({
 
           {visible.length === 0 ? (
             <p className="mt-6 text-sm text-ink-muted">
-              No mentors in this field yet.
+              No guides in this field yet.
             </p>
           ) : null}
         </div>
