@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AppShell } from '../../components/layout/AppShell'
@@ -9,9 +9,15 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { Textarea } from '../../components/ui/Textarea'
 import { toast } from '../../components/ui/Toast'
 import { DetailSkeleton } from '../../components/ui/PageSkeletons'
+import { SubmissionFilePreview } from '../../components/files/SubmissionFilePreview'
 import { ApiError, api, apiUpload } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { getDummyProject } from '../../data/dummy'
+import {
+  SUBMISSION_FILE_ACCEPT,
+  SUBMISSION_FILE_TYPES_LABEL,
+  type SubmissionFile,
+} from '../../lib/submissionFiles'
 
 type Participation = {
   id: string
@@ -21,10 +27,22 @@ type Participation = {
   company_name?: string
 }
 
-type UploadedFile = {
-  key: string
-  name: string
-  url?: string | null
+type UploadedFile = SubmissionFile
+
+type ExistingSubmission = {
+  id: string
+  text: string | null
+  link: string | null
+  files: SubmissionFile[]
+}
+
+function isMissingSubmissionRoute(err: unknown): boolean {
+  if (!(err instanceof ApiError)) return false
+  if (err.status === 404 && err.message === 'Route not found') return true
+  // Older APIs without GET /participations/:id/submission fall through to the
+  // staff router and answer 403 Insufficient role. /me/participations already
+  // proved this session is a student, so that response is a missing route.
+  return err.status === 403 && err.message === 'Insufficient role'
 }
 
 export function SubmissionPage() {
@@ -37,7 +55,11 @@ export function SubmissionPage() {
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [files, setFiles] = useState<UploadedFile[]>([])
+  const [text, setText] = useState('')
+  const [link, setLink] = useState('')
+  const [textError, setTextError] = useState<string | undefined>()
   const [done, setDone] = useState(false)
+  const [hydrated, setHydrated] = useState(false)
 
   const { data: queryData, error: queryError, isLoading: loading } = useQuery({
     queryKey: ['submission-participation', projectId],
@@ -52,6 +74,8 @@ export function SubmissionPage() {
             title: d.title,
             company_name: d.company,
           } as Participation,
+          submission: null as ExistingSubmission | null,
+          previousUnavailable: false,
           notFound: false,
         }
       }
@@ -60,12 +84,40 @@ export function SubmissionPage() {
       )
       const part =
         res.participations.find((p) => p.project_id === projectId) ?? null
-      return { participation: part, notFound: !part }
+      if (!part) {
+        return {
+          participation: null,
+          submission: null,
+          previousUnavailable: false,
+          notFound: true,
+        }
+      }
+      try {
+        const existing = await api<{ submission: ExistingSubmission | null }>(
+          `/participations/${part.id}/submission`,
+        )
+        return {
+          participation: part,
+          submission: existing.submission,
+          previousUnavailable: false,
+          notFound: false,
+        }
+      } catch (err) {
+        if (!isMissingSubmissionRoute(err)) throw err
+        return {
+          participation: part,
+          submission: null as ExistingSubmission | null,
+          previousUnavailable: true,
+          notFound: false,
+        }
+      }
     },
     enabled: Boolean(projectId),
   })
 
   const participation = queryData?.participation ?? null
+  const existingSubmission = queryData?.submission ?? null
+  const previousUnavailable = Boolean(queryData?.previousUnavailable)
   const error = queryData?.notFound
     ? 'Start this project before submitting work.'
     : queryError instanceof ApiError
@@ -73,6 +125,24 @@ export function SubmissionPage() {
       : queryError
         ? 'Could not load your participation.'
         : null
+
+  useEffect(() => {
+    if (!queryData || hydrated) return
+    if (queryData.submission) {
+      setText(queryData.submission.text ?? '')
+      setLink(queryData.submission.link ?? '')
+      setFiles(
+        (queryData.submission.files ?? []).map((f) => ({
+          key: f.key,
+          name: f.name,
+          url: f.url,
+          mimeType: f.mimeType,
+          size: f.size,
+        })),
+      )
+    }
+    setHydrated(true)
+  }, [queryData, hydrated])
 
   async function onFileChange(fileList: FileList | null) {
     if (!participation || !fileList?.length) return
@@ -82,7 +152,7 @@ export function SubmissionPage() {
         if (USE_DUMMY_DATA) {
           setFiles((prev) => [
             ...prev,
-            { key: `demo/${file.name}`, name: file.name },
+            { key: `demo/${file.name}`, name: file.name, mimeType: file.type },
           ])
           continue
         }
@@ -92,6 +162,8 @@ export function SubmissionPage() {
           key: string
           url: string | null
           name?: string
+          mimeType?: string
+          size?: number
         }>(`/participations/${participation.id}/submission/files`, fd)
         setFiles((prev) => [
           ...prev,
@@ -99,6 +171,8 @@ export function SubmissionPage() {
             key: res.key,
             name: res.name || file.name,
             url: res.url,
+            mimeType: res.mimeType || file.type,
+            size: res.size ?? file.size,
           },
         ])
       }
@@ -115,13 +189,13 @@ export function SubmissionPage() {
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!participation) return
-    const fd = new FormData(e.currentTarget)
-    const text = String(fd.get('text') ?? '').trim()
-    const link = String(fd.get('link') ?? '').trim()
-    if (!text && !link && files.length === 0) {
-      toast.error('Add a summary, a link, or at least one file.')
+    const trimmed = text.trim()
+    if (!trimmed) {
+      setTextError('Describe what you completed.')
+      toast.error('Describe what you completed.')
       return
     }
+    setTextError(undefined)
     setSaving(true)
     try {
       if (USE_DUMMY_DATA) {
@@ -132,8 +206,8 @@ export function SubmissionPage() {
       await api(`/participations/${participation.id}/submission`, {
         method: 'POST',
         body: JSON.stringify({
-          text: text || undefined,
-          link: link || undefined,
+          text: trimmed,
+          link: link.trim() || undefined,
           files: files.map((f) => f.key),
         }),
       })
@@ -155,7 +229,7 @@ export function SubmissionPage() {
         description={
           participation
             ? `${participation.title ?? 'Project'} · ${participation.company_name ?? ''}`
-            : 'Send text, a link, and/or files for company review.'
+            : 'Send a summary, and optionally a link and files, for company review.'
         }
         actions={
           <Button variant="tertiary" to={`/student/projects/${projectId}`}>
@@ -175,29 +249,59 @@ export function SubmissionPage() {
         </Alert>
       ) : null}
 
-      {loading ? (
+      {loading || (participation && !hydrated && !USE_DUMMY_DATA) ? (
         <DetailSkeleton />
       ) : done ? (
-        <Alert variant="success" title="Submission received" className="mt-8 max-w-lg">
-          The company has 5 business days to leave a rating (5–10) and sandwich
-          review. You will see it when it is ready.
-        </Alert>
+        <div className="mt-8 max-w-lg space-y-4">
+          <Alert variant="success" title="Submission received">
+            The company has 5 business days to leave a rating (5–10) and sandwich
+            review. You will see it when it is ready.
+          </Alert>
+          {files.length > 0 ? (
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold text-ink">Attached files</h2>
+              {files.map((f) => (
+                <SubmissionFilePreview key={f.key} file={f} defaultOpen />
+              ))}
+            </section>
+          ) : null}
+        </div>
       ) : participation ? (
         <form className="mt-8 max-w-lg animate-page-in space-y-4" onSubmit={onSubmit}>
           <Alert variant="warning" title="Before you submit">
             Poor submission will not be processed in the system.
           </Alert>
+          {existingSubmission ? (
+            <Alert variant="info" title="Previous submission loaded">
+              You can preview attached files, then update and resubmit.
+            </Alert>
+          ) : null}
+          {previousUnavailable ? (
+            <Alert variant="warning" title="Previous submission unavailable">
+              Your earlier text and files could not be loaded. You can still
+              describe your work and submit again.
+            </Alert>
+          ) : null}
           <Textarea
             label="What you completed"
             name="text"
             rows={6}
-            helperText="Describe your work clearly for the reviewer (optional if you upload files or a link)."
+            required
+            value={text}
+            error={textError}
+            helperText="Describe your work clearly for the reviewer."
+            onChange={(e) => {
+              setText(e.target.value)
+              if (textError) setTextError(undefined)
+            }}
           />
           <Input
             label="Link (optional)"
             name="link"
             type="url"
             placeholder="https://"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
           />
           <div className="space-y-2">
             <label className="block text-sm font-semibold text-ink">
@@ -205,7 +309,7 @@ export function SubmissionPage() {
             </label>
             <input
               type="file"
-              accept="image/jpeg,image/png,image/webp,application/pdf,text/plain"
+              accept={SUBMISSION_FILE_ACCEPT}
               multiple
               disabled={uploading || saving}
               className="block w-full text-sm text-ink-muted file:mr-3 file:rounded-md file:border-0 file:bg-accent-subtle file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-brand"
@@ -215,20 +319,17 @@ export function SubmissionPage() {
               }}
             />
             <p className="text-xs text-ink-muted">
-              JPEG, PNG, WebP, PDF or text — max 5MB each.
+              Supported types: {SUBMISSION_FILE_TYPES_LABEL}
               {uploading ? ' Uploading…' : ''}
             </p>
             {files.length > 0 ? (
-              <ul className="space-y-1 text-sm text-ink">
+              <ul className="space-y-2">
                 {files.map((f) => (
-                  <li
-                    key={f.key}
-                    className="flex items-center justify-between gap-2 rounded-md border border-line bg-paper px-3 py-2"
-                  >
-                    <span className="truncate">{f.name}</span>
+                  <li key={f.key} className="space-y-1">
+                    <SubmissionFilePreview file={f} />
                     <button
                       type="button"
-                      className="shrink-0 text-xs font-semibold text-danger"
+                      className="text-xs font-semibold text-danger"
                       onClick={() =>
                         setFiles((prev) => prev.filter((x) => x.key !== f.key))
                       }

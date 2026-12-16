@@ -15,6 +15,41 @@ import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { DUMMY_PROJECTS } from '../../data/dummy'
 
+type Participation = {
+  id: string
+  project_id: string
+  status: string
+  title: string
+  company_name: string
+  field?: string
+  deadline: string | null
+}
+
+const CURRENTLY_WORKING_STATUSES = new Set([
+  'requested',
+  'awaiting_parent',
+  'approved',
+  'in_progress',
+  'submitted',
+])
+
+function labelForStatus(status: string): string {
+  switch (status) {
+    case 'awaiting_parent':
+      return 'Awaiting parent approval'
+    case 'approved':
+      return 'Approved — ready to start'
+    case 'in_progress':
+      return 'In progress'
+    case 'submitted':
+      return 'Submitted'
+    case 'requested':
+      return 'Requested'
+    default:
+      return status.replace(/_/g, ' ')
+  }
+}
+
 type ApiProject = {
   id: string
   title: string
@@ -78,7 +113,18 @@ export function ProjectsPage() {
     placeholderData: keepPreviousData,
   })
 
+  const { data: participationData } = useQuery({
+    queryKey: ['me-participations'],
+    queryFn: () =>
+      USE_DUMMY_DATA
+        ? Promise.resolve({ participations: [] as Participation[] })
+        : api<{ participations: Participation[] }>('/me/participations'),
+  })
+
   const projects = data?.projects ?? []
+  const currentlyWorking = (participationData?.participations ?? []).filter((p) =>
+    CURRENTLY_WORKING_STATUSES.has(p.status),
+  )
   const error = queryError instanceof ApiError ? queryError.message : queryError ? 'Could not load projects.' : null
 
   const fields = useMemo(
@@ -97,6 +143,39 @@ export function ProjectsPage() {
         <Alert variant="danger" title="Could not load" className="mt-6">
           {error}
         </Alert>
+      ) : null}
+
+      {currentlyWorking.length > 0 ? (
+        <section className="mt-6">
+          <h2 className="text-lg font-semibold text-ink">Currently working on</h2>
+          <p className="mt-1 text-sm text-ink-muted">
+            Projects you have started, with the deadline for each brief.
+          </p>
+          <ul className="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+            {currentlyWorking.map((p) => (
+              <li key={p.id}>
+                <Link
+                  to={`/student/projects/${p.project_id}`}
+                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent-subtle/50"
+                >
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-ink">{p.title}</p>
+                    <p className="mt-0.5 truncate text-xs text-ink-muted">
+                      {p.company_name}
+                      {p.field ? ` · ${p.field}` : ''}
+                      {p.deadline
+                        ? ` · Due ${new Date(p.deadline).toLocaleDateString()}`
+                        : ' · No deadline set'}
+                    </p>
+                  </div>
+                  <Chip tone={p.status === 'awaiting_parent' ? 'waiting' : 'active'}>
+                    {labelForStatus(p.status)}
+                  </Chip>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
       ) : null}
 
       <div className="mt-6 grid gap-4 sm:grid-cols-[1fr_12rem]">

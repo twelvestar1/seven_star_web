@@ -18,6 +18,8 @@ import { ApiError, api } from '../../lib/api'
 type PendingInvite = {
   id: string
   parentEmail: string
+  displayName?: string | null
+  username?: string | null
   createdAt: string
   expiresAt: string
   status: 'pending'
@@ -28,9 +30,22 @@ type Guardian = {
   parentId: string
   email: string
   username: string
+  displayName?: string | null
   linkedAt: string
   status: 'linked'
   unlinkRequestStatus?: 'pending' | null
+}
+
+type ParentDetails =
+  | { kind: 'linked'; guardian: Guardian }
+  | { kind: 'pending'; invite: PendingInvite }
+
+function parentDisplayName(
+  displayName?: string | null,
+  username?: string | null,
+  email?: string,
+): string {
+  return displayName?.trim() || username?.trim() || email || 'Parent'
 }
 
 export function InviteParentPage() {
@@ -41,6 +56,7 @@ export function InviteParentPage() {
   const [parentExists, setParentExists] = useState(false)
   const [actingId, setActingId] = useState<string | null>(null)
   const [unlinkTarget, setUnlinkTarget] = useState<Guardian | null>(null)
+  const [details, setDetails] = useState<ParentDetails | null>(null)
   const [unlinkReason, setUnlinkReason] = useState('')
   const [unlinkSubmitting, setUnlinkSubmitting] = useState(false)
   const { ask, dialog: confirmDialog } = useConfirmDialog()
@@ -272,11 +288,23 @@ export function InviteParentPage() {
               <li key={g.linkId}>
                 <article className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3">
                   <div>
-                    <p className="font-medium text-ink">{g.email}</p>
-                    <p className="text-sm text-ink-muted">@{g.username}</p>
+                    <p className="font-medium text-ink">
+                      {parentDisplayName(g.displayName, g.username, g.email)}
+                    </p>
+                    <p className="text-sm text-ink-muted">
+                      {g.email}
+                      {g.username ? ` · @${g.username}` : ''}
+                    </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <Chip tone="success">Linked</Chip>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setDetails({ kind: 'linked', guardian: g })}
+                    >
+                      View details
+                    </Button>
                     {g.unlinkRequestStatus === 'pending' ? (
                       <Chip tone="waiting">
                         Removal requested · pending admin review
@@ -303,13 +331,27 @@ export function InviteParentPage() {
               <li key={inv.id}>
                 <article className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface px-4 py-3">
                   <div>
-                    <p className="font-medium text-ink">{inv.parentEmail}</p>
+                    <p className="font-medium text-ink">
+                      {parentDisplayName(
+                        inv.displayName,
+                        inv.username,
+                        inv.parentEmail,
+                      )}
+                    </p>
                     <p className="text-sm text-ink-muted">
-                      Expires {new Date(inv.expiresAt).toLocaleDateString()}
+                      {inv.parentEmail} · Expires{' '}
+                      {new Date(inv.expiresAt).toLocaleDateString()}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     <Chip tone="waiting">Pending</Chip>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setDetails({ kind: 'pending', invite: inv })}
+                    >
+                      View details
+                    </Button>
                     <Button
                       type="button"
                       variant="secondary"
@@ -327,6 +369,92 @@ export function InviteParentPage() {
           </ul>
         ) : null}
       </section>
+      <SlideOver
+        open={Boolean(details)}
+        onClose={() => setDetails(null)}
+        title="Parent details"
+        description={
+          details?.kind === 'linked'
+            ? 'Guardian linked to your account.'
+            : 'Invite waiting for this parent to join.'
+        }
+        size="md"
+        footer={
+          <Button type="button" variant="secondary" onClick={() => setDetails(null)}>
+            Close
+          </Button>
+        }
+      >
+        {details?.kind === 'linked' ? (
+          <dl className="space-y-3 text-sm">
+            <div>
+              <dt className="text-ink-muted">Name</dt>
+              <dd className="font-medium text-ink">
+                {parentDisplayName(
+                  details.guardian.displayName,
+                  details.guardian.username,
+                  details.guardian.email,
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">Email</dt>
+              <dd className="font-medium text-ink">{details.guardian.email}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">Username</dt>
+              <dd className="font-medium text-ink">@{details.guardian.username}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">Linked</dt>
+              <dd className="font-medium text-ink">
+                {new Date(details.guardian.linkedAt).toLocaleDateString()}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">Status</dt>
+              <dd className="font-medium text-ink">Linked</dd>
+            </div>
+          </dl>
+        ) : details?.kind === 'pending' ? (
+          <dl className="space-y-3 text-sm">
+            <div>
+              <dt className="text-ink-muted">Name</dt>
+              <dd className="font-medium text-ink">
+                {details.invite.displayName?.trim() ||
+                  details.invite.username?.trim() ||
+                  'Name not available yet'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">Email</dt>
+              <dd className="font-medium text-ink">{details.invite.parentEmail}</dd>
+            </div>
+            {details.invite.username ? (
+              <div>
+                <dt className="text-ink-muted">Username</dt>
+                <dd className="font-medium text-ink">@{details.invite.username}</dd>
+              </div>
+            ) : null}
+            <div>
+              <dt className="text-ink-muted">Invited</dt>
+              <dd className="font-medium text-ink">
+                {new Date(details.invite.createdAt).toLocaleDateString()}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">Expires</dt>
+              <dd className="font-medium text-ink">
+                {new Date(details.invite.expiresAt).toLocaleDateString()}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-ink-muted">Status</dt>
+              <dd className="font-medium text-ink">Pending</dd>
+            </div>
+          </dl>
+        ) : null}
+      </SlideOver>
       <SlideOver
         open={Boolean(unlinkTarget)}
         onClose={closeUnlinkDrawer}

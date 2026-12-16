@@ -75,6 +75,7 @@ type Dashboard = {
     compensation_amount: number | null
     currency: string | null
     company_name: string
+    deadline: string | null
     updated_at: string
   }>
   career: {
@@ -146,6 +147,21 @@ function paymentTone(ps: string | null): 'waiting' | 'active' | 'success' | 'neu
   }
 }
 
+const CURRENTLY_WORKING_STATUSES = new Set([
+  'requested',
+  'awaiting_parent',
+  'approved',
+  'in_progress',
+  'submitted',
+])
+
+function formatDeadline(deadline: string | null | undefined): string | null {
+  if (!deadline) return null
+  const date = new Date(deadline)
+  if (Number.isNaN(date.getTime())) return null
+  return date.toLocaleDateString()
+}
+
 export function StudentDashboard() {
   const { user } = useAuth()
   const [error, setError] = useState<string | null>(null)
@@ -196,6 +212,7 @@ export function StudentDashboard() {
       compensation_amount: null,
       currency: null,
       company_name: p.company,
+      deadline: null,
       updated_at: '',
     })),
     career: null,
@@ -224,6 +241,9 @@ export function StudentDashboard() {
   const nextUp = data?.participations[0]
   const earnings = data?.earnings
   const hasProjects = Boolean(data?.participations.length)
+  const currentlyWorking =
+    data?.participations.filter((p) => CURRENTLY_WORKING_STATUSES.has(p.status)) ??
+    []
   const suggestions = USE_DUMMY_DATA ? DUMMY_SUGGESTIONS : []
   const greetName = data?.displayName?.trim() || user?.username || null
   const parent = data?.parent
@@ -347,6 +367,48 @@ export function StudentDashboard() {
                 </h2>
               }
             />
+          ) : null}
+
+          {currentlyWorking.length > 0 ? (
+            <section>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-lg font-semibold text-ink">
+                  Currently working on
+                </h2>
+                <Button
+                  variant="tertiary"
+                  to="/student/projects"
+                  className="!px-0"
+                >
+                  Project catalogue
+                </Button>
+              </div>
+              <ul className="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+                {currentlyWorking.map((p) => {
+                  const due = formatDeadline(p.deadline)
+                  return (
+                    <li key={p.id}>
+                      <Link
+                        to={`/student/projects/${p.project_id}`}
+                        className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent-subtle/50"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-ink">{p.title}</p>
+                          <p className="mt-0.5 truncate text-xs text-ink-muted">
+                            {p.company_name}
+                            {p.field ? ` · ${p.field}` : ''}
+                            {due ? ` · Due ${due}` : ' · No deadline set'}
+                          </p>
+                        </div>
+                        <Chip tone={toneForStatus(p.status)}>
+                          {labelForStatus(p.status)}
+                        </Chip>
+                      </Link>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
           ) : null}
 
           {nextUp ? (
@@ -518,6 +580,9 @@ export function StudentDashboard() {
                         <p className="mt-0.5 truncate text-xs text-ink-muted">
                           {p.company_name}
                           {p.field ? ` · ${p.field}` : ''}
+                          {formatDeadline(p.deadline)
+                            ? ` · Due ${formatDeadline(p.deadline)}`
+                            : ''}
                           {p.is_paid && p.compensation_amount ? ` · ${currencySymbol(p.currency)}${p.compensation_amount}` : ''}
                         </p>
                       </Link>

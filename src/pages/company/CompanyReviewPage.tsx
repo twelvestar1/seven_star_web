@@ -10,20 +10,16 @@ import { Select } from '../../components/ui/Select'
 import { Textarea } from '../../components/ui/Textarea'
 import { toast } from '../../components/ui/Toast'
 import { DetailSkeleton } from '../../components/ui/PageSkeletons'
+import { SubmissionFileList } from '../../components/files/SubmissionFilePreview'
 import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { getDummySubmission } from '../../data/dummy'
+import type { SubmissionFile } from '../../lib/submissionFiles'
 
 const RATING_OPTIONS = Array.from({ length: 6 }, (_, i) => {
   const value = String(i + 5)
   return { value, label: value }
 })
-
-type SubmissionFile = {
-  key: string
-  url: string | null
-  name: string
-}
 
 type Submission = {
   id: string
@@ -213,24 +209,13 @@ export function CompanyReviewPage() {
                   </a>
                 ) : null}
                 {submission.files && submission.files.length > 0 ? (
-                  <ul className="mt-3 space-y-1 text-sm">
-                    {submission.files.map((f) => (
-                      <li key={f.key}>
-                        {f.url ? (
-                          <a
-                            href={f.url}
-                            className="text-teal underline-offset-2 hover:underline"
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {f.name || 'Download file'}
-                          </a>
-                        ) : (
-                          <span className="text-ink-muted">{f.name}</span>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
+                  <div className="mt-3">
+                    <SubmissionFileList
+                      files={submission.files}
+                      showDownload
+                      defaultOpen
+                    />
+                  </div>
                 ) : null}
               </>
             ) : (
