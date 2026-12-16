@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   CameraIcon,
@@ -20,6 +20,12 @@ import { Textarea } from '../../components/ui/Textarea'
 import { toast } from '../../components/ui/Toast'
 import { ProfileSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api, apiUpload } from '../../lib/api'
+import {
+  PROFILE_IMAGE_ACCEPT,
+  previewUrlForFile,
+  revokePreviewUrl,
+  validateProfileImage,
+} from '../../lib/localFiles'
 import { roleLabel, type UserRole } from '../../lib/roles'
 import { useAuth } from '../../lib/auth'
 import { PremiumBadge } from '../../components/ui/PremiumBadge'
@@ -66,8 +72,16 @@ export function AccountProfilePage() {
   const [mutationError, setMutationError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null)
+  const [pendingPhotoUrl, setPendingPhotoUrl] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const pendingPhotoUrlRef = useRef<string | null>(null)
+  pendingPhotoUrlRef.current = pendingPhotoUrl
   const qc = useQueryClient()
+
+  useEffect(() => {
+    return () => revokePreviewUrl(pendingPhotoUrlRef.current)
+  }, [])
 
   const { data, isLoading: loading, error: queryError } = useQuery({
     queryKey: ['account-profile'],
@@ -107,6 +121,22 @@ export function AccountProfilePage() {
           details: String(fd.get('details') ?? '').trim() || null,
         }
       }
+      if (pendingPhoto) {
+        setUploading(true)
+        const photoFd = new FormData()
+        photoFd.append('file', pendingPhoto)
+        const photoRes = await apiUpload<{ pictureUrl: string }>(
+          '/me/profile/picture',
+          photoFd,
+        )
+        qc.setQueryData<ProfilePayload>(['account-profile'], (prev) =>
+          prev ? { ...prev, pictureUrl: photoRes.pictureUrl } : prev,
+        )
+        revokePreviewUrl(pendingPhotoUrl)
+        setPendingPhoto(null)
+        setPendingPhotoUrl(null)
+        setUploading(false)
+      }
       const res = await api<ProfilePayload>('/me/profile', {
         method: 'PATCH',
         body: JSON.stringify(body),
@@ -120,34 +150,23 @@ export function AccountProfilePage() {
       setMutationError(message)
       toast.error(message)
     } finally {
+      setUploading(false)
       setSaving(false)
     }
   }
 
-  async function onPickPicture(file: File | undefined) {
+  function onPickPicture(file: File | undefined) {
     if (!file) return
-    setUploading(true)
-    try {
-      const fd = new FormData()
-      fd.append('file', file)
-      const res = await apiUpload<{ pictureUrl: string }>(
-        '/me/profile/picture',
-        fd,
-      )
-      qc.setQueryData<ProfilePayload>(['account-profile'], (prev) =>
-        prev ? { ...prev, pictureUrl: res.pictureUrl } : prev,
-      )
-      toast.success(
-        user?.role === 'company' ? 'Logo updated.' : 'Profile photo updated.',
-      )
-    } catch (err) {
-      const message =
-        err instanceof ApiError ? err.message : 'Upload failed.'
-      toast.error(message)
-    } finally {
-      setUploading(false)
+    const problem = validateProfileImage(file)
+    if (problem) {
+      toast.error(problem)
       if (fileRef.current) fileRef.current.value = ''
+      return
     }
+    revokePreviewUrl(pendingPhotoUrl)
+    setPendingPhoto(file)
+    setPendingPhotoUrl(previewUrlForFile(file))
+    if (fileRef.current) fileRef.current.value = ''
   }
 
   const role = user?.role
@@ -183,10 +202,14 @@ export function AccountProfilePage() {
           <div className="rounded-xl border border-line bg-surface p-6 md:p-8">
             <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
               <div className="relative shrink-0">
-                <Avatar src={data.pictureUrl} name={display} size="lg" />
+                <Avatar
+                  src={pendingPhotoUrl ?? data.pictureUrl}
+                  name={display}
+                  size="lg"
+                />
                 <button
                   type="button"
-                  disabled={uploading}
+                  disabled={uploading || saving}
                   onClick={() => fileRef.current?.click()}
                   className="absolute -bottom-1 -right-1 grid size-8 place-items-center rounded-full border-2 border-surface bg-brand text-white shadow-sm transition-transform hover:scale-105 active:scale-95"
                   aria-label={`Change ${photoLabel.toLowerCase()}`}
@@ -196,9 +219,9 @@ export function AccountProfilePage() {
                 <input
                   ref={fileRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept={PROFILE_IMAGE_ACCEPT}
                   className="hidden"
-                  onChange={(e) => void onPickPicture(e.target.files?.[0])}
+                  onChange={(e) => onPickPicture(e.target.files?.[0])}
                 />
               </div>
 
@@ -207,6 +230,12 @@ export function AccountProfilePage() {
                   {display}
                 </h2>
                 <p className="mt-1 text-sm text-ink-muted">@{data.user.username}</p>
+                {pendingPhoto ? (
+                  <p className="mt-1 text-xs text-ink-muted">
+                    New {photoLabel.toLowerCase()} is ready. Save profile to
+                    upload it.
+                  </p>
+                ) : null}
                 <div className="mt-3 flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                   <Chip tone={data.user.status === 'active' ? 'success' : data.user.status === 'pending_deletion' ? 'danger' : 'waiting'}>
                     {data.user.status === 'pending_deletion' ? 'pending deletion' : data.user.status}
@@ -391,16 +420,16 @@ export function AccountProfilePage() {
             </div>
 
             <div className="mt-6 border-t border-line pt-5">
-              <Button type="submit" disabled={saving}>
-                {saving ? 'Saving...' : 'Save profile'}
+              <Button type="submit" disabled={saving || uploading}>
+                {uploading ? 'Uploading...' : saving ? 'Saving...' : 'Save profile'}
               </Button>
             </div>
           </form>
 
           {/* Upload hint */}
           <p className="text-center text-xs text-ink-muted">
-            {photoLabel}: JPEG, PNG or WebP, max 5 MB. Click the camera icon on
-            your avatar to upload.
+            {photoLabel}: JPEG, PNG or WebP, max 5 MB. Choose a photo with the
+            camera icon, then save your profile to upload it.
           </p>
 
           {/* Danger zone */}

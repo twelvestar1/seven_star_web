@@ -16,7 +16,9 @@ import { Chip } from '../../components/ui/Chip'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { toast } from '../../components/ui/Toast'
 import { DetailSkeleton } from '../../components/ui/PageSkeletons'
+import { SubmissionFileList } from '../../components/files/SubmissionFilePreview'
 import { ApiError, api } from '../../lib/api'
+import type { SubmissionFile } from '../../lib/submissionFiles'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { formatSubmittedAt } from '../../lib/dates'
 import { getDummyProject } from '../../data/dummy'
@@ -57,6 +59,14 @@ function parseLabels(labels: string[] | string): string[] {
   }
 }
 
+type SavedSubmission = {
+  id: string
+  text: string | null
+  link: string | null
+  files: SubmissionFile[]
+  submittedAt?: string | null
+}
+
 type ProjectDetailData = { project: Project; participation: Participation | null }
 
 export function ProjectDetailPage() {
@@ -65,6 +75,9 @@ export function ProjectDetailPage() {
   const qc = useQueryClient()
   const [starting, setStarting] = useState(false)
   const [submittedAt, setSubmittedAt] = useState<string | null>(null)
+  const [savedSubmission, setSavedSubmission] = useState<SavedSubmission | null>(
+    null,
+  )
 
   const { data, error, isLoading: loading } = useQuery({
     queryKey: ['project-detail', projectId],
@@ -110,28 +123,36 @@ export function ProjectDetailPage() {
   useEffect(() => {
     if (!participation) {
       setSubmittedAt(null)
+      setSavedSubmission(null)
+      return
+    }
+    const hasSubmission =
+      Boolean(participation.submission_id) ||
+      ['submitted', 'reviewed', 'completed'].includes(participation.status)
+    if (!hasSubmission) {
+      setSubmittedAt(participation.submitted_at ?? null)
+      setSavedSubmission(null)
       return
     }
     if (participation.submitted_at) {
       setSubmittedAt(participation.submitted_at)
-      return
-    }
-    if (
-      !participation.submission_id &&
-      !['submitted', 'reviewed', 'completed'].includes(participation.status)
-    ) {
-      setSubmittedAt(null)
-      return
     }
     let cancelled = false
-    void api<{ submission: { submittedAt?: string | null } | null }>(
+    void api<{ submission: SavedSubmission | null }>(
       `/participations/${participation.id}/submission`,
     )
       .then((res) => {
-        if (!cancelled) setSubmittedAt(res.submission?.submittedAt ?? null)
+        if (cancelled) return
+        setSavedSubmission(res.submission)
+        setSubmittedAt(
+          res.submission?.submittedAt ?? participation.submitted_at ?? null,
+        )
       })
       .catch(() => {
-        if (!cancelled) setSubmittedAt(null)
+        if (!cancelled) {
+          setSavedSubmission(null)
+          setSubmittedAt(participation.submitted_at ?? null)
+        }
       })
     return () => {
       cancelled = true
@@ -287,6 +308,42 @@ export function ProjectDetailPage() {
                 </p>
               ) : null}
             </Alert>
+          ) : null}
+
+          {savedSubmission ? (
+            <section className="mt-6 rounded-xl border border-line bg-surface p-5 md:p-6">
+              <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-subtle">
+                Your submission
+              </h2>
+              {savedSubmission.text ? (
+                <div className="mt-3">
+                  <h3 className="text-sm font-semibold text-ink">
+                    What you completed
+                  </h3>
+                  <p className="mt-1 whitespace-pre-wrap break-words text-base leading-relaxed text-ink">
+                    {savedSubmission.text}
+                  </p>
+                </div>
+              ) : null}
+              {savedSubmission.link ? (
+                <p className="mt-3 break-all text-sm">
+                  <a
+                    href={savedSubmission.link}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-brand hover:underline"
+                  >
+                    {savedSubmission.link}
+                  </a>
+                </p>
+              ) : null}
+              {savedSubmission.files?.length ? (
+                <div className="mt-4 space-y-2">
+                  <h3 className="text-sm font-semibold text-ink">Attached files</h3>
+                  <SubmissionFileList files={savedSubmission.files} />
+                </div>
+              ) : null}
+            </section>
           ) : null}
 
           {/* Content grid */}

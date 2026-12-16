@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AppShell } from '../../components/layout/AppShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -13,6 +13,12 @@ import { SubmissionFilePreview } from '../../components/files/SubmissionFilePrev
 import { ApiError, api, apiUpload } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
 import { formatSubmittedAt } from '../../lib/dates'
+import {
+  mimeForLocalFile,
+  previewUrlForFile,
+  revokePreviewUrl,
+  validateSubmissionFile,
+} from '../../lib/localFiles'
 import { getDummyProject } from '../../data/dummy'
 import {
   SUBMISSION_FILE_ACCEPT,
@@ -26,9 +32,19 @@ type Participation = {
   status: string
   title?: string
   company_name?: string
+  submission_id?: string | null
 }
 
 type UploadedFile = SubmissionFile
+
+type PendingFile = {
+  id: string
+  file: File
+  name: string
+  mimeType: string | null
+  size: number
+  url: string
+}
 
 type ExistingSubmission = {
   id: string
@@ -50,6 +66,7 @@ function isMissingSubmissionRoute(err: unknown): boolean {
 export function SubmissionPage() {
   const { projectId } = useParams()
   const location = useLocation()
+  const qc = useQueryClient()
   const stateParticipationId = (
     location.state as { participationId?: string } | null
   )?.participationId
@@ -57,6 +74,7 @@ export function SubmissionPage() {
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [files, setFiles] = useState<UploadedFile[]>([])
+  const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([])
   const [text, setText] = useState('')
   const [link, setLink] = useState('')
   const [textError, setTextError] = useState<string | undefined>()
@@ -64,8 +82,15 @@ export function SubmissionPage() {
   const [hydrated, setHydrated] = useState(false)
   const [lastSubmittedAt, setLastSubmittedAt] = useState<string | null>(null)
   const hydratedKey = useRef<string | null>(null)
+  const pendingFilesRef = useRef<PendingFile[]>([])
+  pendingFilesRef.current = pendingFiles
 
-  const { data: queryData, error: queryError, isLoading: loading } = useQuery({
+  const {
+    data: queryData,
+    error: queryError,
+    isLoading: loading,
+    isFetching,
+  } = useQuery({
     queryKey: ['submission-participation', projectId],
     queryFn: async () => {
       if (USE_DUMMY_DATA) {
@@ -117,6 +142,8 @@ export function SubmissionPage() {
       }
     },
     enabled: Boolean(projectId),
+    staleTime: 0,
+    refetchOnMount: 'always',
   })
 
   const participation = queryData?.participation ?? null
@@ -129,6 +156,14 @@ export function SubmissionPage() {
       : queryError
         ? 'Could not load your participation.'
         : null
+
+  useEffect(() => {
+    return () => {
+      for (const pending of pendingFilesRef.current) {
+        revokePreviewUrl(pending.url)
+      }
+    }
+  }, [])
 
   useEffect(() => {
     if (!queryData) return
@@ -159,46 +194,35 @@ export function SubmissionPage() {
     setHydrated(true)
   }, [queryData])
 
-  async function onFileChange(fileList: FileList | null) {
+  function onFileChange(fileList: FileList | null) {
     if (!participation || !fileList?.length) return
-    setUploading(true)
-    try {
-      for (const file of Array.from(fileList)) {
-        if (USE_DUMMY_DATA) {
-          setFiles((prev) => [
-            ...prev,
-            { key: `demo/${file.name}`, name: file.name, mimeType: file.type },
-          ])
-          continue
-        }
-        const fd = new FormData()
-        fd.append('file', file)
-        const res = await apiUpload<{
-          key: string
-          url: string | null
-          name?: string
-          mimeType?: string
-          size?: number
-        }>(`/participations/${participation.id}/submission/files`, fd)
-        setFiles((prev) => [
-          ...prev,
-          {
-            key: res.key,
-            name: res.name || file.name,
-            url: res.url,
-            mimeType: res.mimeType || file.type,
-            size: res.size ?? file.size,
-          },
-        ])
+    const next: PendingFile[] = []
+    for (const file of Array.from(fileList)) {
+      const problem = validateSubmissionFile(file)
+      if (problem) {
+        toast.error(problem)
+        continue
       }
-      toast.success('File uploaded.')
-    } catch (err) {
-      toast.error(
-        err instanceof ApiError ? err.message : 'Could not upload file.',
-      )
-    } finally {
-      setUploading(false)
+      next.push({
+        id: `pending-${file.name}-${file.size}-${file.lastModified}-${crypto.randomUUID()}`,
+        file,
+        name: file.name,
+        mimeType: mimeForLocalFile(file),
+        size: file.size,
+        url: previewUrlForFile(file),
+      })
     }
+    if (next.length > 0) {
+      setPendingFiles((prev) => [...prev, ...next])
+    }
+  }
+
+  function removePending(id: string) {
+    setPendingFiles((prev) => {
+      const target = prev.find((f) => f.id === id)
+      revokePreviewUrl(target?.url)
+      return prev.filter((f) => f.id !== id)
+    })
   }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -214,26 +238,92 @@ export function SubmissionPage() {
     setSaving(true)
     try {
       if (USE_DUMMY_DATA) {
+        setFiles((prev) => [
+          ...prev,
+          ...pendingFiles.map((f) => ({
+            key: `demo/${f.name}`,
+            name: f.name,
+            mimeType: f.mimeType,
+            size: f.size,
+            url: f.url,
+          })),
+        ])
+        setPendingFiles([])
         setLastSubmittedAt(new Date().toISOString())
         setDone(true)
         toast.success('Submission received (demo).')
         return
       }
+      let nextFiles = [...files]
+      const remaining: PendingFile[] = [...pendingFiles]
+      if (remaining.length > 0) {
+        setUploading(true)
+        try {
+          while (remaining.length > 0) {
+            const pending = remaining[0]
+            const fd = new FormData()
+            fd.append('file', pending.file)
+            const res = await apiUpload<{
+              key: string
+              url: string | null
+              name?: string
+              mimeType?: string
+              size?: number
+            }>(`/participations/${participation.id}/submission/files`, fd)
+            nextFiles = [
+              ...nextFiles,
+              {
+                key: res.key,
+                name: res.name || pending.name,
+                url: res.url,
+                mimeType: res.mimeType || pending.mimeType,
+                size: res.size ?? pending.size,
+              },
+            ]
+            revokePreviewUrl(pending.url)
+            remaining.shift()
+            setFiles(nextFiles)
+            setPendingFiles([...remaining])
+          }
+        } finally {
+          setUploading(false)
+        }
+      }
       const res = await api<{
-        submission: { submitted_at?: string; submittedAt?: string }
+        submission: {
+          id?: string
+          text?: string | null
+          link?: string | null
+          submitted_at?: string
+          submittedAt?: string
+        }
       }>(`/participations/${participation.id}/submission`, {
         method: 'POST',
         body: JSON.stringify({
           text: trimmed,
           link: link.trim() || undefined,
-          files: files.map((f) => f.key),
+          files: nextFiles.map((f) => f.key),
         }),
       })
-      setLastSubmittedAt(
+      const submittedAt =
         res.submission.submittedAt ??
-          res.submission.submitted_at ??
-          new Date().toISOString(),
-      )
+        res.submission.submitted_at ??
+        new Date().toISOString()
+      qc.setQueryData(['submission-participation', projectId], {
+        participation: { ...participation, status: 'submitted' },
+        submission: {
+          id: res.submission.id ?? existingSubmission?.id ?? participation.id,
+          text: res.submission.text ?? trimmed,
+          link: res.submission.link ?? (link.trim() || null),
+          files: nextFiles,
+          submittedAt,
+        },
+        previousUnavailable: false,
+        notFound: false,
+      })
+      void qc.invalidateQueries({ queryKey: ['project-detail', projectId] })
+      void qc.invalidateQueries({ queryKey: ['me-participations'] })
+      setLastSubmittedAt(submittedAt)
       setDone(true)
       toast.success('Submission sent to the company.')
     } catch (err) {
@@ -241,6 +331,7 @@ export function SubmissionPage() {
         err instanceof ApiError ? err.message : 'Could not submit work.',
       )
     } finally {
+      setUploading(false)
       setSaving(false)
     }
   }
@@ -272,7 +363,16 @@ export function SubmissionPage() {
         </Alert>
       ) : null}
 
-      {loading || (participation && !hydrated && !USE_DUMMY_DATA) ? (
+      {loading ||
+      (participation && !hydrated && !USE_DUMMY_DATA) ||
+      (participation &&
+        isFetching &&
+        !existingSubmission &&
+        !previousUnavailable &&
+        (Boolean(participation.submission_id) ||
+          ['submitted', 'reviewed', 'completed'].includes(
+            participation.status,
+          ))) ? (
         <DetailSkeleton />
       ) : done ? (
         <div className="mt-8 max-w-lg space-y-4">
@@ -287,6 +387,26 @@ export function SubmissionPage() {
               </p>
             ) : null}
           </Alert>
+          {text.trim() ? (
+            <section className="space-y-2">
+              <h2 className="text-sm font-semibold text-ink">What you completed</h2>
+              <p className="whitespace-pre-wrap break-words text-sm text-ink">
+                {text.trim()}
+              </p>
+            </section>
+          ) : null}
+          {link.trim() ? (
+            <p className="break-all text-sm">
+              <a
+                href={link.trim()}
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-brand hover:underline"
+              >
+                {link.trim()}
+              </a>
+            </p>
+          ) : null}
           {files.length > 0 ? (
             <section className="space-y-2">
               <h2 className="text-sm font-semibold text-ink">Attached files</h2>
@@ -351,15 +471,16 @@ export function SubmissionPage() {
               disabled={uploading || saving}
               className="block w-full max-w-full text-sm text-ink-muted file:mr-3 file:rounded-md file:border-0 file:bg-accent-subtle file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-brand"
               onChange={(e) => {
-                void onFileChange(e.target.files)
+                onFileChange(e.target.files)
                 e.target.value = ''
               }}
             />
             <p className="text-xs text-ink-muted">
-              Supported types: {SUBMISSION_FILE_TYPES_LABEL}
+              Supported types: {SUBMISSION_FILE_TYPES_LABEL} Files upload when
+              you submit.
               {uploading ? ' Uploading…' : ''}
             </p>
-            {files.length > 0 ? (
+            {files.length > 0 || pendingFiles.length > 0 ? (
               <ul className="space-y-2">
                 {files.map((f) => (
                   <li key={f.key} className="space-y-1">
@@ -375,11 +496,31 @@ export function SubmissionPage() {
                     </button>
                   </li>
                 ))}
+                {pendingFiles.map((f) => (
+                  <li key={f.id} className="space-y-1">
+                    <SubmissionFilePreview
+                      file={{
+                        key: f.id,
+                        name: f.name,
+                        url: f.url,
+                        mimeType: f.mimeType,
+                        size: f.size,
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="text-xs font-semibold text-danger"
+                      onClick={() => removePending(f.id)}
+                    >
+                      Remove
+                    </button>
+                  </li>
+                ))}
               </ul>
             ) : null}
           </div>
           <Button type="submit" className="w-full sm:w-auto" disabled={saving || uploading}>
-            {saving ? 'Submitting…' : 'Submit to company'}
+            {uploading ? 'Uploading…' : saving ? 'Submitting…' : 'Submit to company'}
           </Button>
         </form>
       ) : null}
