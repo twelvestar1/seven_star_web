@@ -14,6 +14,7 @@ type OtpLocationState = {
   challengeId?: string
   emailHint?: string
   message?: string
+  from?: string
 }
 
 export function VerifyOtpPage() {
@@ -67,6 +68,11 @@ function VerifyOtpForm() {
       if (user.role === 'student') {
         const dest = await postAuthStudentDestination(roleHome('student'))
         navigate(dest, { replace: true })
+      } else if (
+        state.from?.startsWith('/') &&
+        !state.from.startsWith('//')
+      ) {
+        navigate(state.from, { replace: true })
       } else {
         navigate(roleHome(user.role), { replace: true })
       }
@@ -107,6 +113,7 @@ function VerifyOtpForm() {
           challengeId: next.challengeId,
           emailHint: next.emailHint,
           message: next.message,
+          from: state.from,
         },
       })
     } catch (err) {

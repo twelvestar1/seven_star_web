@@ -32,6 +32,7 @@ const BillingSuccessPage = lazy(() => import('./pages/billing/BillingPage').then
 const BillingCancelPage = lazy(() => import('./pages/billing/BillingPage').then(m => ({ default: m.BillingCancelPage })))
 const ParentApprovalsPage = lazy(() => import('./pages/parent/ParentApprovalsPage').then(m => ({ default: m.ParentApprovalsPage })))
 const ParentChildProfilePage = lazy(() => import('./pages/parent/ParentChildProfilePage').then(m => ({ default: m.ParentChildProfilePage })))
+const ParentDeletionConfirmPage = lazy(() => import('./pages/parent/ParentDeletionConfirmPage').then(m => ({ default: m.ParentDeletionConfirmPage })))
 const ParentJoinPage = lazy(() => import('./pages/parent/ParentJoinPage').then(m => ({ default: m.ParentJoinPage })))
 const CompanyProjectsPage = lazy(() => import('./pages/company/CompanyProjectsPage').then(m => ({ default: m.CompanyProjectsPage })))
 const CompanyProjectDetailPage = lazy(() => import('./pages/company/CompanyProjectDetailPage').then(m => ({ default: m.CompanyProjectDetailPage })))
@@ -161,6 +162,14 @@ function App() {
               element={
                 <RequireAuth roles={['parent']}>
                   <ParentApprovalsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/parent/deletion/confirm"
+              element={
+                <RequireAuth roles={['parent']}>
+                  <ParentDeletionConfirmPage />
                 </RequireAuth>
               }
             />

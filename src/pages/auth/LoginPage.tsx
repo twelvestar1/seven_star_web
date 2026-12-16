@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -26,7 +26,13 @@ export function LoginPage() {
 function LoginForm() {
   const { login } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
   const [params] = useSearchParams()
+  const fromState = (location.state as { from?: string } | null)?.from
+  const returnTo =
+    fromState?.startsWith('/') && !fromState.startsWith('//')
+      ? fromState
+      : null
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
@@ -50,6 +56,10 @@ function LoginForm() {
       navigate(next, { replace: true })
       return
     }
+    if (returnTo) {
+      navigate(returnTo, { replace: true })
+      return
+    }
     navigate(roleHome(role), { replace: true })
   }
 
@@ -70,6 +80,7 @@ function LoginForm() {
             challengeId: result.challengeId,
             emailHint: result.emailHint,
             message: result.message,
+            from: returnTo ?? undefined,
           },
         })
         return
