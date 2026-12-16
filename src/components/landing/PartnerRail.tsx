@@ -322,14 +322,11 @@ export function PartnerRail() {
         bleed="-mx-4 sm:-mx-6 lg:mx-0"
         header={
           <div className="max-w-xl">
-            <p className="text-[0.7rem] font-bold uppercase tracking-[0.2em] text-brand">
-              Spotlight
-            </p>
             <h2
               id="partners-heading"
-              className="mt-3 font-display text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:text-3xl md:text-4xl"
+              className="font-display text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:text-3xl md:text-4xl"
             >
-              Discover what 12 Star Learning offers
+              12 STAR Learning Spotlights
             </h2>
           </div>
         }

@@ -375,7 +375,7 @@ export function ParentDashboard() {
           className="mt-10"
           header={
             <h2 className="text-lg font-semibold text-ink">
-              Spotlight
+              12 STAR Learning Spotlights
             </h2>
           }
         />

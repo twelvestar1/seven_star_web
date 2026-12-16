@@ -343,7 +343,7 @@ export function StudentDashboard() {
               items={spotlights.map((s) => ({ ...s, linkUrl: s.linkUrl ?? null }))}
               header={
                 <h2 className="text-lg font-semibold text-ink">
-                  Recommended for you
+                  12 STAR Learning Spotlights
                 </h2>
               }
             />
