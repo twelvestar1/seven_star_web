@@ -10,6 +10,7 @@ import { PageHeader } from '../../components/ui/PageHeader'
 import { DashboardSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
+import { formatSubmittedAt } from '../../lib/dates'
 import { DUMMY_COMPANY_PROJECTS, DUMMY_SUBMISSIONS } from '../../data/dummy'
 import { SpotlightRail } from '../../components/landing/PartnerRail'
 import { useSpotlights } from '../../hooks/useSpotlights'
@@ -214,13 +215,18 @@ export function CompanyDashboard() {
                       to={`/company/reviews/${s.submissionId}`}
                       className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent-subtle/50"
                     >
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-ink">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-medium text-ink">
                           {s.projectTitle}
                         </p>
-                        <p className="mt-0.5 truncate text-xs text-ink-muted">
+                        <p className="mt-0.5 break-words text-xs text-ink-muted">
                           {s.studentDisplayName} (@{s.studentUsername})
                         </p>
+                        {formatSubmittedAt(s.submittedAt) ? (
+                          <p className="mt-0.5 break-words text-xs text-ink-subtle">
+                            {formatSubmittedAt(s.submittedAt)}
+                          </p>
+                        ) : null}
                       </div>
                       <Chip tone="active">Review</Chip>
                     </Link>

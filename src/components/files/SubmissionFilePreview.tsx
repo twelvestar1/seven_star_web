@@ -24,7 +24,7 @@ export function SubmissionFilePreview({
   return (
     <div className="rounded-md border border-line bg-paper px-3 py-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="min-w-0 truncate text-sm text-ink">{file.name}</span>
+        <span className="min-w-0 break-words text-sm text-ink">{file.name}</span>
         <div className="flex shrink-0 items-center gap-2">
           {canInline ? (
             <button

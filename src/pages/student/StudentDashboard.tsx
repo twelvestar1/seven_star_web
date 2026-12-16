@@ -17,6 +17,7 @@ import {
   DUMMY_SUGGESTIONS,
 } from '../../data/dummy'
 import { useAuth } from '../../lib/auth'
+import { formatSubmittedAt } from '../../lib/dates'
 import { useSpotlights } from '../../hooks/useSpotlights'
 import { PremiumBadge } from '../../components/ui/PremiumBadge'
 
@@ -77,6 +78,7 @@ type Dashboard = {
     company_name: string
     deadline: string | null
     updated_at: string
+    submitted_at?: string | null
   }>
   career: {
     is_public: boolean
@@ -244,6 +246,7 @@ export function StudentDashboard() {
   const currentlyWorking =
     data?.participations.filter((p) => CURRENTLY_WORKING_STATUSES.has(p.status)) ??
     []
+  const previewWorking = currentlyWorking.slice(0, 2)
   const suggestions = USE_DUMMY_DATA ? DUMMY_SUGGESTIONS : []
   const greetName = data?.displayName?.trim() || user?.username || null
   const parent = data?.parent
@@ -371,20 +374,20 @@ export function StudentDashboard() {
 
           {currentlyWorking.length > 0 ? (
             <section>
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
                 <h2 className="text-lg font-semibold text-ink">
                   Currently working on
                 </h2>
                 <Button
                   variant="tertiary"
-                  to="/student/projects"
-                  className="!px-0"
+                  to="/student/my-projects"
+                  className="self-start !px-0 sm:self-auto"
                 >
-                  Project catalogue
+                  View all my projects
                 </Button>
               </div>
               <ul className="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
-                {currentlyWorking.map((p) => {
+                {previewWorking.map((p) => {
                   const due = formatDeadline(p.deadline)
                   return (
                     <li key={p.id}>
@@ -392,13 +395,18 @@ export function StudentDashboard() {
                         to={`/student/projects/${p.project_id}`}
                         className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent-subtle/50"
                       >
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-ink">{p.title}</p>
-                          <p className="mt-0.5 truncate text-xs text-ink-muted">
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words font-medium text-ink">{p.title}</p>
+                          <p className="mt-0.5 break-words text-xs text-ink-muted">
                             {p.company_name}
                             {p.field ? ` · ${p.field}` : ''}
                             {due ? ` · Due ${due}` : ' · No deadline set'}
                           </p>
+                          {formatSubmittedAt(p.submitted_at) ? (
+                            <p className="mt-0.5 break-words text-xs text-ink-subtle">
+                              {formatSubmittedAt(p.submitted_at)}
+                            </p>
+                          ) : null}
                         </div>
                         <Chip tone={toneForStatus(p.status)}>
                           {labelForStatus(p.status)}
@@ -563,7 +571,7 @@ export function StudentDashboard() {
                 <h2 className="text-lg font-semibold text-ink">Your projects</h2>
                 <Button
                   variant="tertiary"
-                  to="/student/projects"
+                  to="/student/my-projects"
                   className="!px-0"
                 >
                   View all
@@ -574,10 +582,10 @@ export function StudentDashboard() {
                   <li key={p.id}>
                     <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent-subtle/50">
                       <Link to={`/student/projects/${p.project_id}`} className="min-w-0 flex-1">
-                        <p className="truncate font-medium text-ink">
+                        <p className="break-words font-medium text-ink">
                           {p.title}
                         </p>
-                        <p className="mt-0.5 truncate text-xs text-ink-muted">
+                        <p className="mt-0.5 break-words text-xs text-ink-muted">
                           {p.company_name}
                           {p.field ? ` · ${p.field}` : ''}
                           {formatDeadline(p.deadline)
@@ -585,6 +593,11 @@ export function StudentDashboard() {
                             : ''}
                           {p.is_paid && p.compensation_amount ? ` · ${currencySymbol(p.currency)}${p.compensation_amount}` : ''}
                         </p>
+                        {formatSubmittedAt(p.submitted_at) ? (
+                          <p className="mt-0.5 break-words text-xs text-ink-subtle">
+                            {formatSubmittedAt(p.submitted_at)}
+                          </p>
+                        ) : null}
                       </Link>
                       <div className="flex items-center gap-2">
                         <Chip tone={toneForStatus(p.status)}>

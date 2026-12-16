@@ -13,6 +13,7 @@ import { DetailSkeleton } from '../../components/ui/PageSkeletons'
 import { SubmissionFileList } from '../../components/files/SubmissionFilePreview'
 import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
+import { formatSubmittedAt } from '../../lib/dates'
 import { getDummySubmission } from '../../data/dummy'
 import type { SubmissionFile } from '../../lib/submissionFiles'
 
@@ -190,18 +191,25 @@ export function CompanyReviewPage() {
             <h2 className="text-lg font-semibold text-ink">Student work</h2>
             {submission ? (
               <>
-                <p className="text-sm text-ink-muted">
-                  {submission.studentDisplayName} (@
-                  {submission.studentUsername}) · {submission.projectTitle} ·{' '}
-                  {new Date(submission.submittedAt).toLocaleString()}
-                </p>
+                <div className="flex flex-col gap-1 text-sm text-ink-muted sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-3 sm:gap-y-1">
+                  <p className="min-w-0 break-words font-medium text-ink">
+                    {submission.studentDisplayName} (@
+                    {submission.studentUsername})
+                  </p>
+                  <p className="min-w-0 break-words">{submission.projectTitle}</p>
+                  {formatSubmittedAt(submission.submittedAt) ? (
+                    <p className="break-words">
+                      {formatSubmittedAt(submission.submittedAt)}
+                    </p>
+                  ) : null}
+                </div>
                 {submission.text ? (
                   <p className="whitespace-pre-wrap text-ink">{submission.text}</p>
                 ) : null}
                 {submission.link ? (
                   <a
                     href={submission.link}
-                    className="text-teal underline-offset-2 hover:underline"
+                    className="break-all text-teal underline-offset-2 hover:underline"
                     target="_blank"
                     rel="noreferrer"
                   >

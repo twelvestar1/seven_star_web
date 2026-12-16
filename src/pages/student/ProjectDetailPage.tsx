@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -18,6 +18,7 @@ import { toast } from '../../components/ui/Toast'
 import { DetailSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
+import { formatSubmittedAt } from '../../lib/dates'
 import { getDummyProject } from '../../data/dummy'
 import { projectTargetGradeShortLabel } from '../../data/schoolLevels'
 
@@ -43,6 +44,7 @@ type Participation = {
   status: string
   parent_approval_status: string
   submission_id?: string | null
+  submitted_at?: string | null
 }
 
 function parseLabels(labels: string[] | string): string[] {
@@ -62,6 +64,7 @@ export function ProjectDetailPage() {
   const navigate = useNavigate()
   const qc = useQueryClient()
   const [starting, setStarting] = useState(false)
+  const [submittedAt, setSubmittedAt] = useState<string | null>(null)
 
   const { data, error, isLoading: loading } = useQuery({
     queryKey: ['project-detail', projectId],
@@ -103,6 +106,37 @@ export function ProjectDetailPage() {
   const project = data?.project ?? null
   const participation = data?.participation ?? null
   const errorMessage = error instanceof ApiError ? error.message : error ? 'Could not load project.' : null
+
+  useEffect(() => {
+    if (!participation) {
+      setSubmittedAt(null)
+      return
+    }
+    if (participation.submitted_at) {
+      setSubmittedAt(participation.submitted_at)
+      return
+    }
+    if (
+      !participation.submission_id &&
+      !['submitted', 'reviewed', 'completed'].includes(participation.status)
+    ) {
+      setSubmittedAt(null)
+      return
+    }
+    let cancelled = false
+    void api<{ submission: { submittedAt?: string | null } | null }>(
+      `/participations/${participation.id}/submission`,
+    )
+      .then((res) => {
+        if (!cancelled) setSubmittedAt(res.submission?.submittedAt ?? null)
+      })
+      .catch(() => {
+        if (!cancelled) setSubmittedAt(null)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [participation])
 
   async function startProject() {
     if (!projectId) return
@@ -244,7 +278,14 @@ export function ProjectDetailPage() {
 
           {participation && !awaitingParent ? (
             <Alert variant="success" title="You're on this project" className="mt-6">
-              Status: {participation.status.replace(/_/g, ' ')}.
+              <p className="break-words">
+                Status: {participation.status.replace(/_/g, ' ')}.
+              </p>
+              {formatSubmittedAt(submittedAt) ? (
+                <p className="mt-1 break-words font-medium text-ink">
+                  {formatSubmittedAt(submittedAt)}
+                </p>
+              ) : null}
             </Alert>
           ) : null}
 

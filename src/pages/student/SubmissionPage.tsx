@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { AppShell } from '../../components/layout/AppShell'
@@ -12,6 +12,7 @@ import { DetailSkeleton } from '../../components/ui/PageSkeletons'
 import { SubmissionFilePreview } from '../../components/files/SubmissionFilePreview'
 import { ApiError, api, apiUpload } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
+import { formatSubmittedAt } from '../../lib/dates'
 import { getDummyProject } from '../../data/dummy'
 import {
   SUBMISSION_FILE_ACCEPT,
@@ -34,6 +35,7 @@ type ExistingSubmission = {
   text: string | null
   link: string | null
   files: SubmissionFile[]
+  submittedAt?: string | null
 }
 
 function isMissingSubmissionRoute(err: unknown): boolean {
@@ -60,6 +62,8 @@ export function SubmissionPage() {
   const [textError, setTextError] = useState<string | undefined>()
   const [done, setDone] = useState(false)
   const [hydrated, setHydrated] = useState(false)
+  const [lastSubmittedAt, setLastSubmittedAt] = useState<string | null>(null)
+  const hydratedKey = useRef<string | null>(null)
 
   const { data: queryData, error: queryError, isLoading: loading } = useQuery({
     queryKey: ['submission-participation', projectId],
@@ -127,7 +131,18 @@ export function SubmissionPage() {
         : null
 
   useEffect(() => {
-    if (!queryData || hydrated) return
+    if (!queryData) return
+    const key = queryData.notFound
+      ? 'missing'
+      : queryData.previousUnavailable
+        ? `unavailable:${queryData.participation?.id ?? 'none'}`
+        : (queryData.submission?.id ??
+          `empty:${queryData.participation?.id ?? 'none'}`)
+    if (hydratedKey.current === key) {
+      setHydrated(true)
+      return
+    }
+    hydratedKey.current = key
     if (queryData.submission) {
       setText(queryData.submission.text ?? '')
       setLink(queryData.submission.link ?? '')
@@ -142,7 +157,7 @@ export function SubmissionPage() {
       )
     }
     setHydrated(true)
-  }, [queryData, hydrated])
+  }, [queryData])
 
   async function onFileChange(fileList: FileList | null) {
     if (!participation || !fileList?.length) return
@@ -199,11 +214,14 @@ export function SubmissionPage() {
     setSaving(true)
     try {
       if (USE_DUMMY_DATA) {
+        setLastSubmittedAt(new Date().toISOString())
         setDone(true)
         toast.success('Submission received (demo).')
         return
       }
-      await api(`/participations/${participation.id}/submission`, {
+      const res = await api<{
+        submission: { submitted_at?: string; submittedAt?: string }
+      }>(`/participations/${participation.id}/submission`, {
         method: 'POST',
         body: JSON.stringify({
           text: trimmed,
@@ -211,6 +229,11 @@ export function SubmissionPage() {
           files: files.map((f) => f.key),
         }),
       })
+      setLastSubmittedAt(
+        res.submission.submittedAt ??
+          res.submission.submitted_at ??
+          new Date().toISOString(),
+      )
       setDone(true)
       toast.success('Submission sent to the company.')
     } catch (err) {
@@ -254,8 +277,15 @@ export function SubmissionPage() {
       ) : done ? (
         <div className="mt-8 max-w-lg space-y-4">
           <Alert variant="success" title="Submission received">
-            The company has 5 business days to leave a rating (5–10) and sandwich
-            review. You will see it when it is ready.
+            <p className="break-words">
+              The company has 5 business days to leave a rating (5–10) and sandwich
+              review. You will see it when it is ready.
+            </p>
+            {formatSubmittedAt(lastSubmittedAt) ? (
+              <p className="mt-2 break-words font-medium text-ink">
+                {formatSubmittedAt(lastSubmittedAt)}
+              </p>
+            ) : null}
           </Alert>
           {files.length > 0 ? (
             <section className="space-y-2">
@@ -267,13 +297,20 @@ export function SubmissionPage() {
           ) : null}
         </div>
       ) : participation ? (
-        <form className="mt-8 max-w-lg animate-page-in space-y-4" onSubmit={onSubmit}>
+        <form className="mt-8 w-full max-w-lg animate-page-in space-y-4" onSubmit={onSubmit}>
           <Alert variant="warning" title="Before you submit">
             Poor submission will not be processed in the system.
           </Alert>
           {existingSubmission ? (
             <Alert variant="info" title="Previous submission loaded">
-              You can preview attached files, then update and resubmit.
+              <p className="break-words">
+                You can preview attached files, then update and resubmit.
+              </p>
+              {formatSubmittedAt(existingSubmission.submittedAt) ? (
+                <p className="mt-2 break-words font-medium text-ink">
+                  {formatSubmittedAt(existingSubmission.submittedAt)}
+                </p>
+              ) : null}
             </Alert>
           ) : null}
           {previousUnavailable ? (
@@ -312,7 +349,7 @@ export function SubmissionPage() {
               accept={SUBMISSION_FILE_ACCEPT}
               multiple
               disabled={uploading || saving}
-              className="block w-full text-sm text-ink-muted file:mr-3 file:rounded-md file:border-0 file:bg-accent-subtle file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-brand"
+              className="block w-full max-w-full text-sm text-ink-muted file:mr-3 file:rounded-md file:border-0 file:bg-accent-subtle file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-brand"
               onChange={(e) => {
                 void onFileChange(e.target.files)
                 e.target.value = ''
@@ -341,7 +378,7 @@ export function SubmissionPage() {
               </ul>
             ) : null}
           </div>
-          <Button type="submit" disabled={saving || uploading}>
+          <Button type="submit" className="w-full sm:w-auto" disabled={saving || uploading}>
             {saving ? 'Submitting…' : 'Submit to company'}
           </Button>
         </form>

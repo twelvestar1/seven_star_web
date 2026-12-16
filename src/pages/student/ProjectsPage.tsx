@@ -13,6 +13,7 @@ import { Select } from '../../components/ui/Select'
 import { ListSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
 import { USE_DUMMY_DATA } from '../../lib/config'
+import { formatSubmittedAt } from '../../lib/dates'
 import { DUMMY_PROJECTS } from '../../data/dummy'
 
 type Participation = {
@@ -23,6 +24,7 @@ type Participation = {
   company_name: string
   field?: string
   deadline: string | null
+  submitted_at?: string | null
 }
 
 const CURRENTLY_WORKING_STATUSES = new Set([
@@ -125,6 +127,7 @@ export function ProjectsPage() {
   const currentlyWorking = (participationData?.participations ?? []).filter((p) =>
     CURRENTLY_WORKING_STATUSES.has(p.status),
   )
+  const previewWorking = currentlyWorking.slice(0, 2)
   const error = queryError instanceof ApiError ? queryError.message : queryError ? 'Could not load projects.' : null
 
   const fields = useMemo(
@@ -147,26 +150,42 @@ export function ProjectsPage() {
 
       {currentlyWorking.length > 0 ? (
         <section className="mt-6">
-          <h2 className="text-lg font-semibold text-ink">Currently working on</h2>
-          <p className="mt-1 text-sm text-ink-muted">
-            Projects you have started, with the deadline for each brief.
-          </p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <h2 className="text-lg font-semibold text-ink">Currently working on</h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                Projects you have started, with the deadline for each brief.
+              </p>
+            </div>
+            <Button
+              variant="tertiary"
+              to="/student/my-projects"
+              className="self-start !px-0 sm:self-auto"
+            >
+              View all my projects
+            </Button>
+          </div>
           <ul className="mt-4 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
-            {currentlyWorking.map((p) => (
+            {previewWorking.map((p) => (
               <li key={p.id}>
                 <Link
                   to={`/student/projects/${p.project_id}`}
                   className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-accent-subtle/50"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate font-medium text-ink">{p.title}</p>
-                    <p className="mt-0.5 truncate text-xs text-ink-muted">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-medium text-ink">{p.title}</p>
+                    <p className="mt-0.5 break-words text-xs text-ink-muted">
                       {p.company_name}
                       {p.field ? ` · ${p.field}` : ''}
                       {p.deadline
                         ? ` · Due ${new Date(p.deadline).toLocaleDateString()}`
                         : ' · No deadline set'}
                     </p>
+                    {formatSubmittedAt(p.submitted_at) ? (
+                      <p className="mt-0.5 break-words text-xs text-ink-subtle">
+                        {formatSubmittedAt(p.submitted_at)}
+                      </p>
+                    ) : null}
                   </div>
                   <Chip tone={p.status === 'awaiting_parent' ? 'waiting' : 'active'}>
                     {labelForStatus(p.status)}

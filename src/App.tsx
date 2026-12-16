@@ -17,6 +17,7 @@ import { VerifyOtpPage } from './pages/auth/VerifyOtpPage'
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage').then(m => ({ default: m.DashboardPage })))
 const ProjectsPage = lazy(() => import('./pages/student/ProjectsPage').then(m => ({ default: m.ProjectsPage })))
+const MyProjectsPage = lazy(() => import('./pages/student/MyProjectsPage').then(m => ({ default: m.MyProjectsPage })))
 const ProjectDetailPage = lazy(() => import('./pages/student/ProjectDetailPage').then(m => ({ default: m.ProjectDetailPage })))
 const SubmissionPage = lazy(() => import('./pages/student/SubmissionPage').then(m => ({ default: m.SubmissionPage })))
 const CareerProfilePage = lazy(() => import('./pages/student/CareerProfilePage').then(m => ({ default: m.CareerProfilePage })))
@@ -105,6 +106,14 @@ function App() {
               element={
                 <RequireAuth roles={['student']}>
                   <ProjectsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/student/my-projects"
+              element={
+                <RequireAuth roles={['student']}>
+                  <MyProjectsPage />
                 </RequireAuth>
               }
             />

@@ -9,6 +9,7 @@ import { EmptyState } from '../../components/ui/EmptyState'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { ListSkeleton } from '../../components/ui/PageSkeletons'
 import { ApiError, api } from '../../lib/api'
+import { formatSubmittedAt } from '../../lib/dates'
 
 type SubmissionRow = {
   submission_id: string
@@ -72,11 +73,12 @@ export function CompanyProjectSubmissionsPage() {
             <li key={s.submission_id}>
               <Card
                 title={`${s.display_name} (@${s.username})`}
-                description={
-                  s.review_id
-                    ? `Reviewed · rating ${s.rating}/10`
-                    : `Submitted ${new Date(s.submitted_at).toLocaleString()}`
-                }
+                description={[
+                  formatSubmittedAt(s.submitted_at),
+                  s.review_id ? `Reviewed · rating ${s.rating}/10` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
                 href={`/company/reviews/${s.submission_id}`}
                 meta={
                   <div className="flex items-center gap-2">

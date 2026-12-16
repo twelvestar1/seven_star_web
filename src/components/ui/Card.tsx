@@ -22,12 +22,12 @@ export function Card({
 }) {
   const body = (
     <>
-      <div className="flex items-start justify-between gap-3">
-        <h2 className="text-lg font-semibold text-ink">{title}</h2>
-        {meta}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <h2 className="min-w-0 break-words text-lg font-semibold text-ink">{title}</h2>
+        {meta ? <div className="flex min-w-0 flex-wrap items-center gap-2">{meta}</div> : null}
       </div>
       {description ? (
-        <p className="mt-2 text-sm text-ink-muted">{description}</p>
+        <p className="mt-2 break-words text-sm text-ink-muted">{description}</p>
       ) : null}
       {children}
     </>
