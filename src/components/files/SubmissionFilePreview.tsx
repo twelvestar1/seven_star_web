@@ -1,5 +1,13 @@
 import { useState } from 'react'
 import {
+  FilePdfIcon,
+  FileTextIcon,
+  ImageSquareIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  DownloadSimpleIcon,
+} from '@phosphor-icons/react'
+import {
   inferMimeType,
   isImageMime,
   isPdfMime,
@@ -12,6 +20,29 @@ type Props = {
   defaultOpen?: boolean
 }
 
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+export function fileTypeIcon(mime: string | null) {
+  if (mime === 'application/pdf')
+    return <FilePdfIcon className="h-9 w-9 text-danger/70" weight="duotone" />
+  if (mime?.startsWith('image/'))
+    return <ImageSquareIcon className="h-9 w-9 text-brand/70" weight="duotone" />
+  return <FileTextIcon className="h-9 w-9 text-ink-muted" weight="duotone" />
+}
+
+export function fileTypeLabel(mime: string | null): string {
+  if (mime === 'application/pdf') return 'PDF document'
+  if (mime === 'image/png') return 'PNG image'
+  if (mime === 'image/jpeg') return 'JPEG image'
+  if (mime === 'image/webp') return 'WebP image'
+  if (mime === 'text/plain') return 'Text file'
+  return 'File'
+}
+
 export function SubmissionFilePreview({
   file,
   showDownload = true,
@@ -22,17 +53,33 @@ export function SubmissionFilePreview({
   const canInline = Boolean(file.url) && (isImageMime(mime) || isPdfMime(mime))
 
   return (
-    <div className="rounded-md border border-line bg-paper px-3 py-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="min-w-0 break-words text-sm text-ink">{file.name}</span>
-        <div className="flex shrink-0 items-center gap-2">
+    <div className="rounded-lg border border-line bg-surface">
+      <div className="flex items-center gap-3 p-3">
+        <div className="shrink-0">{fileTypeIcon(mime)}</div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-ink">{file.name}</p>
+          <p className="text-xs text-ink-muted">
+            {fileTypeLabel(mime)}
+            {file.size ? ` · ${formatBytes(file.size)}` : ''}
+          </p>
+        </div>
+      </div>
+
+      {/* Action bar */}
+      {(canInline || (showDownload && file.url)) ? (
+        <div className="flex items-center gap-3 border-t border-line px-3 py-2">
           {canInline ? (
             <button
               type="button"
-              className="text-xs font-semibold text-brand hover:underline"
+              className="flex items-center gap-1 text-xs font-semibold text-brand hover:text-brand/80"
               onClick={() => setOpen((v) => !v)}
             >
-              {open ? 'Hide preview' : 'Preview'}
+              {open ? (
+                <EyeSlashIcon className="h-3.5 w-3.5" />
+              ) : (
+                <EyeIcon className="h-3.5 w-3.5" />
+              )}
+              {open ? 'Hide' : 'Preview'}
             </button>
           ) : null}
           {showDownload && file.url ? (
@@ -41,37 +88,36 @@ export function SubmissionFilePreview({
               download={file.name}
               target="_blank"
               rel="noreferrer"
-              className="text-xs font-semibold text-teal underline-offset-2 hover:underline"
+              className="flex items-center gap-1 text-xs font-semibold text-teal hover:text-teal/80"
             >
+              <DownloadSimpleIcon className="h-3.5 w-3.5" />
               Download
             </a>
           ) : null}
         </div>
-      </div>
+      ) : !file.url ? (
+        <div className="border-t border-line px-3 py-2">
+          <p className="text-xs text-ink-muted">File link unavailable.</p>
+        </div>
+      ) : null}
+
+      {/* Inline preview */}
       {open && canInline && file.url ? (
-        <div className="mt-3 overflow-hidden rounded-md border border-line bg-surface">
+        <div className="overflow-hidden border-t border-line">
           {isImageMime(mime) ? (
             <img
               src={file.url}
               alt={file.name}
-              className="max-h-80 w-full object-contain bg-paper"
+              className="max-h-96 w-full object-contain bg-ground"
             />
           ) : (
             <iframe
               title={file.name}
               src={file.url}
-              className="h-80 w-full bg-paper"
+              className="h-96 w-full bg-ground"
             />
           )}
         </div>
-      ) : null}
-      {!canInline && file.url ? (
-        <p className="mt-1 text-xs text-ink-muted">
-          This file type opens as a download.
-        </p>
-      ) : null}
-      {!file.url ? (
-        <p className="mt-1 text-xs text-ink-muted">File link unavailable.</p>
       ) : null}
     </div>
   )

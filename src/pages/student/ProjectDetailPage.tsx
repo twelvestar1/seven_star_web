@@ -16,6 +16,7 @@ import { Chip } from '../../components/ui/Chip'
 import { PageHeader } from '../../components/ui/PageHeader'
 import { toast } from '../../components/ui/Toast'
 import { DetailSkeleton } from '../../components/ui/PageSkeletons'
+import { ReadMore } from '../../components/ui/ReadMore'
 import { SubmissionFileList } from '../../components/files/SubmissionFilePreview'
 import { ApiError, api } from '../../lib/api'
 import type { SubmissionFile } from '../../lib/submissionFiles'
@@ -354,9 +355,9 @@ export function ProjectDetailPage() {
                   <ClipboardTextIcon className="h-4 w-4" aria-hidden />
                   About this project
                 </h2>
-                <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-ink-muted">
+                <ReadMore lines={6} className="mt-3 text-base leading-relaxed text-ink-muted">
                   {project.description}
-                </p>
+                </ReadMore>
               </section>
 
               <section className="rounded-xl border border-line bg-surface p-5 md:p-6">
@@ -364,9 +365,9 @@ export function ProjectDetailPage() {
                   <ClipboardTextIcon className="h-4 w-4" aria-hidden />
                   Deliverables
                 </h2>
-                <p className="mt-3 whitespace-pre-wrap text-base leading-relaxed text-ink-muted">
+                <ReadMore lines={6} className="mt-3 text-base leading-relaxed text-ink-muted">
                   {project.deliverables}
-                </p>
+                </ReadMore>
               </section>
             </div>
 
