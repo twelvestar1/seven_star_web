@@ -40,6 +40,7 @@ type ProjectDetail = {
   description: string
   deliverables: string
   deadline: string | null
+  allow_late_submissions: boolean
   is_paid: boolean
   compensation_amount: string | number | null
   currency: string | null
@@ -75,6 +76,7 @@ export function CompanyProjectDetailPage() {
   const [saving, setSaving] = useState(false)
   const [editDeadline, setEditDeadline] = useState('')
   const [editDeadlineError, setEditDeadlineError] = useState<string | null>(null)
+  const [editAllowLate, setEditAllowLate] = useState(false)
   const [editIsPaid, setEditIsPaid] = useState(false)
   const [editTargetGrade, setEditTargetGrade] = useState('')
 
@@ -92,6 +94,7 @@ export function CompanyProjectDetailPage() {
     if (!project) return
     setEditDeadline(deadlineToInput(project.deadline))
     setEditDeadlineError(null)
+    setEditAllowLate(project.allow_late_submissions)
     setEditIsPaid(project.is_paid)
     setEditTargetGrade(project.target_grade ?? '')
     setEditing(true)
@@ -101,7 +104,8 @@ export function CompanyProjectDetailPage() {
     e.preventDefault()
     if (!project) return
     const deadlineValue = editDeadline.trim()
-    if (deadlineValue && isPastIsoDate(deadlineValue) && deadlineValue !== deadlineToInput(project.deadline)) {
+    const deadlineChanged = deadlineValue !== (deadlineToInput(project.deadline) || '')
+    if (deadlineChanged && deadlineValue && isPastIsoDate(deadlineValue)) {
       setEditDeadlineError('Choose today or a future date.')
       toast.error('Deadline cannot be in the past.')
       return
@@ -114,7 +118,8 @@ export function CompanyProjectDetailPage() {
         field: String(fd.get('field') ?? '').trim(),
         description: String(fd.get('description') ?? '').trim(),
         deliverables: String(fd.get('deliverables') ?? '').trim(),
-        deadline: deadlineValue || null,
+        ...(deadlineChanged ? { deadline: deadlineValue || null } : {}),
+        allowLateSubmissions: deadlineValue ? editAllowLate : false,
         isPaid: editIsPaid,
         compensationAmount: editIsPaid
           ? Number(fd.get('compensationAmount') ?? 0) || null
@@ -238,6 +243,17 @@ export function CompanyProjectDetailPage() {
                   error={editDeadlineError ?? undefined}
                   disallowPast
                 />
+
+                {editDeadline ? (
+                  <div className="animate-[fadeSlide_0.3s_ease-out]">
+                    <Switch
+                      checked={editAllowLate}
+                      onChange={setEditAllowLate}
+                      label="Allow late submissions"
+                      description="Students can still submit after the deadline passes."
+                    />
+                  </div>
+                ) : null}
               </div>
             </div>
 
@@ -358,6 +374,11 @@ export function CompanyProjectDetailPage() {
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarDotsIcon className="h-4 w-4 text-ink-subtle" aria-hidden />
                   Due {new Date(project.deadline).toLocaleDateString()}
+                  {project.allow_late_submissions ? (
+                    <span className="ml-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+                      Late OK
+                    </span>
+                  ) : null}
                 </span>
               ) : null}
               <span className="inline-flex items-center gap-1.5">

@@ -47,6 +47,7 @@ export function CompanyProjectsPage() {
   const [isPaid, setIsPaid] = useState(false)
   const [deadline, setDeadline] = useState('')
   const [deadlineError, setDeadlineError] = useState<string | null>(null)
+  const [allowLateSubmissions, setAllowLateSubmissions] = useState(false)
   const [currency, setCurrency] = useState(DEFAULT_PROJECT_CURRENCY)
   const [targetGrade, setTargetGrade] = useState('')
   const [mutationError, setMutationError] = useState<string | null>(null)
@@ -85,6 +86,7 @@ export function CompanyProjectsPage() {
     setIsPaid(false)
     setDeadline('')
     setDeadlineError(null)
+    setAllowLateSubmissions(false)
     setCurrency(DEFAULT_PROJECT_CURRENCY)
     setTargetGrade('')
   }, [])
@@ -122,6 +124,7 @@ export function CompanyProjectsPage() {
           description: String(fd.get('description') ?? '').trim(),
           deliverables: String(fd.get('deliverables') ?? '').trim(),
           deadline: deadlineValue || undefined,
+          allowLateSubmissions: deadline ? allowLateSubmissions : false,
           isPaid,
           compensationAmount:
             isPaid && compensationRaw ? Number(compensationRaw) : undefined,
@@ -312,6 +315,17 @@ export function CompanyProjectsPage() {
               error={deadlineError ?? undefined}
               disallowPast
             />
+
+            {deadline ? (
+              <div className="animate-[fadeSlide_0.3s_ease-out]">
+                <Switch
+                  checked={allowLateSubmissions}
+                  onChange={setAllowLateSubmissions}
+                  label="Allow late submissions"
+                  description="Students can still submit after the deadline passes."
+                />
+              </div>
+            ) : null}
 
             <div className="rounded-lg border border-line bg-paper/70 p-4 transition-colors">
               <Switch
