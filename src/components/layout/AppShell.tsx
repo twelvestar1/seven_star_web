@@ -127,9 +127,13 @@ function Avatar({ initial }: { initial: string }) {
   return (
     <span
       aria-hidden="true"
-      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white"
+      className="relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-semibold text-white"
     >
       {initial}
+      <span className="absolute bottom-0 right-0 flex h-2.5 w-2.5 items-center justify-center">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success/70 motion-reduce:animate-none" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-success ring-2 ring-surface" />
+      </span>
     </span>
   )
 }
