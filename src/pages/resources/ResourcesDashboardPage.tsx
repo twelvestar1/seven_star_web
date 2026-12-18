@@ -9,12 +9,12 @@ import {
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import {
+  ArrowRightIcon,
   CaretLeftIcon,
   CaretRightIcon,
   FileTextIcon,
   MagnifyingGlassIcon,
   PlayCircleIcon,
-  SparkleIcon,
   ChatsCircleIcon,
   UsersThreeIcon,
 } from '@phosphor-icons/react'
@@ -526,8 +526,7 @@ export function ResourcesDashboardPage() {
           />
           <div className="relative flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-end md:justify-between">
             <div className="max-w-xl">
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-brand">
-                <SparkleIcon className="h-3.5 w-3.5" weight="fill" />
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">
                 Career library
               </p>
               <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
@@ -575,6 +574,59 @@ export function ResourcesDashboardPage() {
           <ListSkeleton count={6} />
         ) : (
           <>
+            <section
+              aria-label="Personal coaching and mentorship"
+              className="relative mt-6 overflow-hidden rounded-2xl border-2 border-brand/45 bg-linear-to-br from-brand/15 via-surface to-teal/15 p-6 shadow-[0_10px_30px_-12px_rgba(124,92,191,0.35)] md:p-8"
+            >
+              <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+                <div className="max-w-xl">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white shadow-sm">
+                      <ChatsCircleIcon className="h-5 w-5" weight="fill" />
+                    </span>
+                    <span className="inline-flex items-center rounded-full bg-brand/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
+                      1-on-1 Mentorship
+                    </span>
+                  </div>
+                  <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                    Personal Coaching & Mentorship
+                  </h2>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-muted sm:text-base">
+                    Get personalised 1-on-1 help from 12 Star mentors to stand out
+                    and land your next opportunity. We follow up by email with next
+                    steps.
+                  </p>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {['Interview Prep', 'LinkedIn Refresh', 'Resume Review'].map(
+                      (service) => (
+                        <span
+                          key={service}
+                          className="inline-flex items-center rounded-full border border-brand/25 bg-surface/90 px-3 py-1 text-xs font-semibold text-ink"
+                        >
+                          {service}
+                        </span>
+                      ),
+                    )}
+                  </div>
+                </div>
+                <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row md:flex-col lg:flex-row">
+                  <Button
+                    type="button"
+                    className="!bg-brand !text-white !shadow-md hover:!bg-brand/90"
+                    onClick={() => void mentorshipInterest()}
+                  >
+                    Request 1-on-1 Mentorship
+                    <ArrowRightIcon className="h-4 w-4" weight="bold" />
+                  </Button>
+                  {user?.role === 'student' ? (
+                    <Button variant="secondary" to="/student/coaching">
+                      Book coaching session
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            </section>
+
             <div className="mt-8 space-y-4">
               <div className="relative">
                 <MagnifyingGlassIcon
@@ -680,35 +732,6 @@ export function ResourcesDashboardPage() {
                   ))}
                 </ul>
               )}
-            </section>
-
-            <section className="mt-14 overflow-hidden rounded-2xl border border-line bg-linear-to-br from-accent-subtle/80 via-surface to-teal-subtle/40 p-6 md:p-8">
-              <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-                <div className="max-w-lg">
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-brand/10 text-brand">
-                    <ChatsCircleIcon className="h-5 w-5" weight="duotone" />
-                  </div>
-                  <h2 className="mt-3 font-display text-xl font-semibold text-ink md:text-2xl">
-                    Coaching & mentorship
-                  </h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-                    Request one-on-one coaching, or leave a lighter mentorship
-                    interest. 12 Star follows up by email outside the app. Mentorship services include Interview prep, LinkedIn Refresh, and Resume review.
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-3">
-                  {user?.role === 'student' ? (
-                    <Button to="/student/coaching">Request 1:1 coaching</Button>
-                  ) : null}
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => void mentorshipInterest()}
-                  >
-                    Mentorship interest
-                  </Button>
-                </div>
-              </div>
             </section>
 
             <CareerGuideSection careerGuides={careerGuides} fields={fields} />

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { SparkleIcon } from '@phosphor-icons/react'
 import { PublicShell } from '../components/layout/PublicShell'
 import { ProjectMatchCard } from '../components/projects/ProjectMatchCard'
 import { Alert } from '../components/ui/Alert'
@@ -177,8 +176,7 @@ export function SurveySuggestionsPage() {
           />
           <div className="relative flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
-              <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-brand">
-                <SparkleIcon className="h-3.5 w-3.5" weight="fill" aria-hidden="true" />
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">
                 Strengths survey
               </p>
               <h1 className="mt-2 font-display text-3xl font-semibold tracking-[-0.02em] text-ink sm:text-4xl">
