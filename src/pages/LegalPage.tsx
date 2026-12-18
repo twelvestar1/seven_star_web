@@ -1,5 +1,11 @@
+import { Link } from 'react-router-dom'
 import { PublicShell } from '../components/layout/PublicShell'
 import { PageHeader } from '../components/ui/PageHeader'
+import {
+  PRIVACY_POLICY,
+  TERMS_OF_USE,
+  type LegalDocument,
+} from '../data/legal'
 
 export function AboutPage() {
   return (
@@ -32,56 +38,114 @@ export function AboutPage() {
   )
 }
 
-export function PrivacyPage() {
+function LegalDocumentView({
+  doc,
+  siblingLabel,
+  siblingTo,
+}: {
+  doc: LegalDocument
+  siblingLabel: string
+  siblingTo: string
+}) {
   return (
     <PublicShell>
       <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
-        <PageHeader
-          title="Privacy policy"
-          description="How we collect, use, and protect your personal data."
-        />
-        <div className="prose-like mt-8 space-y-4 text-base text-ink-muted">
-          <p>
-            12 Star Learning collects only the personal data needed to run the
-            platform for students aged 14–21, parents, and companies. We do not
-            sell your data to third parties.
+        <PageHeader title={doc.title} description={doc.subtitle} />
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-4 text-sm text-ink-muted">
+          <span>
+            Last updated:{' '}
+            <strong className="font-semibold text-ink">{doc.lastUpdated}</strong>
+          </span>
+          <Link to={siblingTo} className="font-semibold text-brand hover:underline">
+            Read {siblingLabel} →
+          </Link>
+        </div>
+
+        <div className="mt-6 space-y-4 text-base leading-relaxed text-ink-muted">
+          {doc.intro.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </div>
+
+        <nav
+          aria-label="Table of contents"
+          className="mt-8 rounded-lg border border-line bg-surface p-4 sm:p-5"
+        >
+          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
+            Contents
           </p>
-          <p>
-            We record cookie and privacy consents with a timestamp and policy
-            version. Public career profiles are opt-in and never show email,
-            phone, age, or school.
-          </p>
-          <p>
-            For questions, contact the 12 Star Learning team at the address
-            provided on this site.
-          </p>
+          <ul className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+            {doc.sections.map((section) => (
+              <li key={section.id}>
+                <a href={`#${section.id}`} className="text-brand hover:underline">
+                  {section.heading}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <div className="mt-10 space-y-8">
+          {doc.sections.map((section) => (
+            <section key={section.id} id={section.id} className="scroll-mt-24 space-y-3">
+              <h2 className="font-display text-xl font-semibold text-ink">
+                {section.heading}
+              </h2>
+
+              {section.paragraphs?.map((p, i) => (
+                <p key={i} className="text-base leading-relaxed text-ink-muted">
+                  {p}
+                </p>
+              ))}
+
+              {section.bullets ? (
+                <ul className="list-disc space-y-2 pl-5 text-base leading-relaxed text-ink-muted">
+                  {section.bullets.map((item, i) => (
+                    <li key={i}>
+                      {item.lead ? (
+                        <>
+                          <strong className="font-semibold text-ink">{item.lead}</strong>{' '}
+                        </>
+                      ) : null}
+                      {item.text}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              {section.afterParagraphs?.map((p, i) => (
+                <p key={i} className="text-base leading-relaxed text-ink-muted">
+                  {p}
+                </p>
+              ))}
+            </section>
+          ))}
+        </div>
+
+        <div className="mt-12 rounded-lg border border-line bg-surface p-4 text-sm text-ink-muted sm:p-5">
+          Questions? Contact{' '}
+          <a
+            href="mailto:privacy@12starlearning.com"
+            className="font-semibold text-brand hover:underline"
+          >
+            privacy@12starlearning.com
+          </a>
+          .
         </div>
       </article>
     </PublicShell>
   )
 }
 
+export function PrivacyPage() {
+  return (
+    <LegalDocumentView doc={PRIVACY_POLICY} siblingLabel="Terms of Use" siblingTo="/terms" />
+  )
+}
+
 export function TermsPage() {
   return (
-    <PublicShell>
-      <article className="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
-        <PageHeader
-          title="Terms of use"
-          description="Rules for using the 12 Star Learning platform."
-        />
-        <div className="mt-8 space-y-4 text-base text-ink-muted">
-          <p>
-            These terms govern use of the 12 Star Learning platform, including surveys,
-            projects, reviews, and optional premium features.
-          </p>
-          <p>
-            Students under 18 need parent approval before starting paid or public
-            activities. Companies must provide accurate project details and
-            honour agreed compensation terms.
-          </p>
-          <p>Updated terms will be published here with a version date.</p>
-        </div>
-      </article>
-    </PublicShell>
+    <LegalDocumentView doc={TERMS_OF_USE} siblingLabel="Privacy Policy" siblingTo="/privacy" />
   )
 }
