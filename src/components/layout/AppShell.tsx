@@ -10,10 +10,11 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   BooksIcon,
   BriefcaseIcon,
+  CaretDownIcon,
   CaretUpDownIcon,
   ChalkboardTeacherIcon,
   CheckSquareOffsetIcon,
@@ -41,7 +42,14 @@ import { NotificationBell } from './NotificationBell'
 import { SiteFooter } from './SiteFooter'
 import { HamburgerButton, MobileDrawer } from './MobileDrawer'
 
-type NavItem = { to: string; label: string; icon: Icon; end?: boolean }
+type NavChildItem = { to: string; label: string; end?: boolean }
+type NavItem = {
+  to: string
+  label: string
+  icon: Icon
+  end?: boolean
+  children?: NavChildItem[]
+}
 
 const navByRole: Record<string, NavItem[]> = {
   student: [
@@ -49,7 +57,15 @@ const navByRole: Record<string, NavItem[]> = {
     { to: '/student/projects', label: 'Projects', icon: BriefcaseIcon },
     { to: '/resources', label: 'Resources', icon: BooksIcon },
     { to: '/student/coaching', label: 'Coaching', icon: ChalkboardTeacherIcon },
-    { to: '/student/career', label: 'Career', icon: IdentificationCardIcon },
+    {
+      to: '/student/career',
+      label: 'Career',
+      icon: IdentificationCardIcon,
+      children: [
+        { to: '/student/career', label: 'Career profile', end: true },
+        { to: '/student/career/guide', label: 'Career Guide', end: true },
+      ],
+    },
     { to: '/student/invite-parent', label: 'Invite parent', icon: UserPlusIcon },
     { to: '/billing', label: 'Billing', icon: CreditCardIcon },
   ],
@@ -75,49 +91,144 @@ function SideNav({
   items: NavItem[]
   onNavigate?: () => void
 }) {
+  const { pathname } = useLocation()
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
+
   return (
     <nav aria-label="Primary">
       <ul className="flex flex-col gap-0.5">
-        {items.map(({ to, label, icon: ItemIcon, end }) => (
-          <li key={to}>
-            <NavLink
-              to={to}
-              end={end}
-              onClick={onNavigate}
-              className={({ isActive }) =>
-                cn(
-                  'group relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium',
-                  'transition-colors duration-150',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
-                  isActive
-                    ? 'bg-accent-subtle text-brand'
-                    : 'text-ink-muted hover:bg-paper hover:text-ink',
-                )
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <span
-                    aria-hidden="true"
+        {items.map(({ to, label, icon: ItemIcon, end, children }) => {
+          if (children && children.length > 0) {
+            const groupActive = children.some((child) =>
+              child.end
+                ? pathname === child.to
+                : pathname.startsWith(child.to),
+            )
+            const isOpen = openGroups[to] ?? groupActive
+            return (
+              <li key={to}>
+                <div className="flex items-center">
+                  <NavLink
+                    to={to}
+                    end
+                    onClick={() => {
+                      setOpenGroups((prev) => ({ ...prev, [to]: true }))
+                      onNavigate?.()
+                    }}
                     className={cn(
-                      'absolute inset-y-2 left-0 w-0.5 rounded-full bg-brand transition-opacity',
-                      isActive ? 'opacity-100' : 'opacity-0',
+                      'group relative flex min-h-10 flex-1 items-center gap-3 rounded-lg px-3 text-sm font-medium',
+                      'transition-colors duration-150',
+                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
+                      groupActive
+                        ? 'bg-accent-subtle text-brand'
+                        : 'text-ink-muted hover:bg-paper hover:text-ink',
                     )}
-                  />
-                  <ItemIcon
-                    aria-hidden="true"
-                    weight={isActive ? 'fill' : 'regular'}
-                    className={cn(
-                      'h-5 w-5 shrink-0',
-                      isActive ? 'text-brand' : 'text-ink-subtle group-hover:text-ink-muted',
-                    )}
-                  />
-                  <span className="truncate">{label}</span>
-                </>
-              )}
-            </NavLink>
-          </li>
-        ))}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'absolute inset-y-2 left-0 w-0.5 rounded-full bg-brand transition-opacity',
+                        groupActive ? 'opacity-100' : 'opacity-0',
+                      )}
+                    />
+                    <ItemIcon
+                      aria-hidden="true"
+                      weight={groupActive ? 'fill' : 'regular'}
+                      className={cn(
+                        'h-5 w-5 shrink-0',
+                        groupActive
+                          ? 'text-brand'
+                          : 'text-ink-subtle group-hover:text-ink-muted',
+                      )}
+                    />
+                    <span className="flex-1 truncate">{label}</span>
+                  </NavLink>
+                  <button
+                    type="button"
+                    aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${label} menu`}
+                    aria-expanded={isOpen}
+                    onClick={() =>
+                      setOpenGroups((prev) => ({ ...prev, [to]: !isOpen }))
+                    }
+                    className="ml-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-subtle hover:bg-paper hover:text-ink"
+                  >
+                    <CaretDownIcon
+                      className={cn(
+                        'h-4 w-4 transition-transform duration-150',
+                        isOpen && 'rotate-180',
+                      )}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+                {isOpen ? (
+                  <ul className="mt-0.5 ml-5 flex flex-col gap-0.5 border-l border-line pl-3">
+                    {children.map((child) => (
+                      <li key={child.to}>
+                        <NavLink
+                          to={child.to}
+                          end={child.end}
+                          onClick={onNavigate}
+                          className={({ isActive }) =>
+                            cn(
+                              'flex min-h-9 items-center rounded-md px-2.5 text-sm font-medium transition-colors',
+                              isActive
+                                ? 'bg-accent-subtle/80 text-brand'
+                                : 'text-ink-muted hover:bg-paper hover:text-ink',
+                            )
+                          }
+                        >
+                          <span className="truncate">{child.label}</span>
+                        </NavLink>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </li>
+            )
+          }
+
+          return (
+            <li key={to}>
+              <NavLink
+                to={to}
+                end={end}
+                onClick={onNavigate}
+                className={({ isActive }) =>
+                  cn(
+                    'group relative flex min-h-10 items-center gap-3 rounded-lg px-3 text-sm font-medium',
+                    'transition-colors duration-150',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
+                    isActive
+                      ? 'bg-accent-subtle text-brand'
+                      : 'text-ink-muted hover:bg-paper hover:text-ink',
+                  )
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'absolute inset-y-2 left-0 w-0.5 rounded-full bg-brand transition-opacity',
+                        isActive ? 'opacity-100' : 'opacity-0',
+                      )}
+                    />
+                    <ItemIcon
+                      aria-hidden="true"
+                      weight={isActive ? 'fill' : 'regular'}
+                      className={cn(
+                        'h-5 w-5 shrink-0',
+                        isActive ? 'text-brand' : 'text-ink-subtle group-hover:text-ink-muted',
+                      )}
+                    />
+                    <span className="truncate">{label}</span>
+                  </>
+                )}
+              </NavLink>
+            </li>
+          )
+        })}
       </ul>
     </nav>
   )

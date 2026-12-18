@@ -111,12 +111,22 @@ function readDummySession(): AuthUser | null {
   return DUMMY_USERS[role]
 }
 
-function redirectStaffIfNeeded(user: AuthUser) {
-  if (user.role === 'admin' || user.role === 'moderator') {
-    window.location.assign(APP_CONFIG.adminAppUrl)
-    return true
-  }
-  return false
+function isStaffRole(role: string) {
+  return role === 'admin' || role === 'moderator'
+}
+
+async function rejectStaffOnMainApp(user: AuthUser) {
+  if (!isStaffRole(user.role)) return
+  const refreshToken = getRefreshToken()
+  await api('/auth/logout', {
+    method: 'POST',
+    body: JSON.stringify({ refreshToken: refreshToken ?? undefined }),
+  }).catch(() => undefined)
+  clearAuthTokens()
+  throw new ApiError(
+    403,
+    'Admin accounts cannot sign in here. Please use the admin portal.',
+  )
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -139,7 +149,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const me = await api<UserEnvelope>('/auth/me', {
         signal: AbortSignal.timeout(25_000),
       })
-      setUser(unwrapUser(me))
+      const nextUser = unwrapUser(me)
+      if (isStaffRole(nextUser.role)) {
+        clearAuthTokens()
+        setUser(null)
+        return
+      }
+      setUser(nextUser)
     } catch {
       setUser(null)
     }
@@ -203,11 +219,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({
           emailOrUsername: body.usernameOrEmail,
           password: body.password,
+          portal: 'main',
         }),
       })
       if (isOtpChallenge(result)) return result
       const nextUser = unwrapUser(result)
-      if (redirectStaffIfNeeded(nextUser)) return nextUser
+      await rejectStaffOnMainApp(nextUser)
       setUser(nextUser)
       return nextUser
     },
@@ -222,7 +239,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify(body),
       })
       const nextUser = unwrapUser(result)
-      if (redirectStaffIfNeeded(nextUser)) return nextUser
+      await rejectStaffOnMainApp(nextUser)
       setUser(nextUser)
       return nextUser
     },

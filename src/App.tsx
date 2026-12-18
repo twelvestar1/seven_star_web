@@ -21,6 +21,7 @@ const MyProjectsPage = lazy(() => import('./pages/student/MyProjectsPage').then(
 const ProjectDetailPage = lazy(() => import('./pages/student/ProjectDetailPage').then(m => ({ default: m.ProjectDetailPage })))
 const SubmissionPage = lazy(() => import('./pages/student/SubmissionPage').then(m => ({ default: m.SubmissionPage })))
 const CareerProfilePage = lazy(() => import('./pages/student/CareerProfilePage').then(m => ({ default: m.CareerProfilePage })))
+const StudentCareerGuidePage = lazy(() => import('./pages/student/StudentCareerGuidePage').then(m => ({ default: m.StudentCareerGuidePage })))
 const InviteParentPage = lazy(() => import('./pages/student/InviteParentPage').then(m => ({ default: m.InviteParentPage })))
 const StudentCoachingPage = lazy(() => import('./pages/student/StudentCoachingPage').then(m => ({ default: m.StudentCoachingPage })))
 const CareerSearchPage = lazy(() => import('./pages/career/CareerSearchPage').then(m => ({ default: m.CareerSearchPage })))
@@ -138,6 +139,14 @@ function App() {
               element={
                 <RequireAuth roles={['student']}>
                   <CareerProfilePage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/student/career/guide"
+              element={
+                <RequireAuth roles={['student']}>
+                  <StudentCareerGuidePage />
                 </RequireAuth>
               }
             />
