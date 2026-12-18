@@ -301,7 +301,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* —— Content column —— */}
-      <div className="flex min-h-dvh flex-col lg:pl-64">
+      <div className="flex min-h-dvh flex-col overflow-x-clip lg:pl-64">
         <header className="sticky top-0 z-30 isolate border-b border-line">
           <div
             aria-hidden="true"

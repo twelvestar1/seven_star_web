@@ -240,7 +240,7 @@ export function SpotlightRail({
           header ? 'mt-6 md:mt-8' : '',
           reduce
             ? 'overflow-x-auto'
-            : 'cursor-grab touch-pan-y data-[dragging=true]:cursor-grabbing',
+            : 'cursor-grab touch-pan-y overflow-hidden data-[dragging=true]:cursor-grabbing',
           '[mask-image:linear-gradient(to_right,transparent,black_5%,black_95%,transparent)]',
           bleed,
         )}

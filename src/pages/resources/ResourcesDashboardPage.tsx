@@ -7,7 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import {
   ArrowRightIcon,
   CaretLeftIcon,
@@ -414,6 +414,24 @@ function ResourceCard({ resource }: { resource: Resource }) {
   )
 }
 
+type ResourcesPage = {
+  resources: Resource[]
+  premium: boolean
+  page: number
+  totalPages: number
+  totals: { all: number; free: number; premium: number }
+  categories: string[]
+}
+
+function useDebounce<T>(value: T, ms: number): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), ms)
+    return () => clearTimeout(id)
+  }, [value, ms])
+  return debounced
+}
+
 export function ResourcesDashboardPage() {
   const { user } = useAuth()
   const [mutError, setMutError] = useState<string | null>(null)
@@ -425,29 +443,52 @@ export function ResourcesDashboardPage() {
     'all',
   )
   const [query, setQuery] = useState('')
+  const debouncedQuery = useDebounce(query, 350)
   const [category, setCategory] = useState<string>('all')
 
-  const { data: dashData, isLoading: loading, error: queryError } = useQuery({
-    queryKey: ['resources-dashboard'],
-    queryFn: async () => {
-      const [res, guides] = await Promise.all([
-        api<{ resources: Resource[]; premium: boolean }>('/resources'),
-        api<{ careerGuides: CareerGuide[]; fields: string[] }>('/career-guides'),
-      ])
-      return {
-        resources: res.resources,
-        premium: res.premium,
-        careerGuides: guides.careerGuides,
-        fields: guides.fields,
-      }
-    },
+  function buildParams(page: number) {
+    const p = new URLSearchParams()
+    if (debouncedQuery) p.set('q', debouncedQuery)
+    if (accessFilter !== 'all') p.set('access', accessFilter)
+    if (typeFilter !== 'all') p.set('type', typeFilter)
+    if (category !== 'all') p.set('category', category)
+    p.set('page', String(page))
+    p.set('limit', '20')
+    return p.toString()
+  }
+
+  const {
+    data: resData,
+    isLoading: resLoading,
+    isFetching: resFetching,
+    error: resError,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ['resources', debouncedQuery, accessFilter, typeFilter, category],
+    queryFn: ({ pageParam }) =>
+      api<ResourcesPage>(`/resources?${buildParams(pageParam)}`),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.page < last.totalPages ? last.page + 1 : undefined,
     staleTime: 5 * 60_000,
   })
 
-  const resources = dashData?.resources ?? []
-  const careerGuides = dashData?.careerGuides ?? []
-  const fields = dashData?.fields ?? []
-  const premium = dashData?.premium ?? false
+  const { data: guidesData, isLoading: guidesLoading, error: guidesError } = useQuery({
+    queryKey: ['career-guides'],
+    queryFn: () => api<{ careerGuides: CareerGuide[]; fields: string[] }>('/career-guides'),
+    staleTime: 5 * 60_000,
+  })
+
+  const loading = resLoading || guidesLoading
+  const resources = resData?.pages.flatMap((p) => p.resources) ?? []
+  const totals = resData?.pages[0]?.totals ?? { all: 0, free: 0, premium: 0 }
+  const categories = resData?.pages[0]?.categories ?? []
+  const premium = resData?.pages[0]?.premium ?? false
+  const careerGuides = guidesData?.careerGuides ?? []
+  const fields = guidesData?.fields ?? []
+  const queryError = resError || guidesError
   const error = mutError ?? (queryError instanceof ApiError ? queryError.message : queryError ? 'Could not load career resources.' : null)
 
   async function mentorshipInterest() {
@@ -469,44 +510,6 @@ export function ResourcesDashboardPage() {
     }
   }
 
-  const categories = useMemo(() => {
-    const set = new Set<string>()
-    for (const r of resources) {
-      if (r.category?.trim()) set.add(r.category.trim())
-    }
-    return Array.from(set).sort((a, b) => a.localeCompare(b))
-  }, [resources])
-
-  const counts = useMemo(
-    () => ({
-      all: resources.length,
-      free: resources.filter((r) => r.access === 'free').length,
-      premium: resources.filter((r) => r.access === 'premium').length,
-      video: resources.filter((r) => r.type === 'video').length,
-      document: resources.filter((r) => r.type === 'document').length,
-    }),
-    [resources],
-  )
-
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return resources.filter((r) => {
-      if (accessFilter !== 'all' && r.access !== accessFilter) return false
-      if (typeFilter !== 'all' && r.type !== typeFilter) return false
-      if (category !== 'all' && r.category !== category) return false
-      if (!q) return true
-      const hay = [
-        r.title,
-        r.description,
-        r.intro ?? '',
-        r.category,
-        ...(r.tags ?? []),
-      ]
-        .join(' ')
-        .toLowerCase()
-      return hay.includes(q)
-    })
-  }, [resources, accessFilter, typeFilter, category, query])
 
   return (
     <LibraryShell>
@@ -526,9 +529,9 @@ export function ResourcesDashboardPage() {
               </p>
               {!loading ? (
                 <p className="mt-4 text-xs font-medium text-ink-subtle">
-                  {counts.all} item{counts.all === 1 ? '' : 's'}
-                  {counts.free ? ` · ${counts.free} free` : ''}
-                  {counts.premium ? ` · ${counts.premium} premium` : ''}
+                  {totals.all} item{totals.all === 1 ? '' : 's'}
+                  {totals.free ? ` · ${totals.free} free` : ''}
+                  {totals.premium ? ` · ${totals.premium} premium` : ''}
                 </p>
               ) : null}
             </div>
@@ -628,9 +631,9 @@ export function ResourcesDashboardPage() {
               <div className="flex flex-wrap items-center gap-2">
                 {(
                   [
-                    ['all', 'All content', counts.all],
-                    ['free', 'Free', counts.free],
-                    ['premium', 'Premium', counts.premium],
+                    ['all', 'All content', totals.all],
+                    ['free', 'Free', totals.free],
+                    ['premium', 'Premium', totals.premium],
                   ] as const
                 ).map(([value, label, count]) => (
                   <button
@@ -692,27 +695,41 @@ export function ResourcesDashboardPage() {
               </div>
             </div>
 
-            <section className="mt-6">
-              {visible.length === 0 ? (
+            <section className={cn('mt-6 transition-opacity duration-200', resFetching && !isFetchingNextPage && 'opacity-60')}>
+              {resources.length === 0 && !resFetching ? (
                 <EmptyState
                   className="mt-4"
                   title={
-                    resources.length === 0
+                    totals.all === 0
                       ? 'Library is empty for now'
                       : 'No matches'
                   }
                   description={
-                    resources.length === 0
+                    totals.all === 0
                       ? 'Staff publish free and premium items from the admin Career content area.'
                       : 'Try another filter or clear your search.'
                   }
                 />
               ) : (
-                <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                  {visible.map((r) => (
-                    <ResourceCard key={r.id} resource={r} />
-                  ))}
-                </ul>
+                <>
+                  <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                    {resources.map((r) => (
+                      <ResourceCard key={r.id} resource={r} />
+                    ))}
+                  </ul>
+                  {hasNextPage ? (
+                    <div className="mt-8 flex justify-center">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        loading={isFetchingNextPage}
+                        onClick={() => void fetchNextPage()}
+                      >
+                        Load more
+                      </Button>
+                    </div>
+                  ) : null}
+                </>
               )}
             </section>
 
