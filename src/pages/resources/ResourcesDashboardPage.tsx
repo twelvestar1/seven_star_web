@@ -564,27 +564,27 @@ export function ResourcesDashboardPage() {
           <>
             <section
               aria-label="Personal coaching and mentorship"
-              className="mt-6 rounded-xl bg-[#6226b0] p-6 text-white md:p-8"
+              className="mt-6 rounded-xl border border-brand/35 bg-accent-subtle p-6 md:p-7"
             >
               <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
                 <div className="max-w-xl">
-                  <div className="flex items-center gap-2 text-sm font-semibold text-white/80">
-                    <ChatsCircleIcon className="h-5 w-5" weight="fill" />
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-brand">
+                    <ChatsCircleIcon className="h-4 w-4" weight="fill" />
                     1-on-1 mentorship
                   </div>
-                  <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                  <h2 className="mt-2 font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
                     Personal Coaching & Mentorship
                   </h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-white/85 sm:text-base">
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-muted sm:text-base">
                     Get personalised 1-on-1 help from 12 Star mentors to stand out
                     and land your next opportunity. We follow up by email with next
                     steps.
                   </p>
-                  <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm font-medium text-white">
+                  <ul className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm font-medium text-ink">
                     {['Interview Prep', 'LinkedIn Refresh', 'Resume Review'].map(
                       (service) => (
                         <li key={service} className="flex items-center gap-1.5">
-                          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white/70" />
+                          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />
                           {service}
                         </li>
                       ),
@@ -594,15 +594,14 @@ export function ResourcesDashboardPage() {
                 <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row md:flex-col lg:flex-row">
                   <Button
                     type="button"
-                    variant="inverse"
-                    className="!text-[#6226b0] hover:!text-[#4f1c8c]"
+                    className="!bg-[#6226b0] !text-white hover:!bg-[#4f1c8c]"
                     onClick={() => void mentorshipInterest()}
                   >
                     Request 1-on-1 Mentorship
                     <ArrowRightIcon className="h-4 w-4" weight="bold" />
                   </Button>
                   {user?.role === 'student' ? (
-                    <Button variant="ghostDark" to="/student/coaching">
+                    <Button variant="secondary" to="/student/coaching">
                       Book coaching session
                     </Button>
                   ) : null}
