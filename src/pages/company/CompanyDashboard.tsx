@@ -174,7 +174,7 @@ export function CompanyDashboard() {
           </div>
 
           {data.inbox.length > 0 ? (
-            <section className="rounded-xl border border-line bg-linear-to-br from-info-subtle/50 via-surface to-surface p-5 md:p-6">
+            <section className="rounded-xl border border-line bg-info-subtle/40 p-5 md:p-6">
               <p className="text-xs font-semibold uppercase tracking-wide text-info">
                 Reviews due
               </p>

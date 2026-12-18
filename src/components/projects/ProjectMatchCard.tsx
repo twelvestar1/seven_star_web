@@ -49,17 +49,6 @@ export function ProjectMatchCard({
         className,
       )}
     >
-      {/* Soft tint behind the header, stronger for the top match */}
-      <div
-        aria-hidden="true"
-        className={cn(
-          'pointer-events-none absolute inset-x-0 top-0 h-32',
-          top
-            ? 'bg-[radial-gradient(ellipse_at_top_right,rgba(124,92,191,0.16),transparent_65%)]'
-            : 'bg-[radial-gradient(ellipse_at_top_right,rgba(124,92,191,0.08),transparent_65%)]',
-        )}
-      />
-
       <div className="relative flex flex-1 flex-col p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           {rank != null ? (

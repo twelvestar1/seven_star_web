@@ -113,7 +113,7 @@ export function ResourceDetailPage() {
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-accent-subtle via-paper to-teal-subtle">
+                <div className="flex h-full w-full items-center justify-center bg-accent-subtle">
                   <span className="font-display text-5xl font-semibold text-brand/35">
                     12
                   </span>

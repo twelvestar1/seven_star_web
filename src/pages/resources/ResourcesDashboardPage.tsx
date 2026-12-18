@@ -148,11 +148,7 @@ function CareerGuideSection({
 
   return (
     <section className="mt-14">
-      <div className="relative overflow-hidden rounded-2xl border border-line bg-surface">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(31,122,108,0.1),transparent_50%),radial-gradient(ellipse_at_bottom_right,rgba(33,20,58,0.06),transparent_55%)]"
-        />
+      <div className="relative overflow-hidden rounded-xl border border-line bg-surface">
         <div className="relative p-5 sm:p-7 md:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="max-w-lg">
@@ -263,11 +259,7 @@ function CareerGuideSection({
                 'group flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface/90 transition duration-200 hover:-translate-y-0.5 hover:border-teal/35 hover:shadow-[0_14px_36px_rgba(33,20,58,0.07)] animate-[fadeRise_450ms_ease-out]'
               const body = (
                 <>
-                  <div className="relative h-28 overflow-hidden bg-paper">
-                    <div
-                      aria-hidden="true"
-                      className="absolute inset-0 bg-linear-to-br from-teal-subtle via-paper to-accent-subtle"
-                    />
+                  <div className="relative h-28 overflow-hidden bg-teal-subtle">
                     {guide.photoUrl ? (
                       <img
                         src={guide.photoUrl}
@@ -359,7 +351,7 @@ function ResourceCard({ resource }: { resource: Resource }) {
               className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center bg-linear-to-br from-accent-subtle via-paper to-teal-subtle">
+            <div className="flex h-full w-full items-center justify-center bg-accent-subtle">
               <span className="font-display text-3xl font-semibold text-brand/40">
                 12
               </span>
@@ -519,12 +511,8 @@ export function ResourcesDashboardPage() {
   return (
     <LibraryShell>
       <div className="animate-[fadeRise_450ms_ease-out]">
-        <section className="relative overflow-hidden rounded-2xl border border-line bg-surface">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(124,92,191,0.14),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(45,158,148,0.1),transparent_50%)]"
-          />
-          <div className="relative flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-end md:justify-between">
+        <section className="rounded-xl border border-line bg-surface">
+          <div className="flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-end md:justify-between">
             <div className="max-w-xl">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">
                 Career library
@@ -576,50 +564,45 @@ export function ResourcesDashboardPage() {
           <>
             <section
               aria-label="Personal coaching and mentorship"
-              className="relative mt-6 overflow-hidden rounded-2xl border-2 border-brand/45 bg-linear-to-br from-brand/15 via-surface to-teal/15 p-6 shadow-[0_10px_30px_-12px_rgba(124,92,191,0.35)] md:p-8"
+              className="mt-6 rounded-xl bg-[#6226b0] p-6 text-white md:p-8"
             >
               <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
                 <div className="max-w-xl">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white shadow-sm">
-                      <ChatsCircleIcon className="h-5 w-5" weight="fill" />
-                    </span>
-                    <span className="inline-flex items-center rounded-full bg-brand/15 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-brand">
-                      1-on-1 Mentorship
-                    </span>
+                  <div className="flex items-center gap-2 text-sm font-semibold text-white/80">
+                    <ChatsCircleIcon className="h-5 w-5" weight="fill" />
+                    1-on-1 mentorship
                   </div>
-                  <h2 className="mt-3 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
+                  <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">
                     Personal Coaching & Mentorship
                   </h2>
-                  <p className="mt-1.5 text-sm leading-relaxed text-ink-muted sm:text-base">
+                  <p className="mt-1.5 text-sm leading-relaxed text-white/85 sm:text-base">
                     Get personalised 1-on-1 help from 12 Star mentors to stand out
                     and land your next opportunity. We follow up by email with next
                     steps.
                   </p>
-                  <div className="mt-4 flex flex-wrap gap-2">
+                  <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1.5 text-sm font-medium text-white">
                     {['Interview Prep', 'LinkedIn Refresh', 'Resume Review'].map(
                       (service) => (
-                        <span
-                          key={service}
-                          className="inline-flex items-center rounded-full border border-brand/25 bg-surface/90 px-3 py-1 text-xs font-semibold text-ink"
-                        >
+                        <li key={service} className="flex items-center gap-1.5">
+                          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-white/70" />
                           {service}
-                        </span>
+                        </li>
                       ),
                     )}
-                  </div>
+                  </ul>
                 </div>
                 <div className="flex shrink-0 flex-col gap-2.5 sm:flex-row md:flex-col lg:flex-row">
                   <Button
                     type="button"
-                    className="!bg-brand !text-white !shadow-md hover:!bg-brand/90"
+                    variant="inverse"
+                    className="!text-[#6226b0] hover:!text-[#4f1c8c]"
                     onClick={() => void mentorshipInterest()}
                   >
                     Request 1-on-1 Mentorship
                     <ArrowRightIcon className="h-4 w-4" weight="bold" />
                   </Button>
                   {user?.role === 'student' ? (
-                    <Button variant="secondary" to="/student/coaching">
+                    <Button variant="ghostDark" to="/student/coaching">
                       Book coaching session
                     </Button>
                   ) : null}

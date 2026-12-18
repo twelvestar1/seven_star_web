@@ -420,7 +420,7 @@ export function StudentDashboard() {
           ) : null}
 
           {nextUp ? (
-            <section className="overflow-hidden rounded-xl border border-line bg-linear-to-br from-accent-subtle/80 via-surface to-surface p-5 md:p-6">
+            <section className="overflow-hidden rounded-xl border border-line bg-accent-subtle/60 p-5 md:p-6">
               <p className="text-xs font-semibold uppercase tracking-wide text-brand">
                 Next up
               </p>

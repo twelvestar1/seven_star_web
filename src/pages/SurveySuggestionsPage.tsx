@@ -169,12 +169,8 @@ export function SurveySuggestionsPage() {
   return (
     <PublicShell>
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
-        <section className="relative overflow-hidden rounded-2xl border border-line bg-surface animate-[fadeRise_500ms_cubic-bezier(0.22,1,0.36,1)_both]">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(124,92,191,0.14),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(45,158,148,0.1),transparent_50%)]"
-          />
-          <div className="relative flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-end md:justify-between">
+        <section className="rounded-xl border border-line bg-surface animate-[fadeRise_500ms_cubic-bezier(0.22,1,0.36,1)_both]">
+          <div className="flex flex-col gap-6 p-6 sm:p-8 md:flex-row md:items-end md:justify-between">
             <div className="max-w-2xl">
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">
                 Strengths survey
