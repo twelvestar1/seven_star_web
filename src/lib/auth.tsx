@@ -82,6 +82,7 @@ export type RegisterBody = {
   companyName?: string
   website?: string
   details?: string
+  acceptedTerms?: boolean
 }
 
 type UserEnvelope = { user: AuthUser }

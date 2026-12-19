@@ -141,6 +141,13 @@ function RegisterForm() {
       )
     }
 
+    if (fd.get('acceptedTerms') !== 'on') {
+      checks.push([
+        'acceptedTerms',
+        'You must accept the terms and privacy policy to register.',
+      ])
+    }
+
     return collectErrors(checks)
   }
 
@@ -175,6 +182,7 @@ function RegisterForm() {
         companyName: String(fd.get('companyName') ?? '') || undefined,
         website: String(fd.get('website') ?? '') || undefined,
         details: String(fd.get('details') ?? '') || undefined,
+        acceptedTerms: fd.get('acceptedTerms') === 'on',
       })
       if (isOtpLoginResult(result)) {
         navigate('/verify-otp', {
@@ -419,17 +427,33 @@ function RegisterForm() {
             {formError}
           </Alert>
         ) : null}
-        <p className="text-sm text-ink-muted">
-          By registering you agree to our{' '}
-          <Link to="/terms" className="text-teal hover:underline">
-            terms
-          </Link>{' '}
-          and{' '}
-          <Link to="/privacy" className="text-teal hover:underline">
-            privacy policy
-          </Link>
-          .
-        </p>
+        <div className="space-y-1.5">
+          <label className="flex items-start gap-3 text-sm text-ink">
+            <input
+              type="checkbox"
+              name="acceptedTerms"
+              className="mt-1"
+              aria-invalid={fieldErrors.acceptedTerms ? true : undefined}
+              onChange={() => clearField('acceptedTerms')}
+            />
+            <span>
+              By registering you agree to our{' '}
+              <Link to="/terms" className="text-teal hover:underline" target="_blank">
+                terms
+              </Link>{' '}
+              and{' '}
+              <Link to="/privacy" className="text-teal hover:underline" target="_blank">
+                privacy policy
+              </Link>
+              .
+            </span>
+          </label>
+          {fieldErrors.acceptedTerms ? (
+            <p className="text-sm text-danger" role="alert">
+              {fieldErrors.acceptedTerms}
+            </p>
+          ) : null}
+        </div>
         <Button type="submit" loading={pending} className="w-full">
           {pending ? 'Creating account…' : 'Create account'}
         </Button>

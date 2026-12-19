@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { PublicShell } from '../components/layout/PublicShell'
 import { PageHeader } from '../components/ui/PageHeader'
+import { ListSkeleton } from '../components/ui/PageSkeletons'
+import { api } from '../lib/api'
 import {
   PRIVACY_POLICY,
   TERMS_OF_USE,
@@ -138,14 +141,41 @@ function LegalDocumentView({
   )
 }
 
+type ApiLegalDoc = {
+  slug: string
+  title: string
+  subtitle: string
+  lastUpdated: string
+  content: { intro: string[]; sections: LegalDocument['sections'] }
+}
+
+function useLegalDoc(slug: string, fallback: LegalDocument): LegalDocument {
+  const { data } = useQuery({
+    queryKey: ['legal', slug],
+    queryFn: () => api<{ document: ApiLegalDoc }>(`/legal/${slug}`),
+    staleTime: 10 * 60_000,
+  })
+  if (!data?.document) return fallback
+  const d = data.document
+  return {
+    title: d.title,
+    subtitle: d.subtitle,
+    lastUpdated: d.lastUpdated,
+    intro: d.content?.intro ?? fallback.intro,
+    sections: d.content?.sections ?? fallback.sections,
+  }
+}
+
 export function PrivacyPage() {
+  const doc = useLegalDoc('privacy-policy', PRIVACY_POLICY)
   return (
-    <LegalDocumentView doc={PRIVACY_POLICY} siblingLabel="Terms of Use" siblingTo="/terms" />
+    <LegalDocumentView doc={doc} siblingLabel="Terms of Use" siblingTo="/terms" />
   )
 }
 
 export function TermsPage() {
+  const doc = useLegalDoc('terms-of-use', TERMS_OF_USE)
   return (
-    <LegalDocumentView doc={TERMS_OF_USE} siblingLabel="Privacy Policy" siblingTo="/privacy" />
+    <LegalDocumentView doc={doc} siblingLabel="Privacy Policy" siblingTo="/privacy" />
   )
 }

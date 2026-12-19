@@ -80,8 +80,6 @@ const navByRole: Record<string, NavItem[]> = {
     { to: '/company/talent', label: 'Talent', icon: UsersThreeIcon },
     { to: '/billing', label: 'Billing', icon: CreditCardIcon },
   ],
-  admin: [],
-  moderator: [],
 }
 
 function SideNav({
