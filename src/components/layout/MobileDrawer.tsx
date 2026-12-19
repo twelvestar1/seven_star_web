@@ -51,7 +51,7 @@ export function HamburgerButton({
 }
 
 /**
- * Right-side mobile drawer — backdrop, Escape, scroll lock, focus move.
+ * Mobile drawer — backdrop, Escape, scroll lock, focus move.
  */
 export function MobileDrawer({
   open,
@@ -59,12 +59,14 @@ export function MobileDrawer({
   title,
   children,
   id,
+  side = 'right',
 }: {
   open: boolean
   onClose: () => void
   title: string
   children: ReactNode
   id?: string
+  side?: 'left' | 'right'
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
   const autoId = useId()
@@ -107,7 +109,12 @@ export function MobileDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="absolute inset-y-0 right-0 flex w-[min(100%,20rem)] flex-col border-l border-line bg-surface shadow-sm animate-[drawerIn_200ms_ease-out]"
+        className={cn(
+          'absolute inset-y-0 flex w-[min(100%,20rem)] flex-col border-line bg-surface shadow-sm',
+          side === 'left'
+            ? 'left-0 border-r animate-[drawerInLeft_200ms_ease-out]'
+            : 'right-0 border-l animate-[drawerIn_200ms_ease-out]',
+        )}
       >
         <div className="flex items-center justify-between border-b border-line px-4 py-3">
           <p className="font-display text-lg font-semibold text-brand">{title}</p>

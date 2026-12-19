@@ -107,62 +107,58 @@ function SideNav({
             const isOpen = openGroups[to] ?? groupActive
             return (
               <li key={to}>
-                <div className="flex items-center">
-                  <NavLink
-                    to={to}
-                    end
-                    onClick={() => {
-                      setOpenGroups((prev) => ({ ...prev, [to]: true }))
-                      onNavigate?.()
-                    }}
-                    className={cn(
-                      'group relative flex min-h-10 flex-1 items-center gap-3 rounded-lg px-3 text-sm font-medium',
-                      'transition-colors duration-150',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
-                      groupActive
-                        ? 'bg-accent-subtle text-brand'
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() =>
+                    setOpenGroups((prev) => ({ ...prev, [to]: !isOpen }))
+                  }
+                  className={cn(
+                    'group relative flex min-h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-medium',
+                    'transition-colors duration-150',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
+                    groupActive && !isOpen
+                      ? 'bg-accent-subtle text-brand'
+                      : groupActive
+                        ? 'text-brand hover:bg-paper'
                         : 'text-ink-muted hover:bg-paper hover:text-ink',
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'absolute inset-y-2 left-0 w-0.5 rounded-full bg-brand transition-opacity',
+                      groupActive && !isOpen ? 'opacity-100' : 'opacity-0',
                     )}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'absolute inset-y-2 left-0 w-0.5 rounded-full bg-brand transition-opacity',
-                        groupActive ? 'opacity-100' : 'opacity-0',
-                      )}
-                    />
-                    <ItemIcon
-                      aria-hidden="true"
-                      weight={groupActive ? 'fill' : 'regular'}
-                      className={cn(
-                        'h-5 w-5 shrink-0',
-                        groupActive
-                          ? 'text-brand'
-                          : 'text-ink-subtle group-hover:text-ink-muted',
-                      )}
-                    />
-                    <span className="flex-1 truncate">{label}</span>
-                  </NavLink>
-                  <button
-                    type="button"
-                    aria-label={`${isOpen ? 'Collapse' : 'Expand'} ${label} menu`}
-                    aria-expanded={isOpen}
-                    onClick={() =>
-                      setOpenGroups((prev) => ({ ...prev, [to]: !isOpen }))
-                    }
-                    className="ml-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-subtle hover:bg-paper hover:text-ink"
-                  >
-                    <CaretDownIcon
-                      className={cn(
-                        'h-4 w-4 transition-transform duration-150',
-                        isOpen && 'rotate-180',
-                      )}
-                      aria-hidden="true"
-                    />
-                  </button>
-                </div>
-                {isOpen ? (
-                  <ul className="mt-0.5 ml-5 flex flex-col gap-0.5 border-l border-line pl-3">
+                  />
+                  <ItemIcon
+                    aria-hidden="true"
+                    weight={groupActive ? 'fill' : 'regular'}
+                    className={cn(
+                      'h-5 w-5 shrink-0',
+                      groupActive
+                        ? 'text-brand'
+                        : 'text-ink-subtle group-hover:text-ink-muted',
+                    )}
+                  />
+                  <span className="flex-1 truncate">{label}</span>
+                  <CaretDownIcon
+                    className={cn(
+                      'h-3.5 w-3.5 shrink-0 text-ink-subtle transition-transform duration-150',
+                      isOpen ? 'rotate-0' : '-rotate-90',
+                    )}
+                    weight="bold"
+                    aria-hidden="true"
+                  />
+                </button>
+                <div
+                  inert={!isOpen}
+                  className={cn(
+                    'grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none',
+                    isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+                  )}
+                >
+                  <ul className="relative mt-0.5 space-y-0.5 overflow-hidden before:absolute before:bottom-1 before:left-5 before:top-1 before:w-px before:bg-line">
                     {children.map((child) => (
                       <li key={child.to}>
                         <NavLink
@@ -171,9 +167,10 @@ function SideNav({
                           onClick={onNavigate}
                           className={({ isActive }) =>
                             cn(
-                              'flex min-h-9 items-center rounded-md px-2.5 text-sm font-medium transition-colors',
+                              'flex min-h-9 items-center rounded-lg pl-11 pr-3 text-sm font-medium transition-colors',
+                              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30',
                               isActive
-                                ? 'bg-accent-subtle/80 text-brand'
+                                ? 'bg-accent-subtle text-brand'
                                 : 'text-ink-muted hover:bg-paper hover:text-ink',
                             )
                           }
@@ -183,7 +180,7 @@ function SideNav({
                       </li>
                     ))}
                   </ul>
-                ) : null}
+                </div>
               </li>
             )
           }
@@ -504,6 +501,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* —— Mobile / tablet drawer —— */}
       <MobileDrawer
         id={drawerId}
+        side="left"
         open={menuOpen}
         onClose={closeMenu}
         title={APP_CONFIG.shortName}

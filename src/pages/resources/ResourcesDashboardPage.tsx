@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import {
   ArrowRightIcon,
@@ -23,6 +23,7 @@ import { PublicShell } from '../../components/layout/PublicShell'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Chip } from '../../components/ui/Chip'
+import { useConfirmDialog } from '../../components/ui/ConfirmDialog'
 import { EmptyState } from '../../components/ui/EmptyState'
 import { toast } from '../../components/ui/Toast'
 import { ListSkeleton } from '../../components/ui/PageSkeletons'
@@ -491,6 +492,9 @@ export function ResourcesDashboardPage() {
   const queryError = resError || guidesError
   const error = mutError ?? (queryError instanceof ApiError ? queryError.message : queryError ? 'Could not load career resources.' : null)
 
+  const navigate = useNavigate()
+  const { ask, dialog: confirmDialog } = useConfirmDialog()
+
   async function mentorshipInterest() {
     setFlash(null)
     try {
@@ -508,6 +512,47 @@ export function ResourcesDashboardPage() {
       setMutError(message)
       toast.error(message)
     }
+  }
+
+  function handleMentorshipClick() {
+    if (!user) {
+      ask({
+        title: 'Log in to request 1-on-1 mentorship',
+        description: (
+          <>
+            Sign in to your 12 Star account so our mentors can follow up with
+            you by email. New here?{' '}
+            <Link
+              to="/register"
+              className="font-semibold text-brand underline underline-offset-2"
+            >
+              Create an account
+            </Link>
+            .
+          </>
+        ),
+        confirmLabel: 'Go to login',
+        cancelLabel: 'Cancel',
+        onConfirm: () => {
+          navigate('/login?next=/resources', { state: { from: '/resources' } })
+        },
+      })
+      return
+    }
+
+    ask({
+      title: 'Request 1-on-1 mentorship?',
+      description: (
+        <>
+          We&apos;ll notify our mentors and follow up with you at{' '}
+          <strong className="font-semibold text-ink">{user.email}</strong> with
+          next steps for Interview Prep, LinkedIn Refresh, or Resume Review.
+        </>
+      ),
+      confirmLabel: 'Send request',
+      cancelLabel: 'Cancel',
+      onConfirm: () => mentorshipInterest(),
+    })
   }
 
 
@@ -581,7 +626,8 @@ export function ResourcesDashboardPage() {
                   <p className="mt-1.5 text-sm leading-relaxed text-ink-muted sm:text-base">
                     Get personalised 1-on-1 help from 12 Star mentors to stand out
                     and land your next opportunity. We follow up by email with next
-                    steps.
+                    steps. Mentorship services include Interview prep, LinkedIn
+                    Refresh, Resume review.
                   </p>
                   <ul className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1.5 text-sm font-medium text-ink">
                     {['Interview Prep', 'LinkedIn Refresh', 'Resume Review'].map(
@@ -598,7 +644,7 @@ export function ResourcesDashboardPage() {
                   <Button
                     type="button"
                     className="!bg-[#6226b0] !text-white hover:!bg-[#4f1c8c]"
-                    onClick={() => void mentorshipInterest()}
+                    onClick={handleMentorshipClick}
                   >
                     Request 1-on-1 Mentorship
                     <ArrowRightIcon className="h-4 w-4" weight="bold" />
@@ -737,6 +783,7 @@ export function ResourcesDashboardPage() {
           </>
         )}
       </div>
+      {confirmDialog}
     </LibraryShell>
   )
 }

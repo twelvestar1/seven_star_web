@@ -117,6 +117,17 @@
     }
   }
 
+  @keyframes drawerInLeft {
+    from {
+      opacity: 0.6;
+      transform: translateX(-1rem);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+
   @keyframes fadeSlide {
     from {
       opacity: 0;
@@ -152,7 +163,8 @@
     .animate-\[fadeRise_600ms_ease-out\],
     .animate-\[heroFade_700ms_ease-out\],
     .animate-\[heroFade_800ms_ease-out\],
-    .animate-\[drawerIn_200ms_ease-out\] {
+    .animate-\[drawerIn_200ms_ease-out\],
+    .animate-\[drawerInLeft_200ms_ease-out\] {
       animation: none !important;
       opacity: 1 !important;
       transform: none !important;
